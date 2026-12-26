@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Lec 5 / Unit 5 繁體中文複習：Gaussian elimination、LU、Doolittle／Crout、pivoting、稀疏 fill-in、Markowitz、CSR 與模擬中的重用，附32項必背、24題自測與消去互動示範。">
+<title>Unit 5 · Lec 5｜LU Solver &amp; Sparse Matrix・重點與必背</title>
+<style>
+    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
+    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:92px; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
+    a { color:var(--accent); text-underline-offset:4px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
+    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
+    .skip:focus { top:10px; }
+    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
+    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
+    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
+    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
+    .button:hover { background:var(--soft); }
+    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
+    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
+    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
+    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
+    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
+    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
+    .hero-note p { margin:0 0 12px; }
+    .hero-note small { color:#d2e7df; font-size:13px; }
+    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
+    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
+    aside { position:sticky; top:24px; align-self:start; }
+    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
+    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
+    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
+    nav a.active { font-weight:700; }
+    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
+    main { min-width:0; }
+    section { margin-bottom:48px; }
+    .section-head { margin-bottom:22px; }
+    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
+    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
+    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
+    p { margin:0 0 14px; }
+    .muted { color:var(--muted); }
+    .section-head p { color:var(--muted); margin:0; }
+    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
+    .source:hover { text-decoration:underline; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
+    .card > :first-child { margin-top:0; }
+    .card > :last-child { margin-bottom:0; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
+    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
+    .callout p:last-child { margin-bottom:0; }
+    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
+    .tag.extra { color:var(--warm); background:var(--warm-soft); }
+    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
+    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
+    progress::-webkit-progress-bar { background:var(--line); }
+    progress::-webkit-progress-value { background:var(--accent); }
+    progress::-moz-progress-bar { background:var(--accent); }
+    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
+    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
+    .memory label { cursor:pointer; font-size:14px; }
+    .memory b { font-size:15px; display:block; margin-bottom:3px; }
+    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
+    .memory.is-known { background:var(--soft); border-color:var(--line); }
+    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
+    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
+    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
+    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
+    .flow-step b { display:block; font-size:16px; margin:4px 0; }
+    .flow-step span { display:block; font-size:13px; color:var(--muted); }
+    .ingredient-list { margin:0; padding:0; list-style:none; }
+    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
+    .ingredient-list li:last-child { border:0; }
+    .ingredient-list span { color:var(--muted); font-size:14px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
+    th { background:var(--soft); font-weight:700; }
+    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+    td:first-child { font-weight:700; }
+    table.analysis { min-width:560px; }
+    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
+    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
+    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
+    .frac > span:last-child { padding:3px 7px 0; }
+    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
+    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
+    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
+    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
+    .engine-steps li:last-child { border:0; }
+    .engine-steps small { display:block; color:var(--muted); }
+    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
+    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
+    .validation .arrow { font-size:12px; color:var(--muted); }
+    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
+    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
+    .mini-list { padding-left:20px; margin:0; }
+    .mini-list li { padding:3px 0; font-size:14px; }
+    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
+    .topic-row:first-child { padding-top:0; }
+    .topic-row:last-child { border:0; padding-bottom:0; }
+    .topic-row h3 { margin:0 0 8px; font-size:17px; }
+    .topic-row p { margin:0; font-size:14px; }
+    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
+    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
+    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
+    .derivation { padding-left:22px; font-size:14px; }
+    .derivation li { padding:4px 0; }
+    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
+    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .rc-controls label { display:block; font-size:14px; }
+    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
+    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
+    .rc-result small { display:block; color:var(--muted); font-size:12px; }
+    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
+    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
+    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
+    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
+    details[open] summary { border-bottom:1px solid var(--line); }
+    .details-body { padding:18px; font-size:14px; }
+    .details-body p:last-child { margin-bottom:0; }
+    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
+    .quiz summary::-webkit-details-marker { display:none; }
+    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
+    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
+    .quiz[open] summary::after { content:"−"; }
+    .answer { padding:17px 20px 19px 52px; font-size:14px; }
+    .answer p { margin:0; }
+    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
+    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
+    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
+    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    [hidden] { display:none!important; }
+    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
+    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
+    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
+  
+
+.equation { font-family:"Cambria Math","Times New Roman",serif; font-size:21px; background:var(--soft); border-radius:8px; padding:16px 20px; margin:16px 0; overflow:auto; }
+.equation > div { white-space:nowrap; width:max-content; min-width:100%; }
+.equation small { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; color:var(--muted); }
+.matrix-equation { display:flex; align-items:center; justify-content:center; gap:14px; width:max-content; min-width:100%; padding:10px; font-family:"Cambria Math","Times New Roman",serif; font-size:20px; }
+.matrix { display:inline-grid; gap:9px 22px; padding:10px 14px; border-left:2px solid currentColor; border-right:2px solid currentColor; text-align:center; white-space:nowrap; }
+.matrix.three { grid-template-columns:repeat(3,auto); }
+.matrix.one { grid-template-columns:1fr; }
+.matrix-four { grid-template-columns:repeat(4,auto); }
+.matrix-scroll { overflow:auto; margin:16px 0; }
+.stamp { margin:16px 0 24px; }
+.stamp table { min-width:390px; font-variant-numeric:tabular-nums; }
+.stamp caption { text-align:left; padding:12px 16px; font-weight:700; background:var(--soft); font-size:13px; }
+.stamp td:not(:first-child),.stamp th:not(:first-child) { text-align:center; white-space:nowrap; }
+.stamp .rhs { border-left:2px solid var(--accent); }
+.stamp td { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
+.stamp td:first-child { font-family:inherit; font-size:13px; }
+.stamp th { font-size:13px; }
+.stamp td,.stamp th { padding:10px 14px; }
+.stamp.wide table { min-width:570px; }
+.stamp-note { font-size:13px; color:var(--muted); margin-top:-12px; }
+.notation { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
+.notation div { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:16px; }
+.notation b,.notation span { display:block; }
+.notation b { color:var(--accent); }
+.notation span { color:var(--muted); font-size:13px; }
+.comparison { min-width:630px; }
+.circuit-frame { padding:18px; background:var(--soft); border-radius:10px; margin:18px 0; }
+.circuit { max-width:560px; }
+.circuit .accent { stroke:var(--accent); fill:none; stroke-width:2; }
+.circuit .accent-text { fill:var(--accent); }
+.controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:18px 0; }
+.controls label { font-size:13px; display:block; }
+.controls input { display:block; width:100%; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; margin-top:5px; padding:9px 11px; }
+.controls .reset-cell { align-self:end; }
+.calc-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; background:var(--soft); border-radius:8px; padding:18px; }
+.calc-results small,.calc-results output { display:block; }
+.calc-results small { color:var(--muted); font-size:12px; }
+.calc-results output { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.calc-error { color:var(--warm); font-size:13px; margin:10px 0; }
+.time-flow { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+.time-flow div { background:var(--soft); padding:14px; border-radius:8px; font-size:13px; }
+.time-flow b { display:block; color:var(--accent); margin-bottom:6px; }
+.signal { font-size:13px; color:var(--muted); }
+.source { white-space:normal; }
+main p,.answer,.memory label { overflow-wrap:anywhere; }
+.math-inline { white-space:normal; }
+@media (max-width:960px) { .notation { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr 1fr; } }
+@media (max-width:720px) { .memory-grid { grid-template-columns:1fr; } .equation { font-size:18px; padding:13px 14px; } .matrix-equation { justify-content:flex-start; font-size:18px; gap:10px; } .matrix { gap:8px 14px; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
+@media (max-width:400px) { .controls,.calc-results { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr; } .circuit-frame { padding:8px; } }
+@media screen and (max-width:720px) { .table-wrap::before { content:"← 左右滑動看完整表格 →"; display:block; padding:7px 12px; color:var(--muted); font-size:11px; } }
+@media print { :root,[data-theme="dark"] { color-scheme:light; } .equation { font-size:15px; padding:10px; overflow:visible; break-inside:avoid; } .matrix-scroll { overflow:visible; } .matrix-equation { font-size:14px; gap:9px; } .matrix { gap:6px 14px; } .stamp table,.stamp.wide table,.comparison { min-width:0; } .stamp td { font-size:13px; } .stamp td:first-child,.stamp th,.stamp caption { font-size:10px; } .stamp td,.stamp th { padding:7px 9px; } .stamp-note,.signal { font-size:10px; } .notation { grid-template-columns:repeat(3,1fr); } .notation span,.notation b,.time-flow div { font-size:10px; } .time-flow { grid-template-columns:repeat(4,1fr); } .calculator { display:none; } .circuit-frame { padding:10px; } .circuit { max-width:400px; } }
+
+.matrix.two { grid-template-columns:repeat(2,auto); }
+.two-col > * { min-width:0; }
+.memory label b { display:inline; font-size:inherit; margin:0; }
+.memory label > b:first-child { display:block; font-size:15px; margin-bottom:3px; }
+.index-note { font-size:13px; color:var(--muted); padding:12px 16px; border:1px solid var(--line); border-radius:8px; margin:16px 0; }
+.recipe { padding-left:24px; margin:14px 0; }
+.recipe li { padding:5px 0; }
+.formula-card { margin-bottom:16px; }
+.formula-card .equation { font-size:19px; }
+.pattern { display:grid; grid-template-columns:25px repeat(6,minmax(0,1fr)); gap:4px; max-width:330px; margin:18px auto; text-align:center; font-size:13px; font-variant-numeric:tabular-nums; }
+.pattern .axis { display:flex; justify-content:center; align-items:center; font-size:11px; color:var(--muted); min-height:24px; }
+.pattern .cell { aspect-ratio:1; min-height:20px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:4px; color:var(--muted); background:var(--paper); }
+.pattern .original { background:var(--accent); color:var(--paper); border-color:var(--accent); font-weight:700; }
+.pattern .fill { background:var(--warm); color:var(--paper); border-color:var(--warm); font-weight:700; }
+.pattern .past { opacity:.45; }
+.pattern .pivot { outline:2px solid var(--ink); outline-offset:1px; }
+.pattern-legend { display:flex; gap:9px 18px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:12px 0; }
+.pattern-legend span { display:inline-flex; align-items:center; gap:7px; }
+.swatch { width:13px; height:13px; border-radius:3px; display:inline-block; background:var(--accent); }
+.swatch.orange { background:var(--warm); }
+.swatch.blank { background:var(--paper); border:1px solid var(--line); }
+.lab-controls { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:18px 0; }
+.lab-controls label { font-size:13px; }
+.lab-controls select { display:block; margin-top:5px; padding:9px 12px; max-width:100%; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+select { font:inherit; }
+select:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
+.lab-status { font-size:14px; padding:13px 16px; border-left:3px solid var(--accent); background:var(--soft); }
+.lab-values { margin:18px 0; }
+.lab-values output { font-size:20px; }
+.button:disabled { cursor:default; opacity:.5; }
+.trace-table { font-variant-numeric:tabular-nums; min-width:430px; }
+.trace-table td,.trace-table th { padding:9px 12px; }
+.trace-table td:not(:first-child) { text-align:center; }
+.packed { font-family:Consolas,"Cascadia Code",monospace; font-size:14px; }
+.packed td { white-space:nowrap; }
+.packed td:first-child { font-family:inherit; }
+.reuse-flow { display:grid; gap:10px; margin:18px 0; }
+.reuse-flow div { padding:14px 18px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
+.reuse-flow b { color:var(--accent); margin-right:8px; }
+.loop { border:2px solid var(--accent); border-radius:12px; padding:22px; background:var(--paper); margin:18px 0; }
+.loop-inner { padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--soft); margin:14px 0; }
+.loop ol { padding-left:24px; margin-top:10px; }
+.loop li { padding:4px 0; }
+.prior-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:14px; font-size:13px; }
+code { font-family:Consolas,"Cascadia Code",monospace; font-size:.9em; }
+@media(max-width:720px) { .formula-card .equation { font-size:17px; } .lab-controls label { width:100%; } .lab-controls select { width:100%; } .loop { padding:16px; } .loop-inner { padding:14px; } }
+@media print { .fill-lab { display:none; } .memory label > b:first-child { font-size:11px; } .pattern { max-width:230px; gap:3px; } .pattern .axis { min-height:17px; font-size:9px; } .pattern .cell { min-height:14px; font-size:10px; } .pattern .original { background:#e0f0eb!important; color:#155748!important; } .pattern .fill { background:#ffe4d4!important; color:#90451d!important; } .pattern-legend,.index-note,.packed,.prior-links { font-size:10px; } .formula-card .equation { font-size:14px; } .recipe,.reuse-flow,.loop { font-size:11px; } .loop { padding:15px; } .loop-inner { padding:12px; } }
+</style>
+</head><body><a class="skip" href="#content">跳到重點內容</a>
+<header class="topbar"><div class="wrap topbar-inner"><div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div><div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div></div></header>
+<div class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">UNIT 05 / LECTURE 05</p><h1>LU Solver &amp; Sparse Matrix<br>解得準，也要解得省</h1><p class="hero-lead">把 Ax = b 拆成兩個三角系統，用主元策略控制數值誤差，再以排序與稀疏儲存減少 fill-in。電路模擬反覆求解時，辨認哪些工作能重用。</p><div class="hero-tags"><span>Gaussian elimination</span><span>LU factorization</span><span>Pivoting</span><span>Fill-in &amp; ordering</span></div></div><div class="hero-note"><p><b>讀完要能做到：</b><br>手算一次 LU／前代／回代，分清 Doolittle 與 Crout，判斷主元是否可用，解釋排序、Markowitz 與因子重用的條件。</p><small>依 Guoyong Shi《Linear Solver: LU Solver and Sparse Matrix》（2010-4-15）59 頁講義整理。「必背」是本頁學習優先級，並非老師公布的考試範圍。數值重算、條件澄清與新增例題均另標示。</small></div></div></div>
+<div class="wrap layout"><aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav><a href="#must" class="active">00　必須記牢</a><a href="#gaussian">01　消去與三角求解</a><a href="#lu">02　Doolittle／Crout</a><a href="#pivot">03　主元與數值誤差</a><a href="#sparse">04　Fill-in 互動示範</a><a href="#ordering">05　Markowitz 與排序</a><a href="#storage">06　稀疏儲存與索引</a><a href="#simulation">07　模擬迴圈與重用</a><a href="#mistakes">08　易錯點速查</a><a href="#quiz">09　閉卷自測</a></nav><div class="aside-note">p.3–19：消去、LU、求解成本。<br>p.20–36：主元與兩種分解。<br>p.38–48：稀疏、排序、儲存。<br>p.49–57：模擬中的重用。<br><br><a href="unit04_lec04_review.html">← Unit 4：Newton 與非線性 stamp</a><br><a href="unit03_lec03_review.html">← Unit 3：MNA 與基本 stamps</a><br><span  title="原始講義僅供本機查閱">開啟本講原始 PDF</span></div></aside>
+<main id="content">
+<section id="must"><div class="section-head"><span class="kicker">00 / MUST REMEMBER</span><h2>32 個必須記牢的知識點</h2><p>先掌握求解順序與消去公式，再背主元條件、稀疏排序和重用的界線。</p></div><div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 32</p><button type="button" class="button" id="reset-memory">重設勾選</button></div><progress id="memory-progress" value="0" max="32" aria-label="必背清單掌握進度"></progress><div class="memory-grid"><div class="memory"><input id="m01" type="checkbox"><label for="m01"><b>為何非線性電路也要線性 solver？</b>每次 Newton 線性化都要解 <b>Ax = b</b>；暫態還會在多個時間點重複求解。<small>p.3–5、49–50</small></label></div>
+<div class="memory"><input id="m02" type="checkbox"><label for="m02"><b>LU 的兩個因子</b>A = LU：<b>L 是下三角，U 是上三角</b>。若有排列，須把 P、Q 納入等式。<small>p.6–9、21</small></label></div>
+<div class="memory"><input id="m03" type="checkbox"><label for="m03"><b>求解順序不能倒過來</b>先解 <b>Ly = b</b>，再解 <b>Ux = y</b>；不必顯式求 A⁻¹。<small>p.7–9</small></label></div>
+<div class="memory"><input id="m04" type="checkbox"><label for="m04"><b>下三角由上往下做前代</b>yᵢ = (bᵢ − Σⱼ&lt;ᵢ lᵢⱼyⱼ)/lᵢᵢ；<b>i = 1 → n</b>。單位對角 L 可省去除法。<small>p.8；公式依三角方程展開</small></label></div>
+<div class="memory"><input id="m05" type="checkbox"><label for="m05"><b>上三角由下往上做回代</b>xᵢ = (yᵢ − Σⱼ&gt;ᵢ uᵢⱼxⱼ)/uᵢᵢ；<b>i = n → 1</b>。<small>p.9、19</small></label></div>
+<div class="memory"><input id="m06" type="checkbox"><label for="m06"><b>A 數值相同，b 改變</b>可沿用 <b>L、U 數值因子</b>；每個新 RHS 仍需前代、回代。<small>p.10、37</small></label></div>
+<div class="memory"><input id="m07" type="checkbox"><label for="m07"><b>A 結構相同，不等於因子數值相同</b>非零位置相同而係數改變，可重用排序／結構分析；<b>數值 LU 通常要重算</b>，並檢查新主元。<small>p.10、51、53–55</small></label></div>
+<div class="memory"><input id="m08" type="checkbox"><label for="m08"><b>Gaussian 消去乘數</b>第 k 步：<b>mᵢₖ = aᵢₖ⁽ᵏ⁾ / aₖₖ⁽ᵏ⁾</b>，i &gt; k；分母是目前更新後的主元。<small>p.11–14</small></label></div>
+<div class="memory"><input id="m09" type="checkbox"><label for="m09"><b>矩陣與 RHS 同步更新</b>Rᵢ ← Rᵢ − mᵢₖRₖ；<b>aᵢⱼ ← aᵢⱼ − mᵢₖaₖⱼ</b>，bᵢ ← bᵢ − mᵢₖbₖ。<small>p.11–14</small></label></div>
+<div class="memory"><input id="m10" type="checkbox"><label for="m10"><b>L 保存 m，不是 −m</b>無換列、單位對角 L 的慣例下，<b>lᵢₖ = mᵢₖ</b>。消去式中的減號與 L 的符號不同；m 本身仍可為負。<small>p.15–17</small></label></div>
+<div class="memory"><input id="m11" type="checkbox"><label for="m11"><b>檢查每一步的目前主元</b>原始 A 對角線全非零，<b>仍可能在消去後出現零主元</b>；零主元也不立即證明整個 A 奇異。<small>p.13、20–21；條件澄清</small></label></div>
+<div class="memory"><input id="m12" type="checkbox"><label for="m12"><b>換 row，就是換方程</b>交換 A 的兩個 row，<b>b 的對應分量也要交換</b>。本頁 row 稱「行」，column 稱「欄」。<small>p.21</small></label></div>
+<div class="memory"><input id="m13" type="checkbox"><label for="m13"><b>換 column，就是換未知量順序</b>要追蹤排列並還原 x。一般式 <b>PAQ = LU</b>：Ly = Pb、Uz = y、x = Qz。<small>p.21；排列公式補充</small></label></div>
+<div class="memory"><input id="m14" type="checkbox"><label for="m14"><b>小主元的風險是相對大小</b>相對很小的非零主元可能造成 <b>很大的乘數與捨入誤差</b>；不能只看絕對值是否小。<small>p.22–24</small></label></div>
+<div class="memory"><input id="m15" type="checkbox"><label for="m15"><b>Partial pivoting 搜尋目前欄</b>第 k 欄、第 k 到 n 行，取 <b>絕對值最大</b>的候選，必要時換行。<small>p.26</small></label></div>
+<div class="memory"><input id="m16" type="checkbox"><label for="m16"><b>Complete pivoting 搜尋剩餘子矩陣</b>在 k:n × k:n 找 <b>絕對值最大</b>的元素，可能同時換行、換欄。<small>p.26–27</small></label></div>
+<div class="memory"><input id="m17" type="checkbox"><label for="m17"><b>門檻式選主元不是每次取最大</b>M = maxᵢ≥ₖ |aᵢₖ| &gt; 0。當 <b>|aₖₖ| &lt; εₚM</b> 才換行；0 &lt; εₚ ≤ 1。<small>p.28</small></label></div>
+<div class="memory"><input id="m18" type="checkbox"><label for="m18"><b>Doolittle：L 對角為 1</b>第 k 階段<b>先算 U 的第 k 行，再算 L 的第 k 欄下半部</b>；除數是 uₖₖ。<small>p.31–34</small></label></div>
+<div class="memory"><input id="m19" type="checkbox"><label for="m19"><b>Crout：U 對角為 1</b>第 k 階段<b>先算 L 的第 k 欄，再算 U 的第 k 行右半部</b>；除數是 lₖₖ。<small>p.35</small></label></div>
+<div class="memory"><input id="m20" type="checkbox"><label for="m20"><b>兩個因子共用一個陣列</b>Doolittle：<b>嚴格下三角存 L，對角＋上三角存 U</b>；L 的單位對角隱含不存。<small>p.29–31、36</small></label></div>
+<div class="memory"><input id="m21" type="checkbox"><label for="m21"><b>稠密成本的量級</b>一般稠密 n × n：<b>LU 為 O(n³)，每個 RHS 的前代＋回代為 O(n²)</b>，矩陣儲存 O(n²)。<small>p.18–19、29</small></label></div>
+<div class="memory"><input id="m22" type="checkbox"><label for="m22"><b>結構性零與數值性零</b>前者來自非零位置結構，後者來自特定數值或抵消；<b>A 的結構性零仍可能成為因子的 fill-in</b>。<small>p.41–42</small></label></div>
+<div class="memory"><input id="m23" type="checkbox"><label for="m23"><b>Fill-in 的定義</b>消去使<b>原本為零的位置變成非零</b>，增加因子儲存與後續運算。<small>p.42</small></label></div>
+<div class="memory"><input id="m24" type="checkbox"><label for="m24"><b>排序改變稀疏求解成本</b>改變消去順序，就可能改變 fill-in。<b>原始 A 很稀疏，不保證 L、U 也很稀疏</b>。<small>p.43–45、54–55</small></label></div>
+<div class="memory"><input id="m25" type="checkbox"><label for="m25"><b>Markowitz product 要會寫</b>在目前尚未消去的子矩陣內：<b>MPᵢⱼ = (rᵢ − 1)(cⱼ − 1)</b>，rᵢ、cⱼ 含候選主元本身。<small>p.44–45</small></label></div>
+<div class="memory"><input id="m26" type="checkbox"><label for="m26"><b>小 MP 還要通過數值門檻</b>MP 是交叉更新位置數／可能新 fill 的上界，<b>不是精確新增數</b>；需兼顧主元數值穩定性。<small>p.45</small></label></div>
+<div class="memory"><input id="m27" type="checkbox"><label for="m27"><b>雙向串列支援行與欄遍歷</b>非零元素存 value、row、column，加上<b>同一行下一個、同一欄下一個</b>指標。<small>p.46–47</small></label></div>
+<div class="memory"><input id="m28" type="checkbox"><label for="m28"><b>逐行壓縮的三組資料</b><b>values、column indices、row pointers</b>；每行非零項連續存放，row pointer 給起點。<small>p.48</small></label></div>
+<div class="memory"><input id="m29" type="checkbox"><label for="m29"><b>一行有幾個非零項？</b>若 p 含末端哨兵，第 i 行的數量為 <b>p[i+1] − p[i]</b>。不可混用 0-based 與 1-based 索引。<small>p.48；索引公式推導</small></label></div>
+<div class="memory"><input id="m30" type="checkbox"><label for="m30"><b>模擬器中係數有不同更新頻率</b><b>C = constant、T = time-varying、X = nonlinear</b>。X 可在同一時間點隨 Newton 迭代改變；此處 C 是分類標記。<small>p.49–51</small></label></div>
+<div class="memory"><input id="m31" type="checkbox"><label for="m31"><b>加權 Markowitz 的目的</b>除了 fill-in，也考慮<b>不同元素的更新頻率及累積運算成本</b>；講義沒有給通用權重公式。<small>p.51–52、57</small></label></div>
+<div class="memory"><input id="m32" type="checkbox"><label for="m32"><b>稀疏 b 不保證稀疏 x</b>非零 RHS 的影響會透過三角依賴傳遞；<b>bᵢ = 0 不能直接判定 xᵢ = 0</b>。<small>p.2、49；新增反例</small></label></div></div><div class="callout"><p><b>複習路線：</b>Ax = b → A = LU → 前代／回代 → 選主元 → fill-in → 排序與儲存 → 模擬迴圈中的重用。勾選進度保存在目前瀏覽器；換瀏覽器或移動檔案後可能不共用。</p></div></section>
+
+<section id="gaussian"><div class="section-head"><span class="kicker">01 / ELIMINATION &amp; TRIANGULAR SOLVE</span><h2>消去建立三角系統，LU 保存這個過程</h2><p>STA／MNA 產生的方程，或 Newton 本次線性化的方程，最後都要送進線性 solver。 <span  class="source" title="原始講義僅供本機查閱">講義 p.3–17</span></p></div>
+<div class="index-note"><b>記號與用詞：</b>A 是 n × n 非奇異矩陣，x 是未知量，b 是 RHS。本頁<b>行 = row、欄 = column</b>；講義中的 row interchange 也常譯為「換列」。a<sub>ij</sub><sup>(k)</sup> 是第 k 步開始時、已經過前面消去更新的元素；不是原始 A 的固定值。</div>
+<div class="flow"><div class="flow-step"><small>FACTORIZATION</small><b>把 A 分解為 LU</b><span>L 下三角，U 上三角。</span></div><div class="flow-step"><small>FORWARD SOLVE</small><b>先解 Ly = b</b><span>由第一行往下求 y。</span></div><div class="flow-step"><small>BACK SOLVE</small><b>再解 Ux = y</b><span>由最後一行往上求 x。</span></div></div>
+<div class="card"><h3>講義 2 × 2 例題：每一步都能核對</h3><div class="matrix-scroll"><div class="matrix-equation"><span class="matrix two"><span>2</span><span>1</span><span>1</span><span>2</span></span><span class="matrix one"><span>x₁</span><span>x₂</span></span><span>=</span><span class="matrix one"><span>5</span><span>4</span></span></div></div><ol class="recipe"><li><b>消去：</b>m<sub>21</sub> = 1/2，R<sub>2</sub> ← R<sub>2</sub> − (1/2)R<sub>1</sub>。第二行變成 (3/2)x<sub>2</sub> = 3/2。</li><li><b>保存乘數：</b>L 的 (2,1) 是 1/2；U 是消去後的上三角係數。</li></ol><div class="matrix-scroll"><div class="matrix-equation"><span>A =</span><span class="matrix two"><span>1</span><span>0</span><span>1/2</span><span>1</span></span><span class="matrix two"><span>2</span><span>1</span><span>0</span><span>3/2</span></span><span>= LU</span></div></div><div class="two-col"><div><h3>前代：Ly = b</h3><div class="equation"><div>y₁ = 5</div><div>(1/2)y₁ + y₂ = 4</div><div>y₂ = 4 − 5/2 = 3/2</div></div></div><div><h3>回代：Ux = y</h3><div class="equation"><div>(3/2)x₂ = 3/2 ⇒ x₂ = 1</div><div>2x₁ + x₂ = 5</div><div>x₁ = (5 − 1)/2 = 2</div></div></div></div><p><b>答案 x = [2,1]<sup>T</sup></b>。代回原方程：2×2 + 1 = 5；2 + 2×1 = 4。把 L、U 相乘也可還原 A。</p><p class="signal">講義 p.7 對兩次三角求解都用了 backsub；本頁依求解方向分成 forward substitution（前代）與 back substitution（回代）。</p></div>
+<h3>一般消去公式：RHS 必須同步做相同行運算</h3><div class="equation"><div>m<sub>ik</sub> = a<sub>ik</sub><sup>(k)</sup> / a<sub>kk</sub><sup>(k)</sup>　　(i &gt; k)</div><div>a<sub>ij</sub><sup>(k+1)</sup> = a<sub>ij</sub><sup>(k)</sup> − m<sub>ik</sub>a<sub>kj</sub><sup>(k)</sup>　　(i, j &gt; k)</div><div>b<sub>i</sub><sup>(k+1)</sup> = b<sub>i</sub><sup>(k)</sup> − m<sub>ik</sub>b<sub>k</sub><sup>(k)</sup></div></div><p>被消去的 a<sub>ik</sub> 變成 0；後方子矩陣與 RHS 按上式更新。若選擇分解並另存因子，無換行的 Doolittle 慣例為 <b>l<sub>ik</sub> = m<sub>ik</sub></b>。消去矩陣包含 −m，但 A = LU 的 L 保存的是 m。</p>
+<div class="two-col"><div class="card formula-card"><h3>下三角：先有前面，再求本項</h3><div class="equation"><div>y<sub>i</sub> = (b<sub>i</sub> − Σ<sub>j=1</sub><sup>i−1</sup> l<sub>ij</sub>y<sub>j</sub>) / l<sub>ii</sub></div><div><small>i = 1, 2, …, n；空和為 0。</small></div></div><p>Doolittle 的 l<sub>ii</sub> = 1；Crout 的 L 對角線通常不為 1，需除以 l<sub>ii</sub>。</p></div><div class="card formula-card"><h3>上三角：先有後面，再求本項</h3><div class="equation"><div>x<sub>i</sub> = (y<sub>i</sub> − Σ<sub>j=i+1</sub><sup>n</sup> u<sub>ij</sub>x<sub>j</sub>) / u<sub>ii</sub></div><div><small>i = n, n−1, …, 1；空和為 0。</small></div></div><p>Crout 的 u<sub>ii</sub> = 1；Doolittle 的 U 對角線需作除數。<b>基本公式要求分母非零。</b></p></div></div>
+<div class="callout"><p><b>LU 的目的：</b>將一次較昂貴的分解，與每個 RHS 的三角求解分開。數學上可寫 x = A⁻¹b，實作直接解方程，不必建立完整反矩陣。</p></div>
+</section>
+
+<section id="lu"><div class="section-head"><span class="kicker">02 / DOOLITTLE VS. CROUT</span><h2>固定哪個對角線為 1，決定計算與儲存慣例</h2><p>LU 有尺度自由度；Doolittle 與 Crout 用不同的單位對角規定。 <span  class="source" title="原始講義僅供本機查閱">p.29–36</span></p></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">比較</th><th scope="col">Doolittle</th><th scope="col">Crout</th></tr></thead><tbody><tr><td>單位對角線</td><td><b>l<sub>kk</sub> = 1</b></td><td><b>u<sub>kk</sub> = 1</b></td></tr><tr><td>每階段先算</td><td>U 第 k 行，j ≥ k</td><td>L 第 k 欄，i ≥ k</td></tr><tr><td>然後算</td><td>L 第 k 欄，i &gt; k</td><td>U 第 k 行，j &gt; k</td></tr><tr><td>除數</td><td>u<sub>kk</sub></td><td>l<sub>kk</sub></td></tr><tr><td>合併陣列的對角線</td><td>U 的對角值</td><td>L 的對角值</td></tr></tbody></table></div>
+<div class="card formula-card"><h3>Doolittle：先 U 行，再 L 欄</h3><div class="equation"><div>u<sub>kj</sub> = a<sub>kj</sub> − Σ<sub>s=1</sub><sup>k−1</sup> l<sub>ks</sub>u<sub>sj</sub>　　(j ≥ k)</div><div>l<sub>ik</sub> = (a<sub>ik</sub> − Σ<sub>s=1</sub><sup>k−1</sup> l<sub>is</sub>u<sub>sk</sub>) / u<sub>kk</sub>　　(i &gt; k)</div></div><p>先由第一式得到主元 u<sub>kk</sub>，才能計算下面的 l<sub>ik</sub>。第 k 階段的加總只用已完成的 s &lt; k 因子。</p></div>
+<div class="card formula-card"><h3>Crout：先 L 欄，再 U 行</h3><div class="equation"><div>l<sub>ik</sub> = a<sub>ik</sub> − Σ<sub>s=1</sub><sup>k−1</sup> l<sub>is</sub>u<sub>sk</sub>　　(i ≥ k)</div><div>u<sub>kj</sub> = (a<sub>kj</sub> − Σ<sub>s=1</sub><sup>k−1</sup> l<sub>ks</sub>u<sub>sj</sub>) / l<sub>kk</sub>　　(j &gt; k)</div></div><p>這次由第一式得到 l<sub>kk</sub>，再作第二式除數。以上是不需換主元時的基本遞推；加入排列時，必須配合目前的排列與因子資料。</p></div>
+<details><summary>同一個 2×2 A 的 Crout 因子</summary><div class="details-body"><div class="matrix-scroll"><div class="matrix-equation"><span>A =</span><span class="matrix two"><span>2</span><span>0</span><span>1</span><span>3/2</span></span><span class="matrix two"><span>1</span><span>1/2</span><span>0</span><span>1</span></span><span>= LU</span></div></div><p>同樣解 b = [5,4]<sup>T</sup>：Ly = b 得 y = [5/2,1]<sup>T</sup>，Ux = y 得 x = [2,1]<sup>T</sup>。<b>中間 y 隨分解慣例改變，最後 x 相同。</b></p></div></details>
+<h3>In-place：兩個因子共用原矩陣空間</h3><p>Doolittle 將嚴格下三角存 L、對角與上三角存 U；L 的單位對角線不另存。剛才例子的合併陣列是：</p><div class="matrix-scroll"><div class="matrix-equation"><span class="matrix two"><span>2（U）</span><span>1（U）</span><span>1/2（L）</span><span>3/2（U）</span></span></div></div><div class="callout warn"><p><span class="tag extra">覆寫條件澄清 · p.30</span> 原 A 元素只在後續不再需要其<b>原值</b>時覆寫。存入的 L、U 因子還會在後續運算使用。稀疏分解另需處理 fill-in 空間，不能保證原始非零項的儲存就足夠。</p></div>
+<h3>稠密運算成本：分解比每次三角求解昂貴</h3><div class="table-wrap"><table><thead><tr><th scope="col">工作</th><th scope="col">一般稠密 n × n 的量級</th><th scope="col">意義</th></tr></thead><tbody><tr><td>LU factorization</td><td><b>O(n³)</b></td><td>每步更新剩餘子矩陣；講義乘／除計數約 Σi²。</td></tr><tr><td>已知 L、U 的前代＋回代</td><td><b>O(n²)／RHS</b></td><td>每項使用一段已知分量；每次求解都仍需執行。</td></tr><tr><td>稠密矩陣／合併因子儲存</td><td><b>O(n²)</b></td><td>共用空間可省常數倍，但不改變量級。</td></tr></tbody></table></div><p class="signal">p.18–19 的常數依乘／除或完整浮點運算的計數方式而異；本講首先記量級。稀疏矩陣的實際成本取決於結構、排序與 fill-in。</p>
+</section>
+
+<section id="pivot"><div class="section-head"><span class="kicker">03 / PIVOTING &amp; ACCURACY</span><h2>主元要能除，也要避免放大捨入誤差</h2><p>選主元同時處理零主元與相對小主元的問題。 <span  class="source" title="原始講義僅供本機查閱">p.20–28</span></p></div>
+<div class="card"><h3>原始對角全非零，仍可能在第二步卡住</h3><p><span class="tag extra">新增反例</span> A 非奇異，det A = −1，但第一步 R<sub>2</sub> ← R<sub>2</sub> − R<sub>1</sub> 後，第二個對角主元變成 0。</p><div class="matrix-scroll"><div class="matrix-equation"><span class="matrix three"><span>1</span><span>1</span><span>0</span><span>1</span><span>1</span><span>1</span><span>0</span><span>1</span><span>1</span></span><span>→</span><span class="matrix three"><span>1</span><span>1</span><span>0</span><span>0</span><span>0</span><span>1</span><span>0</span><span>1</span><span>1</span></span></div></div><p>此時交換第 2、3 行，就能使用非零主元。<b>「目前對角為 0」與「整個矩陣奇異」是不同判斷。</b></p></div>
+<h3>小主元例題：有限精度會失去哪些資訊？</h3><div class="matrix-scroll"><div class="matrix-equation"><span class="matrix two"><span>1.25×10⁻⁴</span><span>1.25</span><span>12.5</span><span>12.5</span></span><span class="matrix one"><span>x₁</span><span>x₂</span></span><span>=</span><span class="matrix one"><span>6.25</span><span>75</span></span></div></div><div class="table-wrap"><table><thead><tr><th scope="col">不換主元的步驟</th><th scope="col">精確算式</th><th scope="col">講義的約 3 位有效數字示意</th></tr></thead><tbody><tr><td>消去乘數</td><td>12.5/(1.25×10⁻⁴)</td><td><b>m = 100000</b></td></tr><tr><td>更新 a₂₂</td><td>12.5 − 100000×1.25 = −124987.5</td><td>約 −125000</td></tr><tr><td>更新 b₂</td><td>75 − 100000×6.25 = −624925</td><td>約 −625000</td></tr><tr><td>回代 x₂</td><td>b₂′/a₂₂′</td><td>約 5</td></tr><tr><td>回代 x₁</td><td>(6.25 − 1.25x₂)/(1.25×10⁻⁴)</td><td>用 x₂ = 5 得 <b>x₁ = 0</b></td></tr></tbody></table></div>
+<p>近似解 [0,5]<sup>T</sup> 代回第二行只得 <b>62.5</b>，不是 75；殘差 b − Ax 的第二分量為 12.5。若先把 12.5 換到主元位置，乘數變成 <b>10⁻⁵</b>，可避免此例的大乘數問題。</p>
+<div class="callout warn"><p><span class="tag extra">數值重算 · p.23</span> 原方程等價於 0.0001x<sub>1</sub> + x<sub>2</sub> = 5、x<sub>1</sub> + x<sub>2</sub> = 6，因此 <b>x<sub>1</sub> = 1/0.9999 ≈ 1.00010001，x<sub>2</sub> ≈ 4.99989999</b>。講義列 x<sub>2</sub> = 5.0000；本頁依原式核對，勿將該數字當成精確答案。</p></div>
+<h3>三種 pivoting 的搜尋範圍</h3><div class="table-wrap"><table><thead><tr><th scope="col">方法</th><th scope="col">目前第 k 步的搜尋／接受規則</th><th scope="col">交換</th></tr></thead><tbody><tr><td><b>Partial</b></td><td>目前第 k 欄、行 k…n，取 |a<sub>ik</sub>| 最大</td><td>換行；同步 b</td></tr><tr><td><b>Complete</b></td><td>整個剩餘 k:n × k:n 子矩陣，取 |a<sub>ij</sub>| 最大</td><td>可能換行＋換欄</td></tr><tr><td><b>Threshold partial</b></td><td>目前對角達門檻就保留，未達門檻才啟動換行</td><td>減少不必要交換</td></tr></tbody></table></div>
+<div class="equation"><div>M = max<sub>i=k,…,n</sub> |a<sub>ik</sub><sup>(k)</sup>| &gt; 0　　0 &lt; ε<sub>p</sub> ≤ 1</div><div>若 |a<sub>kk</sub><sup>(k)</sup>| &lt; ε<sub>p</sub>M ⇒ 啟動換行選主元</div><div>若 |a<sub>kk</sub><sup>(k)</sup>| ≥ ε<sub>p</sub>M ⇒ 可保留目前主元</div></div><p>例如 M = 10、ε<sub>p</sub> = 0.1，門檻為 1；主元 0.5 不通過，主元 2 通過。ε<sub>p</sub> 越小容許的相對主元越小；不是每次都取最大。Threshold complete 的參考 M 改為整個剩餘子矩陣的最大絕對值。<b>若搜尋範圍全部為零，則沒有該範圍內可用的非零主元。</b></p>
+<h3>排列一定要進入分解式</h3><div class="equation"><div>PAQ = LU　　x = Qz</div><div>Ly = Pb → Uz = y → x = Qz</div></div><p>P 是行排列，Q 是欄排列；只有行 pivoting 時 Q = I，便是 <b>PA = LU、Ly = Pb、Ux = y</b>。換行是換方程；換欄是換未知量。若分解中途換行，還需相應交換已算好的 L 前 k−1 欄資料，才能維持因子關係。</p>
+<div class="two-col"><div class="card"><h3>Roundoff：算法運算的誤差</h3><p>有限有效位數帶來捨入。主元選得不佳，可能使大乘數與相減造成誤差放大。Pivoting 的目的之一是改善這種數值穩定性。</p></div><div class="card"><h3>Ill-conditioning：問題本身的敏感性</h3><p>原問題對 A、b 的微小擾動很敏感；p.24 用幾乎平行的直線說明。<b>換主元不能消除病態性</b>；病態問題中，小殘差也不保證 x 的誤差小。</p></div></div><p class="signal">p.28 的 SPICE3f4、p.46 起的 Sparse 1.3 等名稱，是 2010 講義中的實作背景；本頁主軸是可理解與推導的算法條件。</p>
+</section>
+
+<section id="sparse"><div class="section-head"><span class="kicker">04 / SPARSITY &amp; FILL-IN</span><h2>原矩陣很稀疏，消去後未必仍稀疏</h2><p>稀疏求解只儲存、遍歷需要的非零元素；真正成本由因子結構決定。 <span  class="source" title="原始講義僅供本機查閱">p.38–43</span></p></div>
+<div class="two-col"><div class="card"><h3>結構性零</h3><p>原始方程的連接／stamp 結構沒有這個非零位置。固定拓撲與方程形式時，原始矩陣模式通常穩定；<b>消去仍可能在此位置產生因子 fill-in</b>。</p></div><div class="card"><h3>數值性零</h3><p>有結構位置，但某次係數恰好是零，或更新時數值抵消。不能把一次抵消當作未來也永遠為零；結構分析通常不依賴這種偶然抵消。</p></div></div>
+<div class="equation"><div>a<sub>ij</sub><sup>new</sup> = a<sub>ij</sub><sup>old</sup> − (a<sub>ik</sub>/a<sub>kk</sub>)a<sub>kj</sub></div><div>a<sub>ij</sub><sup>old</sup> = 0 且更新項非零 ⇒ 新的 fill-in</div></div>
+<h3>同一個星形結構：消去順序改變結果</h3><p><span class="tag extra">依 p.43 箭頭形結構新增的 6×6 例題</span> 節點 1 是中心，2～6 是葉節點；只含各自對角，以及中心與每個葉節點的雙向非零連接。原始 A 共 <b>16 個非零位置</b>。可取 a<sub>11</sub> = 6、其餘對角 = 2、中心／葉的交叉項 = −1，得到不需數值換主元的示範矩陣。</p>
+<div class="pattern-legend"><span><i class="swatch" aria-hidden="true"></i>● 原始非零</span><span><i class="swatch orange" aria-hidden="true"></i>＋ 新 fill-in</span><span><i class="swatch blank" aria-hidden="true"></i>· 零位置</span></div>
+<div class="two-col"><div class="card"><h3>中心先消：1, 2, 3, 4, 5, 6</h3><div class="pattern static-pattern" role="img" aria-label="中心先消的合併因子模式，新增 20 格，行欄順序 1、2、3、4、5、6"><span class="axis" aria-hidden="true"></span><span class="axis" aria-hidden="true">1</span><span class="axis" aria-hidden="true">2</span><span class="axis" aria-hidden="true">3</span><span class="axis" aria-hidden="true">4</span><span class="axis" aria-hidden="true">5</span><span class="axis" aria-hidden="true">6</span><span class="axis" aria-hidden="true">1</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">2</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="axis" aria-hidden="true">3</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="axis" aria-hidden="true">4</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="axis" aria-hidden="true">5</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="axis" aria-hidden="true">6</span><span class="cell original" aria-hidden="true">●</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell fill" aria-hidden="true">＋</span><span class="cell original" aria-hidden="true">●</span></div><p>中心的行、欄都連到 5 個葉節點，第一步更新葉節點間的 5×5 區域。除已有的 5 個對角，新增 <b>20 個</b>非零；合併 L／U 模式共 36 格。</p></div><div class="card"><h3>葉先消：2, 3, 4, 5, 6, 1</h3><div class="pattern static-pattern" role="img" aria-label="葉節點先消的合併因子模式，新增 0 格，行欄順序 2、3、4、5、6、1"><span class="axis" aria-hidden="true"></span><span class="axis" aria-hidden="true">2</span><span class="axis" aria-hidden="true">3</span><span class="axis" aria-hidden="true">4</span><span class="axis" aria-hidden="true">5</span><span class="axis" aria-hidden="true">6</span><span class="axis" aria-hidden="true">1</span><span class="axis" aria-hidden="true">2</span><span class="cell original" aria-hidden="true">●</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">3</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">4</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">5</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">6</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell zero" aria-hidden="true">·</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="axis" aria-hidden="true">1</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span><span class="cell original" aria-hidden="true">●</span></div><p>每個葉節點只連到中心；消去時只更新中心已有的對角位置。本例新增 <b>0 個</b>非零；合併 L／U 模式仍共 16 格。</p></div></div><p class="signal">橫軸、縱軸都標原節點號；右圖已把中心排列到最後。20 是矩陣兩側各位置都計數，不是只算上三角。圖呈現合併因子模式；下三角格可存 L 的乘數，並非說消去後 U 的下三角非零。</p>
+<div class="card fill-lab" style="margin-top:18px"><h3>親手消去：觀察哪些零變成非零</h3><p class="muted">依非零模式做結構消去，不計偶然的數值抵消。淡色區是已處理的因子位置；框線是下一個主元。</p><div class="lab-controls"><label for="fill-order">消去順序<select id="fill-order"><option value="center">中心先消</option><option value="leaves">葉節點先消</option></select></label><button class="button" type="button" id="fill-reset">重設</button><button class="button" type="button" id="fill-step">消去一個主元</button><button class="button" type="button" id="fill-run">完成全部消去</button></div><p id="fill-status" class="lab-status" role="status">第 0 / 6 步；下一個主元是節點 1。</p><div id="fill-grid" class="pattern" role="img" aria-label="目前非零模式"></div><div class="calc-results lab-values"><div><small>累積新增非零位置</small><output id="fill-count">0</output></div><div><small>合併因子已配置的非零格</small><output id="factor-count">16</output></div></div><div class="table-wrap"><table class="trace-table"><caption>每一步：MP 與實際新增位置的比較</caption><thead><tr><th scope="col">消去節點</th><th scope="col">r / c</th><th scope="col">MP</th><th scope="col">新增 fill</th><th scope="col">累積 fill</th></tr></thead><tbody id="fill-history"><tr><td colspan="5">尚未消去。</td></tr></tbody></table></div><noscript><p>啟用 JavaScript 可操作此示範；上方兩張靜態圖已包含完整比較。</p></noscript></div>
+<div class="callout warn"><p><span class="tag extra">複雜度澄清 · p.40</span> 講義列稀疏 LU 的經驗成本 O(n<sup>1.1～1.5</sup>) 與每行約 3 個非零的 MNA 例子，<b>不是任意稀疏矩陣的保證</b>。拓撲、未知量排序、主元策略與 fill-in 都會影響實際成本；歷史硬體時間也不必背。</p></div>
+</section>
+
+<section id="ordering"><div class="section-head"><span class="kicker">05 / MARKOWITZ &amp; ORDERING</span><h2>排序減少 fill，數值門檻維持可用的主元</h2><p>稀疏求解必須同時考慮儲存／運算量與數值穩定性。 <span  class="source" title="原始講義僅供本機查閱">p.44–45、53–57</span></p></div>
+<div class="notation"><div><b>r<sub>i</sub></b><span>目前剩餘子矩陣<br>第 i 行非零個數</span></div><div><b>c<sub>j</sub></b><span>目前剩餘子矩陣<br>第 j 欄非零個數</span></div><div><b>候選主元 (i,j)</b><span>候選本身須非零<br>r、c 都包含候選</span></div></div>
+<div class="equation"><div>MP<sub>ij</sub> = (r<sub>i</sub> − 1)(c<sub>j</sub> − 1)</div></div><p>主元所在欄剩下 c<sub>j</sub> − 1 個非零，主元所在行剩下 r<sub>i</sub> − 1 個非零，兩者形成交叉更新位置。<b>MP 計可能被更新的位置數，是可能新 fill 的上界</b>：某格可能早已非零，也可能更新後數值抵消。</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">本頁星形例子的第一步</th><th scope="col">r / c</th><th scope="col">MP</th><th scope="col">實際新增 fill</th></tr></thead><tbody><tr><td>中心主元</td><td>6 / 6</td><td>(6−1)² = <b>25</b></td><td>5 個對角已非零，新增 <b>20</b></td></tr><tr><td>葉節點主元</td><td>2 / 2</td><td>(2−1)² = <b>1</b></td><td>只更新已有的中心對角，新增 <b>0</b></td></tr></tbody></table></div>
+<ol class="recipe"><li><b>從目前剩餘模式找低 MP 的非零候選。</b>貪婪啟發式不保證得到全程最少 fill 的最佳排序。</li><li><b>檢查數值是否通過主元門檻。</b>若候選相對太小，不能只為省 fill 就拿來作除數。</li><li><b>同等條件下偏好較大絕對值。</b>講義 p.45 提議 MP 相同時以主元大小進一步選擇。</li><li><b>完成本步後更新剩餘結構與計數。</b>下一步不能沿用原始矩陣的行／欄非零數。</li></ol>
+<div class="two-col"><div class="card"><h3>結構排序／分析</h3><p>依非零模式決定較好的消去順序，估計因子結構與配置空間。固定電路模式時，常可在多次求解間重用這些工作。</p></div><div class="card"><h3>數值分解／pivoting</h3><p>依當次矩陣係數計算 L、U，檢查主元是否適合；必要時調整排列。<b>結構固定不代表數值主元永遠可靠。</b></p></div></div>
+<details><summary>MMD、COLAMD：先理解用途，不必背工具評語</summary><div class="details-body"><p>p.56 介紹以 A<sup>T</sup>A 或 A<sup>T</sup> + A 的<b>非零模式</b>建立 MMD 排序，以及 COLAMD 等欄排序方法。這些名稱先記「用結構資訊選順序以減少 fill」即可。</p><p><span class="tag extra">用途澄清</span> 使用 A<sup>T</sup>A 的結構做排序，<b>不表示原求解必須改成數值正規方程 A<sup>T</sup>Ax = A<sup>T</sup>b</b>。先做好欄排序，再配合數值行 pivoting，是講義討論的一種安排；仍需檢查當次數值。</p><p class="muted">講義對特定實作效果的評語屬當時經驗；不能當成所有矩陣、所有現代版本的通用結論。</p></div></details>
+</section>
+
+<section id="storage"><div class="section-head"><span class="kicker">06 / SPARSE STORAGE</span><h2>不存一堆零，還要能快速找到要更新的元素</h2><p>行與欄的遍歷能力，以及新增 fill 的空間，是儲存設計的重要條件。 <span  class="source" title="原始講義僅供本機查閱">p.46–48</span></p></div>
+<div class="card"><h3>Sparse 1.3：同一元素可沿行或沿欄找到</h3><div class="table-wrap"><table><thead><tr><th scope="col">資料</th><th scope="col">角色</th></tr></thead><tbody><tr><td>value、row、column</td><td>非零數值與矩陣位置。</td></tr><tr><td>next-in-row</td><td>指向同一行的下一個非零元素。</td></tr><tr><td>next-in-column</td><td>指向同一欄的下一個非零元素。</td></tr><tr><td>FirstInRow／FirstInCol</td><td>各行／欄的串列起點。</td></tr><tr><td>對角元素指標</td><td>直接找到對角位置，支援主元與分解操作。</td></tr></tbody></table></div><p>只有數值不夠；還要有位置與遍歷資訊。這是講義的資料結構示例，不是所有稀疏函式庫都必須使用指標串列。</p></div>
+<h3>逐行壓縮：讀得懂 values、column indices、row pointers</h3><p>p.48 的 ASTAP row-wise 儲存可用 CSR 類型的起點／末端規則理解。範例矩陣：</p><div class="matrix-scroll"><div class="matrix-equation"><span>A =</span><span class="matrix three"><span>1</span><span>1.2</span><span>0</span><span>0</span><span>1.5</span><span>0</span><span>2.1</span><span>0</span><span>1.7</span></span></div></div>
+<div class="table-wrap"><table class="packed" id="csr-table"><caption>同一矩陣的兩種索引慣例 · 5 個非零項</caption><thead><tr><th scope="col">陣列</th><th scope="col">1-based：位置／欄號從 1 起</th><th scope="col">0-based：位置／欄號從 0 起</th></tr></thead><tbody><tr><td>values</td><td>[1, 1.2, 1.5, 2.1, 1.7]</td><td>[1, 1.2, 1.5, 2.1, 1.7]</td></tr><tr><td>column indices</td><td>[1, 2, 2, 1, 3]</td><td>[0, 1, 1, 0, 2]</td></tr><tr><td>row pointers</td><td>[1, 3, 4, 6]</td><td>[0, 2, 3, 5]</td></tr></tbody></table></div>
+<div class="equation"><div>第 i 行資料範圍：p[i] ≤ 位置 &lt; p[i+1]</div><div>第 i 行非零數 = p[i+1] − p[i]</div></div><p><b>以 1-based 為例：</b>第 1 行占位置 1、2；第 2 行占位置 3；第 3 行占位置 4、5。最後的 6 是邊界哨兵，不是第 4 行起了一個非零。相鄰差為 <b>[2,1,2]</b>。</p><div class="callout"><p><b>讀第二行：</b>row pointer 起點 3、下一個起點 4 ⇒ 只讀位置 3。value = 1.5、column = 2，所以 A<sub>22</sub> = 1.5。0-based 陣列中的同一格則是位置 2、欄號 1；兩套索引要整套一致。</p></div>
+<p class="signal">上表省略講義 p.48 圖中另畫的 −1 結尾標記，只保留解讀每行範圍必需的三組陣列；0-based 對照與相鄰差公式為本頁補充。</p>
+<div class="callout warn"><p><b>原始矩陣儲存 ≠ 分解後空間保證。</b>LU 可能需要額外 fill-in 格；可透過符號分析估計、預留或動態擴充。In-place 是重用可用空間，不代表分解永遠只需要原始 A 的非零個數。</p></div>
+</section>
+
+<section id="simulation"><div class="section-head"><span class="kicker">07 / REPEATED CIRCUIT SOLVES</span><h2>反覆求解時，最重要的是重用條件</h2><p>電路模擬的外層時間步與內層 Newton，造成同一結構下的大量線性求解。 <span  class="source" title="原始講義僅供本機查閱">p.10、37、49–57</span></p></div>
+<div class="loop"><b>外層：第 n 個時間點／時間步</b><p>準備本步歷史與離散化係數，例如 BE 的 C/h。</p><div class="loop-inner"><b>內層：固定本時間點做 Newton</b><ol><li>依目前估計 x<sub>n</sub><sup>(k)</sup> 評估元件，重新 loading。</li><li>建立當次 A<sub>n,k</sub>、b<sub>n,k</sub>。</li><li>檢查主元、計算所需數值因子，前代與回代求新估計。</li><li>檢查原非線性殘差及更新量；未收斂就留在此時間點重算。</li></ol></div><p>接受本步後，更新歷史並前進到下一時間點。<b>內層迭代沒有前進時間，但 A 的數值仍可能改變。</b></p></div>
+<h3>三種「相同」要分開判斷</h3><div class="table-wrap"><table id="reuse-table"><thead><tr><th scope="col">下一次求解</th><th scope="col">可重用什麼？</th><th scope="col">仍需做什麼？</th></tr></thead><tbody><tr><td>A 的數值完全相同，只換 b</td><td><b>數值 L、U 與排列</b></td><td>每個 RHS 重新前代／回代。</td></tr><tr><td>A 模式相同，係數改變</td><td><b>結構排序／分析通常可重用</b></td><td>數值分解通常重算；新主元需檢查，可能改排列。</td></tr><tr><td>拓撲、方程形式或未知量結構改變</td><td>不能直接假定舊模式可用</td><td>重新檢查模式、排序與配置需求。</td></tr></tbody></table></div>
+<div class="reuse-flow"><div><b>一次或較少次</b>解析／配置電路模式 → 結構排序 → 估計因子與空間。</div><div><b>每當 A 係數更新</b>填入數值 → 主元檢查 → 數值分解。</div><div><b>每個 b</b>按排列處理 RHS → 前代 → 回代 → 還原未知量順序。</div></div>
+<h3>C、T、X：同一矩陣，不同項的更新頻率不同</h3><div class="table-wrap"><table><thead><tr><th scope="col">講義標記</th><th scope="col">含義</th><th scope="col">電路例子</th></tr></thead><tbody><tr><td><b>C</b></td><td>Constant：常數項</td><td>固定線性電阻的電導。</td></tr><tr><td><b>T</b></td><td>Time-varying：隨時間／步長改變</td><td>離散化係數可隨步長 h 改變。</td></tr><tr><td><b>X</b></td><td>Nonlinear：隨內層迭代改變</td><td>二極體 G<sub>D</sub>、MOS g<sub>m</sub> 等依工作點更新。</td></tr></tbody></table></div><p>這裡的 <b>C 是 constant 分類標記</b>，不是電容名稱。某個矩陣位置可能累加多種貢獻，要看整體係數是否真的相同。線性電容若 h 固定，C/h 在本步內可不變；換 h 便需更新。</p>
+<div class="callout"><p><b>Weighted Markowitz：</b>除了一次消去可能產生多少 fill，還看這些元素在時間／Newton 迴圈中需要更新幾次。更新頻率越高，累積成本越值得考慮。講義介紹概念，未定義適用所有電路的權重公式。</p></div>
+<h3>稀疏 RHS 與只需部分輸出：優化仍要追蹤依賴</h3><p><span class="tag extra">概念補充</span> p.2 與 p.49 提到 RHS 和未知量需求的稀疏性；可利用三角系統的依賴結構減少不必要運算，但不能只把 b 中零的位置直接跳過，或認定對應 x 為零。</p><div class="equation"><div>A = [[2, −1], [−1, 2]]，b = [1, 0]<sup>T</sup></div><div>Ax = b ⇒ x = [2/3, 1/3]<sup>T</sup></div></div><p>第二行 RHS 為 0，第二個解仍非零。若只需要一個輸出，也需計算它所依賴的因子／分量；本講未給完整的稀疏 RHS 求解算法。</p><div class="prior-links"><a href="unit04_lec04_review.html#transient">回看時間／Newton 雙層迴圈</a><a href="unit03_lec03_review.html#dynamic">回看 C、L 的離散化 stamp</a><a href="unit01_lec01_review.html">回看電路模擬流程</a></div>
+</section>
+
+<section id="mistakes"><div class="section-head"><span class="kicker">08 / ERROR CHECK</span><h2>易錯點：條件比口訣更重要</h2><p>尤其注意主元、排列、因子重用與非零模式。</p></div><div class="table-wrap"><table><thead><tr><th scope="col">常見誤解</th><th scope="col">正確記法</th></tr></thead><tbody><tr><td>LU 先解 Ux = b</td><td>先 Ly = b，再 Ux = y；有 P 時 RHS 先做 Pb。</td></tr><tr><td>L 存消去式的負乘數</td><td>Rᵢ − mRₖ 的單位對角 L 存 m。</td></tr><tr><td>原始對角全非零就不需要 pivot</td><td>每步更新後的主元仍可能變成 0。</td></tr><tr><td>零主元就代表 A 奇異</td><td>換行／欄後可能仍可消去；需檢查可用候選。</td></tr><tr><td>所有絕對值小的主元都不好</td><td>相對於候選與矩陣尺度的小，才是重點。</td></tr><tr><td>換 A 的行，b 可以不動</td><td>同一方程的 RHS 要同步交換。</td></tr><tr><td>換欄後算出的 x 不需還原</td><td>欄排列改變了未知量順序。</td></tr><tr><td>Doolittle 固定 U 對角為 1</td><td>Doolittle 固定 L；Crout 固定 U。</td></tr><tr><td>稀疏 A 一定有稀疏因子</td><td>Fill-in 可能使因子變密；排序影響很大。</td></tr><tr><td>原始結構性零不可能再出現非零</td><td>結構性零仍可能成為因子的 fill-in 位置。</td></tr><tr><td>Markowitz product 等於新增數</td><td>它是交叉更新位置數／新增 fill 上界。</td></tr><tr><td>最小 MP 就一定可選</td><td>還要通過數值主元門檻。</td></tr><tr><td>模式一樣就能一直沿用數值 LU</td><td>A 係數相同才可直接重用因子；模式同僅利於分析重用。</td></tr><tr><td>CSR 的末端 row pointer 是另一個非零</td><td>它是邊界哨兵；數量靠相鄰差。</td></tr><tr><td>bᵢ = 0，所以 xᵢ = 0</td><td>其他方程與三角依賴可傳遞非零影響。</td></tr><tr><td>排序用了 AᵀA，就要改解正規方程</td><td>排序可只借其非零結構，原本仍解 Ax = b。</td></tr></tbody></table></div>
+<div class="callout"><p><b>本講先略讀：</b>早期軟體版本名稱、1 GHz 歷史計時、特定排序實作評語。<b>一定要會：</b>手算 LU、主元規則、排列與 RHS、fill-in／MP、三角求解成本，以及數值因子與結構分析的重用條件。</p></div>
+</section>
+
+<section id="quiz"><div class="section-head"><span class="kicker">09 / ACTIVE RECALL</span><h2>24 題閉卷自測</h2><p>先寫出公式或理由，再展開答案；能說清前提與反例才算真正掌握。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收起全部答案</button></div><noscript><p class="muted">未啟用 JavaScript 也可逐題展開答案。</p></noscript><details class="quiz"><summary><span class="q-number">01</span>非線性電路已經用 Newton，為何還需要 LU solver？</summary><div class="answer"><p>Newton 每次線性化產生一個線性系統，必須求出下一個估計；暫態的每個時間點又可能做多次 Newton。<b>LU 是內層線性求解工具</b>。<span class="source"> p.3–5、49–50</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">02</span>已知 A = LU，先解哪個三角系統？兩者從哪個方向開始？</summary><div class="answer"><p>先 <b>Ly = b</b>：i = 1 → n 前代；再 <b>Ux = y</b>：i = n → 1 回代。下三角需要已求出的前面分量，上三角需要後面分量。<span class="source"> p.7–9</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">03</span>A = [[2,1],[1,2]]、b = [5,4]，寫出 Doolittle 的 L、U、y、x。</summary><div class="answer"><p><b>L = [[1,0],[1/2,1]]</b>；<b>U = [[2,1],[0,3/2]]</b>。前代 y = [5,3/2]，回代 x = [2,1]。相乘 LU 可還原 A。<span class="source"> p.6–8</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">04</span>寫出第 k 步消去乘數，以及 aᵢⱼ、bᵢ 的更新式。</summary><div class="answer"><p><b>mᵢₖ = aᵢₖ⁽ᵏ⁾/aₖₖ⁽ᵏ⁾</b>；aᵢⱼ ← aᵢⱼ − mᵢₖaₖⱼ，bᵢ ← bᵢ − mᵢₖbₖ。所有量以目前已更新的消去階段為準；aᵢₖ 被消成 0。<span class="source"> p.11–14</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">05</span>第 i 行減去 m 倍第 k 行，L 要存 m 還是 −m？</summary><div class="answer"><p>本頁無換行、單位對角 L 的慣例下存 <b>m</b>。帶 −m 的是消去矩陣；L 對應反向還原的作用。m 自身可以為負。<span class="source"> p.15–17</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">06</span>原始對角線全非零，為什麼還可能需要 pivoting？</summary><div class="answer"><p>消去會改寫尚未處理的元素，下一步的對角主元可能變成 0。<b>應檢查更新後主元</b>。遇到零主元也可能透過換行得到有效主元，不能立刻判奇異。<span class="source"> p.13、20–21；新增 3×3 反例</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">07</span>交換 A 的兩個 row，或兩個 column，各要同步處理什麼？</summary><div class="answer"><p>換 row 是換方程，<b>同步交換 b</b>；換 column 是換未知量順序，<b>追蹤並還原 x</b>。若分解到中途才換行，已算出的 L 在前 k−1 欄也要相應處理。<span class="source"> p.21；實作補充</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">08</span>若 PAQ = LU，如何由 b 求出原順序的 x？</summary><div class="answer"><p>先解 <b>Ly = Pb</b>，再解 <b>Uz = y</b>，最後 <b>x = Qz</b>。由 x = Qz 可得 PAQz = Pb。只有行排列時 Q = I。<span class="source"> p.21；排列公式補充</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">09</span>為何主元非零仍可能不適合？選主元能消除 ill-conditioning 嗎？</summary><div class="answer"><p>相對很小的主元會產生大乘數，放大有限精度誤差。<b>Pivoting 可改善算法穩定性，但不能消除問題本身對擾動的敏感性</b>。<span class="source"> p.22–24</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">10</span>Partial 與 complete pivoting 的搜尋範圍與交換方式？</summary><div class="answer"><p>Partial：目前欄、尚未消去的行，選最大絕對值，換行。Complete：整個剩餘子矩陣，選最大絕對值，可能換行也換欄。<span class="source"> p.26–27</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">11</span>門檻式 partial：M = 10、εₚ = 0.1，目前主元為 0.5 或 2，何時換行？</summary><div class="answer"><p>門檻 εₚM = 1。<b>|0.5| &lt; 1：啟動換行；|2| ≥ 1：保留</b>。可接受不等於每次都必須是欄內最大值。<span class="source"> p.28；新增數字</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">12</span>Doolittle 與 Crout 哪個因子對角為 1？各先算什麼？</summary><div class="answer"><p><b>Doolittle：L 對角 = 1，先 U 行、再 L 欄</b>；<b>Crout：U 對角 = 1，先 L 欄、再 U 行</b>。Doolittle 除 uₖₖ；Crout 除 lₖₖ。<span class="source"> p.31–35</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">13</span>Doolittle 的第 k 階段，uₖⱼ、lᵢₖ 的遞推式？</summary><div class="answer"><p><b>uₖⱼ = aₖⱼ − Σₛ&lt;ₖ lₖₛuₛⱼ</b>（j ≥ k）；<b>lᵢₖ = (aᵢₖ − Σₛ&lt;ₖ lᵢₛuₛₖ)/uₖₖ</b>（i &gt; k）。先算出 uₖₖ 才能作除數。<span class="source"> p.31–34</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">14</span>Doolittle 讓 L、U 共用陣列時，對角線存誰？</summary><div class="answer"><p><b>存 U 的對角線</b>；嚴格下三角存 L，L 的對角 1 隱含不存。覆寫 A 的原值前要確認後續不再需要該原值；算好的因子仍會被使用。<span class="source"> p.29–31、36</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">15</span>稠密 LU 的分解、每個 RHS 的求解與儲存成本？</summary><div class="answer"><p>一般稠密 n × n：<b>分解 O(n³)、一次前代＋回代 O(n²)、儲存 O(n²)</b>。稀疏成本受 fill-in 和結構影響，不能一概套用講義的經驗指數。<span class="source"> p.18–19、29、40</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">16</span>Fill-in 是什麼？原始結構性零會一直維持零嗎？</summary><div class="answer"><p>Fill-in 是消去使原來的零位置出現非零。<b>原始 A 的結構性零仍可能在因子中有 fill-in</b>；所以只預留原始非零項的空間未必足夠。<span class="source"> p.41–43</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">17</span>星形矩陣中心先消、葉節點先消，為何 fill-in 差很多？</summary><div class="answer"><p>中心先消會讓所有葉節點互相連接，填滿原來的葉節點交叉零位置；葉節點先消只更新已非零的中心對角。<b>本頁 6×6 例子分別新增 20、0 個非零位置</b>（對稱兩側各計）。<span class="source"> p.43；新增同結構例題</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">18</span>Markowitz product 的公式？r、c 在哪個矩陣計數？</summary><div class="answer"><p><b>(rᵢ−1)(cⱼ−1)</b>。在目前尚未消去的子矩陣內計數，rᵢ 是候選所在行非零數，cⱼ 是候選所在欄非零數，兩者都包含候選本身。<span class="source"> p.44–45</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">19</span>若 rᵢ = 4、cⱼ = 3，是否必定產生 6 個新 fill？</summary><div class="answer"><p>MP = 3×2 = <b>6</b>，只代表 6 個可能受更新的交叉位置。已有非零、或數值抵消的地方不一定新增 fill；還要檢查數值主元門檻。<span class="source"> p.45</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">20</span>雙向串列與逐行壓縮，分別靠什麼找到非零項？</summary><div class="answer"><p>雙向串列：行／欄的起始指標與 next-in-row、next-in-column。逐行壓縮：<b>row pointers 找行範圍，column indices 標欄，values 存數值</b>。<span class="source"> p.46–48</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">21</span>1-based rowptr = [1,3,4,6]，三行各有多少非零？末端 6 是什麼？</summary><div class="answer"><p>相鄰差得到 <b>[2,1,2]</b>，合計 5 個非零。末端 6 是最後一個有效位置 5 的下一個索引，作為邊界哨兵；不是第 4 行元素。<span class="source"> p.48；索引推導</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">22</span>何時可沿用數值 L、U？何時僅可沿用結構分析？</summary><div class="answer"><p><b>A 數值完全相同、只換 b</b>時沿用因子。非零位置相同、A 數值改變時通常只能沿用排序／結構分析，數值分解重算並重新檢查主元。<span class="source"> p.10、37、51、53–55</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">23</span>C、T、X 代表什麼？加權 Markowitz 想改善什麼？</summary><div class="answer"><p>C：常數項；T：隨時間變動；X：非線性項，可在同一時間點內隨 Newton 改變。加權法考慮<b>更新頻率不同造成的累積成本</b>，而非只比較一次消去的 fill。C 在此不是電容符號。<span class="source"> p.49–52、57</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">24</span>稀疏 RHS 能推出稀疏解嗎？AᵀA 排序是否就是改解正規方程？</summary><div class="answer"><p>兩者都不能直接如此推論。例如 A = [[2,−1],[−1,2]]、b = [1,0] 得 x = [2/3,1/3]，兩個分量都非零。<b>用 AᵀA 的結構做排序，不等於數值上改解 AᵀAx = Aᵀb</b>。<span class="source"> p.2、49、56；新增反例與澄清</span></p></div></details><div class="closing"><b>把第五講串成一句話：</b><p style="margin-top:8px">LU 用消去建立三角因子，再以前代、回代求解；主元策略避免零除數與過大的數值誤差。稀疏排序減少 fill-in，資料結構讓非零遍歷與更新有效率。反覆模擬時，模式相同可以重用結構工作，A 數值相同才可直接重用數值因子。</p></div></section>
+</main></div><footer><div class="wrap"><span>來源：<span  title="原始講義僅供本機查閱">lect05_solver_LU_sparse.pdf</span> · Guoyong Shi · 2010-4-15 · 59 頁</span><span>繁體中文整理 · 2026-10-06 · 可離線使用</span></div></footer>
+
+<script>
+    (() => {
+      'use strict';
+      const storageKey = 'circuit-sim-unit05-review-v1';
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
+      const checks = Array.from(document.querySelectorAll('.memory input'));
+      const status = document.getElementById('memory-status');
+      const progress = document.getElementById('memory-progress');
+      const themeButton = document.getElementById('theme-button');
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
+      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
+      function updateMemory() {
+        const count = checks.filter(c => c.checked).length;
+        status.textContent = `已掌握 ${count} / ${checks.length}`;
+        progress.value = count;
+        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
+      }
+      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
+      updateMemory();
+      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
+      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
+      updateTheme();
+      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
+      const quizzes = Array.from(document.querySelectorAll('.quiz'));
+      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
+      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
+      let printState = null;
+      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
+      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
+      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
+      const links = Array.from(document.querySelectorAll('nav a'));
+      const sections = Array.from(document.querySelectorAll('main section'));
+      function updateNav() {
+        let current = sections[0];
+        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
+        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
+      }
+      let navPending = false;
+      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
+      window.addEventListener('resize',updateNav);
+      updateNav();
+    })();
+  
+  
+(() => {
+  'use strict';
+  const n = 6;
+  const select = document.getElementById('fill-order');
+  const grid = document.getElementById('fill-grid');
+  const history = document.getElementById('fill-history');
+  const status = document.getElementById('fill-status');
+  const stepButton = document.getElementById('fill-step');
+  const runButton = document.getElementById('fill-run');
+  let order, pattern, k, total, trace;
+  function render() {
+    const fragment = document.createDocumentFragment();
+    function cell(text, className, title) {
+      const element = document.createElement('span');
+      element.className = className;
+      element.textContent = text;
+      element.setAttribute('aria-hidden', 'true');
+      if (title) element.title = title;
+      fragment.append(element);
+    }
+    cell('', 'axis');
+    order.forEach(node => cell(String(node + 1), 'axis'));
+    for (let i = 0; i < n; i++) {
+      cell(String(order[i] + 1), 'axis');
+      for (let j = 0; j < n; j++) {
+        const value = pattern[i][j];
+        const kind = value === 2 ? 'fill' : value === 1 ? 'original' : 'zero';
+        const past = i < k || j < k;
+        const pivot = i === k && j === k;
+        cell(value === 2 ? '＋' : value === 1 ? '●' : '·',
+          'cell ' + kind + (past ? ' past' : '') + (pivot ? ' pivot' : ''),
+          `原節點 (${order[i] + 1}, ${order[j] + 1})：${value === 2 ? '新增 fill-in' : value === 1 ? '原始非零' : '零位置'}`);
+      }
+    }
+    grid.replaceChildren(fragment);
+    grid.setAttribute('aria-label', `${select.value === 'center' ? '中心先消' : '葉節點先消'}，已消去 ${k} 個主元，累積新增 ${total} 個非零位置。行與欄順序：${order.map(x => x + 1).join('、')}。`);
+    document.getElementById('fill-count').textContent = String(total);
+    document.getElementById('factor-count').textContent = String(16 + total);
+    const done = k === n;
+    stepButton.disabled = done;
+    runButton.disabled = done;
+    if (done) status.textContent = `已完成 6 / 6 步；新增 ${total} 個非零位置，合併因子模式共 ${16 + total} 格。`;
+    else if (k === 0) status.textContent = `第 0 / 6 步；下一個主元是節點 ${order[0] + 1}。`;
+    else status.textContent = `第 ${k} / 6 步：剛消去節點 ${trace.at(-1).node}，本步新增 ${trace.at(-1).added} 格；下一個主元是節點 ${order[k] + 1}。`;
+    history.replaceChildren();
+    if (!trace.length) {
+      const row = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.textContent = '尚未消去。';
+      row.append(td);
+      history.append(row);
+    } else trace.forEach(entry => {
+      const row = document.createElement('tr');
+      [entry.node, `${entry.r} / ${entry.c}`, entry.mp, entry.added, entry.total].forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = String(value);
+        row.append(td);
+      });
+      history.append(row);
+    });
+  }
+  function reset() {
+    order = select.value === 'leaves' ? [1, 2, 3, 4, 5, 0] : [0, 1, 2, 3, 4, 5];
+    pattern = order.map(i => order.map(j => +(i === j || i === 0 || j === 0)));
+    k = 0;
+    total = 0;
+    trace = [];
+    render();
+  }
+  function eliminate() {
+    if (k === n) return;
+    let r = 0, c = 0, added = 0;
+    for (let j = k; j < n; j++) if (pattern[k][j]) r++;
+    for (let i = k; i < n; i++) if (pattern[i][k]) c++;
+    for (let i = k + 1; i < n; i++) {
+      if (!pattern[i][k]) continue;
+      for (let j = k + 1; j < n; j++) {
+        if (pattern[k][j] && !pattern[i][j]) {
+          pattern[i][j] = 2;
+          added++;
+        }
+      }
+    }
+    total += added;
+    trace.push({node: order[k] + 1, r, c, mp: (r - 1) * (c - 1), added, total});
+    k++;
+  }
+  select.addEventListener('change', reset);
+  document.getElementById('fill-reset').addEventListener('click', reset);
+  stepButton.addEventListener('click', () => { eliminate(); render(); });
+  runButton.addEventListener('click', () => { while (k < n) eliminate(); render(); });
+  reset();
+})();
+</script>
+</body></html>

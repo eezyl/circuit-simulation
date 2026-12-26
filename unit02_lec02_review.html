@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lec 2 繁體中文複習頁：SPICE 網表與元件語法、分析與初始條件、Flex/Bison、symbol table、模型與元件實例，附24個必背知識點與18題自測。">
+  <meta name="color-scheme" content="light dark">
+  <title>Unit 2 · Lec 2｜Netlist、Parser 與模擬器・重點與必背</title>
+  <style>
+    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
+    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:92px; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
+    a { color:var(--accent); text-underline-offset:4px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
+    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
+    .skip:focus { top:10px; }
+    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
+    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
+    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
+    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
+    .button:hover { background:var(--soft); }
+    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
+    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
+    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
+    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
+    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
+    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
+    .hero-note p { margin:0 0 12px; }
+    .hero-note small { color:#d2e7df; font-size:13px; }
+    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
+    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
+    aside { position:sticky; top:24px; align-self:start; }
+    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
+    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
+    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
+    nav a.active { font-weight:700; }
+    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
+    main { min-width:0; }
+    section { margin-bottom:48px; }
+    .section-head { margin-bottom:22px; }
+    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
+    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
+    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
+    p { margin:0 0 14px; }
+    .muted { color:var(--muted); }
+    .section-head p { color:var(--muted); margin:0; }
+    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
+    .source:hover { text-decoration:underline; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
+    .card > :first-child { margin-top:0; }
+    .card > :last-child { margin-bottom:0; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
+    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
+    .callout p:last-child { margin-bottom:0; }
+    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
+    .tag.extra { color:var(--warm); background:var(--warm-soft); }
+    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
+    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
+    progress::-webkit-progress-bar { background:var(--line); }
+    progress::-webkit-progress-value { background:var(--accent); }
+    progress::-moz-progress-bar { background:var(--accent); }
+    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
+    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
+    .memory label { cursor:pointer; font-size:14px; }
+    .memory b { font-size:15px; display:block; margin-bottom:3px; }
+    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
+    .memory.is-known { background:var(--soft); border-color:var(--line); }
+    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
+    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
+    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
+    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
+    .flow-step b { display:block; font-size:16px; margin:4px 0; }
+    .flow-step span { display:block; font-size:13px; color:var(--muted); }
+    .ingredient-list { margin:0; padding:0; list-style:none; }
+    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
+    .ingredient-list li:last-child { border:0; }
+    .ingredient-list span { color:var(--muted); font-size:14px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
+    th { background:var(--soft); font-weight:700; }
+    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+    td:first-child { font-weight:700; }
+    table.analysis { min-width:560px; }
+    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
+    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
+    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
+    .frac > span:last-child { padding:3px 7px 0; }
+    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
+    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
+    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
+    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
+    .engine-steps li:last-child { border:0; }
+    .engine-steps small { display:block; color:var(--muted); }
+    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
+    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
+    .validation .arrow { font-size:12px; color:var(--muted); }
+    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
+    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
+    .mini-list { padding-left:20px; margin:0; }
+    .mini-list li { padding:3px 0; font-size:14px; }
+    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
+    .topic-row:first-child { padding-top:0; }
+    .topic-row:last-child { border:0; padding-bottom:0; }
+    .topic-row h3 { margin:0 0 8px; font-size:17px; }
+    .topic-row p { margin:0; font-size:14px; }
+    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
+    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
+    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
+    .derivation { padding-left:22px; font-size:14px; }
+    .derivation li { padding:4px 0; }
+    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
+    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .rc-controls label { display:block; font-size:14px; }
+    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
+    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
+    .rc-result small { display:block; color:var(--muted); font-size:12px; }
+    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
+    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
+    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
+    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
+    details[open] summary { border-bottom:1px solid var(--line); }
+    .details-body { padding:18px; font-size:14px; }
+    .details-body p:last-child { margin-bottom:0; }
+    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
+    .quiz summary::-webkit-details-marker { display:none; }
+    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
+    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
+    .quiz[open] summary::after { content:"−"; }
+    .answer { padding:17px 20px 19px 52px; font-size:14px; }
+    .answer p { margin:0; }
+    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
+    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
+    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
+    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    [hidden] { display:none!important; }
+    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
+    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
+    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
+  
+    code { font-family:Consolas,"Cascadia Code",monospace; font-size:.9em; overflow-wrap:anywhere; }
+    pre { background:var(--soft); border-radius:8px; padding:16px 18px; overflow:auto; margin:14px 0 18px; line-height:1.8; }
+    pre code { white-space:pre; font-size:13px; overflow-wrap:normal; }
+    main p { overflow-wrap:anywhere; }
+    .source { white-space:normal; }
+    .syntax-table { min-width:620px; }
+    .hero-lead { overflow-wrap:anywhere; }
+    #sources .flow-step::after { display:none; }
+    .pulse-diagram { color:var(--ink); display:block; width:100%; max-width:700px; min-width:540px; margin:auto; padding:16px; }
+    .model-tree { margin-bottom:20px; }
+    .tree-title { background:var(--soft); padding:14px; text-align:center; border-radius:8px; font-weight:700; font-size:15px; }
+    .tree-children { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:18px 0; }
+    .tree-children > div { padding:13px; border-left:2px solid var(--accent); }
+    .tree-children b,.tree-children span,.tree-children small { display:block; font-size:14px; }
+    .tree-children small { color:var(--muted); font-size:12px; }
+    .answer { overflow-wrap:anywhere; }
+    @media (max-width:720px) { .tree-children { grid-template-columns:1fr; gap:10px; } .memory-grid { grid-template-columns:1fr; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
+    @media print { :root,[data-theme="dark"] { color-scheme:light; } .syntax-table { min-width:0; } pre { overflow:visible; white-space:pre-wrap; break-inside:avoid; } pre code { white-space:pre-wrap; overflow-wrap:anywhere; font-size:10px; } .pulse-diagram { min-width:0; max-width:540px; } .tree-children { grid-template-columns:1fr 1fr; } .tree-title,.tree-children b,.tree-children span { font-size:11px; } .source { font-size:9px; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">跳到重點內容</a>
+  <header class="topbar"><div class="wrap topbar-inner">
+    <div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div>
+    <div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div>
+  </div></header>
+  <div class="hero"><div class="wrap hero-grid">
+    <div><p class="eyebrow">UNIT 02 / LECTURE 02</p><h1>Netlist、Parser<br>與模擬器架構</h1><p class="hero-lead">讀懂一行網表，理解它如何被解析，再看元件、模型與分析資料如何一起進入求解流程。</p><div class="hero-tags"><span>SPICE 網表</span><span>元件與模型</span><span>Lexer / Parser</span><span>資料結構</span></div></div>
+    <div class="hero-note"><p><b>讀完要能做到：</b><br>辨識元件端點與參數、選對分析指令、分清初始條件與初猜，並說出從網表到矩陣的處理流程。</p><small>依 Guoyong Shi《Netlist, Parser and Simulator》（2010）87 頁講義整理。「必背」是本頁的學習優先級，並非老師公布的考試範圍。</small></div>
+  </div></div>
+  <div class="wrap layout">
+    <aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav>
+      <a href="#must" class="active">00　必須記牢</a><a href="#netlist">01　網表基本規則</a><a href="#devices">02　元件語法</a><a href="#sources">03　源與波形</a><a href="#analysis">04　分析與初始條件</a><a href="#models">05　元件與模型參數</a><a href="#parser">06　Lexer 與 Parser</a><a href="#structure">07　模擬器資料結構</a><a href="#mistakes">08　易錯點速查</a><a href="#quiz">09　閉卷自測</a>
+    </nav><div class="aside-note">講義 p.6–48：網表、元件與分析。<br>p.49–66：解析器。<br>p.67–87：模擬器架構與模型實作。<br><br><a href="unit01_lec01_review.html">← 第一講複習頁</a></div></aside>
+    <main id="content">
+      <section id="must"><div class="section-head"><span class="kicker">00 / MEMORY FIRST</span><h2>必須記牢的 24 個知識點</h2><p>按「網表與分析 → 解析 → 架構」排列。先能辨識，再練到可以自己解釋。</p></div>
+        <div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 24</p><button type="button" class="button" id="reset-memory">清除勾選</button></div><progress id="memory-progress" value="0" max="24" aria-label="必背知識掌握進度"></progress>
+        <div class="memory-grid">
+          <div class="memory"><input type="checkbox" id="m01"><label for="m01"><b>01 · SPICE 的全名</b>Simulation Program with IC Emphasis；本課程學的是它的網表、模型與模擬演算法。<small>講義 p.3</small></label></div>
+          <div class="memory"><input type="checkbox" id="m02"><label for="m02"><b>02 · 四個網表規則</b>第一行是標題／註解，最後以 .END 結束；續行下一行第一欄放 +；地節點名為 0。<small>講義 p.6–7、54</small></label></div>
+          <div class="memory"><input type="checkbox" id="m03"><label for="m03"><b>03 · 直流路徑與拓撲限制</b>節點要有到地的 DC path；講義禁止僅由 V 源／L 構成的迴路，以及僅由 I 源／C 構成的割集。<small>講義 p.7；傳統 SPICE 完整性要求</small></label></div>
+          <div class="memory"><input type="checkbox" id="m04"><label for="m04"><b>04 · R、C、L 的基本欄位</b>名稱 → 兩端節點 → 數值。C 的 IC 是初始電壓；L 的 IC 是由 N+ 流向 N− 的初始電流。<small>講義 p.8、10、12；IC 使用條件見下文</small></label></div>
+          <div class="memory"><input type="checkbox" id="m05"><label for="m05"><b>05 · D 與 K 的欄位</b>D 的端點順序是陽極、陰極；Kname L1 L2 k 的 L1、L2 是電感元件名稱，點標記在第一節點。<small>講義 p.13–15</small></label></div>
+          <div class="memory"><input type="checkbox" id="m06"><label for="m06"><b>06 · MOS 端點順序 D–G–S–B</b>Mname ND NG NS NB MNAME；依序是 Drain、Gate、Source、Bulk，接著是模型名稱。<small>講義 p.24</small></label></div>
+          <div class="memory"><input type="checkbox" id="m07"><label for="m07"><b>07 · Device 與 Model 參數</b>L、W 等描述個別元件實例；.MODEL 內的 VTO 等參數可讓多個元件共用。<small>講義 p.27、32</small></label></div>
+          <div class="memory"><input type="checkbox" id="m08"><label for="m08"><b>08 · 源的 DC、AC、時間函數分開使用</b>DC 值供直流，AC 值供小訊號分析，SIN／PULSE 等供暫態；三者不是相加成一個波形。<small>講義 p.16、18、39</small></label></div>
+          <div class="memory"><input type="checkbox" id="m09"><label for="m09"><b>09 · PULSE 七個參數順序</b>PULSE(V1 V2 TD TR TF PW PER)。PW 是停留於 V2 的時間，不含 TR、TF；PER 是重複週期。<small>講義 p.19</small></label></div>
+          <div class="memory"><input type="checkbox" id="m10"><label for="m10"><b>10 · E、F、G、H 四種受控源</b>E = VCVS；F = CCCS；G = VCCS；H = CCVS。先看控制量，再看輸出量。<small>講義 p.23</small></label></div>
+          <div class="memory"><input type="checkbox" id="m11"><label for="m11"><b>11 · .OP 與 DC 的 C、L 處理</b>.OP 求 DC 工作點；理想電容開路，理想電感短路。AC 前的工作點用來線性化非線性元件。<small>講義 p.40、44</small></label></div>
+          <div class="memory"><input type="checkbox" id="m12"><label for="m12"><b>12 · .AC 的計點方式</b>DEC：每十倍頻率區間；OCT：每二倍頻率區間；LIN：整個區間的總點數。另需源的 AC 激勵。<small>講義 p.39</small></label></div>
+          <div class="memory"><input type="checkbox" id="m13"><label for="m13"><b>13 · .DC 的雙源掃描順序</b>SRC1 是內層；SRC2 每固定一個值，就完整掃過 SRC1 的範圍。<small>講義 p.40–41</small></label></div>
+          <div class="memory"><input type="checkbox" id="m14"><label for="m14"><b>14 · .TRAN 不是固定步長承諾</b>TSTEP 是輸出間隔／建議步長；TMAX 是計算步長上限。TSTART 控制開始存結果的時間，計算仍從 0 開始。<small>講義 p.47；步長語意澄清見下文</small></label></div>
+          <div class="memory"><input type="checkbox" id="m15"><label for="m15"><b>15 · 初猜 ≠ 初始條件</b>.NODESET 協助求解、提供初猜；.IC 設定暫態初始條件，其語意取決於 .TRAN 是否有 UIC。<small>講義 p.37–38</small></label></div>
+          <div class="memory"><input type="checkbox" id="m16"><label for="m16"><b>16 · .PRINT 與電壓正負</b>.PRINT 指定分析類型與輸出量；V(n1,n2) = V(n1) − V(n2)。I(VIN) 是電壓源 VIN 的支路電流。<small>講義 p.48、51</small></label></div>
+          <div class="memory"><input type="checkbox" id="m17"><label for="m17"><b>17 · Lexer 與 Parser 分工</b>Lexer 辨識 token；Parser 依 grammar 組織 token，提取元件、連接與參數的結構。<small>講義 p.52–54、65</small></label></div>
+          <div class="memory"><input type="checkbox" id="m18"><label for="m18"><b>18 · Flex 與 Bison 的角色</b>Flex 產生詞法分析器，Bison／Yacc 產生語法分析器；pattern 配 action，grammar 也可附語意 action。<small>講義 p.55–56、61–65</small></label></div>
+          <div class="memory"><input type="checkbox" id="m19"><label for="m19"><b>19 · 優先序來自文法結構</b>T 先組成乘法項，再成為 E 的加法運算元；不是因為哪條規則寫在前面。empty 提供遞迴終止情況。<small>講義 p.58–60；修正原文的簡化說法</small></label></div>
+          <div class="memory"><input type="checkbox" id="m20"><label for="m20"><b>20 · Parser 不只切字串</b>解析後保存電路資訊到 symbol table，檢查電路完整性並回報錯誤，供後續分析查找。<small>講義 p.68</small></label></div>
+          <div class="memory"><input type="checkbox" id="m21"><label for="m21"><b>21 · Node 是電路、Terminal 是元件</b>多個元件端點可連到同一 node；Node 保存連接元件，Device 保存各端點所連的節點。<small>講義 p.69–70</small></label></div>
+          <div class="memory"><input type="checkbox" id="m22"><label for="m22"><b>22 · Prepare 與 Run 的 stamp 分工</b>Prepare 建立空白 stamp；Run 依分析類型填入元件對整體矩陣／右側向量的貢獻。<small>講義 p.68；stamp 定義為補充</small></label></div>
+          <div class="memory"><input type="checkbox" id="m23"><label for="m23"><b>23 · 類型 → 模型實例 → 元件實例</b>同一具名模型可供多個元件共用；元件保存 back pointer，loading 時仍遍歷每個實體元件。<small>講義 p.72–81</small></label></div>
+          <div class="memory"><input type="checkbox" id="m24"><label for="m24"><b>24 · 模型實作與 Model Compiler</b>實作包含方程值及 Jacobian 所需導數；Model Compiler 將 compact model 描述轉成模擬器可編譯的 C/C++。<small>講義 p.82、84、86–87；生成後仍需安裝與測試</small></label></div>
+        </div>
+      </section>
+
+      <section id="netlist"><div class="section-head"><span class="kicker">01 / NETLIST BASICS</span><h2>先讀懂網表的骨架</h2><p>SPICE = Simulation Program with IC Emphasis。先記格式，再對照電路連接。 <span  class="source" title="原始講義僅供本機查閱">講義 p.3、6–7、51</span></p></div>
+        <div class="card"><h3>一份完整的串聯電阻範例</h3><p class="muted">依 p.51 改寫輸出為電壓源電流 I(VS)，方便理解電流方向。</p>
+          <pre><code>* SERIES CIRCUIT - title line
+VS 1 0 DC 5
+R1 1 2 1K
+R2 2 3 2K
+R3 3 0 3K
+.DC VS 6 6 1
+.PRINT DC V(2,3) V(2) I(VS)
+.END</code></pre>
+          <ul class="ingredient-list"><li><b>元件敘述</b><span>VS 是電壓源；R1～R3 是電阻，串成 1 → 2 → 3 → 0 的通路。</span></li><li><b>分析敘述</b><span>.DC 把 VS 設在 6 V 的掃描點；因此這次掃描使用 6 V，而非 VS 行的預設 5 V。</span></li><li><b>輸出敘述</b><span>V(2,3) 是節點 2 對 3 的電壓；V(2) 是節點 2 對地電壓。</span></li></ul>
+          <details class="worked"><summary>用手算核對：這次 .DC 的輸出應是多少？</summary><div class="details-body"><p><span class="tag extra">補充推導</span> R<sub>total</sub> = 1K + 2K + 3K = 6 kΩ，串聯電流 = 6 V / 6 kΩ = <b>1 mA</b>。</p><p>V(2) = <b>5 V</b>，V(3) = <b>3 V</b>，V(2,3) = <b>2 V</b>。I(VS) 的正方向由源的 N+ 經源流向 N−，此時源在供電，故 I(VS) = <b>−1 mA</b>。</p><p class="muted">p.51 原例使用 I(R2)；各模擬器對直接讀取任意元件電流的語法與支援不同。此處以講義 p.48 的電壓源支路電流形式示範，不能把兩者的正負方向直接混用。</p></div></details>
+        </div>
+        <h3>格式必背</h3><div class="table-wrap"><table><thead><tr><th scope="col">規則</th><th scope="col">含義／常見錯誤</th></tr></thead><tbody><tr><td>第一行是標題</td><td>傳統 SPICE 把第一行當成標題／註解，不能把第一個元件直接放在這裡。</td></tr><tr><td>.END</td><td>結束電路描述；不要與其他命令的區塊結束標記混淆。</td></tr><tr><td>+ 續行</td><td>放在下一行第一欄，接續上一行；續行不能任意重新排序。</td></tr><tr><td>* 註解</td><td>以 * 起始的整行可作為註解，不當作元件或分析敘述。</td></tr><tr><td>元件名稱</td><td>以字母開頭，首字母表示元件種類，例如 R、C、L、V、I、D、M。</td></tr><tr><td>節點名稱</td><td>SPICE3 可以用字串；接地參考節點必須叫 0。</td></tr></tbody></table></div>
+        <h3>電路完整性要求：不只是語法能讀取就好</h3><div class="callout warn"><p>依 p.7 的傳統 SPICE 限制：<b>每個節點要有到地的直流路徑</b>；不能有僅由<b>理想電壓源與／或電感</b>構成的閉合迴路，也不能有僅由<b>電流源與／或電容</b>構成的割集。</p><p><span class="tag extra">理解補充</span> 割集是移除後會使圖分離的一組支路。DC 下 C 開路、L 短路，某些拓撲會導致電壓／電流不唯一或約束矛盾；只有透過電容連到地，不構成 DC 導通路徑。</p></div><p class="muted">講義另要求一般節點至少有兩個連接，並列出傳輸線節點、MOS 基體節點的例外。這些是講義中的完整性檢查規則。</p>
+      </section>
+
+      <section id="devices"><div class="section-head"><span class="kicker">02 / DEVICE SYNTAX</span><h2>元件語法：先抓欄位，再抓方向</h2><p>以下為本講的核心形式；[ ] 表示可省略的欄位，並不是輸入時要打的括號。 <span  class="source" title="原始講義僅供本機查閱">講義 p.8–17、23–26</span></p></div>
+        <div class="table-wrap"><table class="syntax-table"><thead><tr><th scope="col">元件</th><th scope="col">基本語法與例子</th><th scope="col">必記語意</th></tr></thead><tbody>
+          <tr><td>R 電阻</td><td><code>Rname n1 n2 value</code><br><code>R1 1 2 1K</code></td><td>value 的基本單位為 Ω。</td></tr>
+          <tr><td>C 電容</td><td><code>Cname N+ N- value [IC=V0]</code><br><code>C1 out 0 10N IC=1</code></td><td>value 為 F；V0 = 初始 V(N+) − V(N−)。</td></tr>
+          <tr><td>L 電感</td><td><code>Lname N+ N- value [IC=I0]</code><br><code>L1 in out 1U IC=0</code></td><td>value 為 H；I0 正方向由 N+ 經 L 流向 N−。</td></tr>
+          <tr><td>K 耦合電感</td><td><code>Kname L1 L2 k</code><br><code>K1 LA LB 0.9</code></td><td>LA、LB 是已定義的電感名稱，不是節點；點標記位於各電感第一節點。</td></tr>
+          <tr><td>D 二極體</td><td><code>Dname anode cathode MNAME</code><br><code>D1 in out DMOD</code></td><td>順序為陽極 → 陰極，接著引用模型名稱。</td></tr>
+          <tr><td>V / I 獨立源</td><td><code>Vname N+ N- DC value</code><br><code>Iname N+ N- DC value</code></td><td>V 定義 V(N+) − V(N−)；I 源電流由 N+ 流向 N−。</td></tr>
+          <tr><td>M MOSFET</td><td><code>Mname ND NG NS NB MNAME</code><br><code>M1 out in 0 0 NMOD L=1U W=10U</code></td><td><b>D、G、S、B</b>；Source 與 Bulk 是兩個欄位，即使接同一節點也不能漏寫。</td></tr>
+        </tbody></table></div>
+        <p class="muted" style="margin-top:14px">p.10、12、26 的元件 IC 設定是搭配 .TRAN UIC 使用的初始條件；不要把它與 .NODESET 初猜等同。</p>
+        <h3>四種線性受控源，一張表記牢</h3><div class="table-wrap"><table><thead><tr><th scope="col">前綴</th><th scope="col">種類</th><th scope="col">控制量 → 輸出量</th></tr></thead><tbody><tr><td>E</td><td>VCVS</td><td>電壓 → 電壓</td></tr><tr><td>F</td><td>CCCS</td><td>電流 → 電流</td></tr><tr><td>G</td><td>VCCS</td><td>電壓 → 電流</td></tr><tr><td>H</td><td>CCVS</td><td>電流 → 電壓</td></tr></tbody></table></div>
+        <details><summary>補充速查：數值後綴與基本單位</summary><div class="details-body"><p><code>K = 10³</code>、<code>MEG = 10⁶</code>、<code>M = 10⁻³</code>、<code>U = 10⁻⁶</code>、<code>N = 10⁻⁹</code>、<code>P = 10⁻¹²</code>。傳統 SPICE 數值倍率不以大小寫區分；<b>M 是 milli，不是 mega</b>。</p><p><code>L=10U</code> 的基本單位是 m，因此為 10 μm；<code>AD=100P</code> 的基本單位是 m²，因此為 100 μm²。U、P 是倍率，並不根據長度或面積改變。</p><p class="muted">p.24 的單位說明在此寫得更精確；倍率另依 <a href="https://ngspice.sourceforge.io/docs/ngspice-manual.pdf" target="_blank" rel="noopener">ngspice 官方手冊 §2.1.3</a> 核對。</p></div></details>
+      </section>
+
+      <section id="sources"><div class="section-head"><span class="kicker">03 / SOURCE VALUES & WAVEFORMS</span><h2>同一個源，三種分析設定</h2><p>先看現在在做 DC、AC 還是 Transient，再解讀源的數值。 <span  class="source" title="原始講義僅供本機查閱">講義 p.16–22</span></p></div>
+        <div class="card"><pre><code>VIN 13 2 DC 0.001 AC 1 SIN(0 1 1MEG)</code></pre><div class="flow"><div class="flow-step"><small>DC</small><b>0.001 V</b><span>DC 工作點使用的偏壓值</span></div><div class="flow-step"><small>AC</small><b>幅值 1</b><span>小訊號頻域分析的激勵</span></div><div class="flow-step"><small>TRANSIENT</small><b>SIN(0 1 1MEG)</b><span>偏壓 0、振幅 1 V、頻率 1 MHz 的時間波形</span></div></div><p><b>這三者分別服務不同分析，不是 DC + AC + SIN 疊加。</b>若只有時間函數、沒有明確 DC 值，依本講的規則，DC 使用時間函數在 t = 0 的值。</p></div>
+        <div class="callout warn"><p><b>SIN(...) 不會自動成為 .AC 的激勵。</b>要取得受激的 AC 小訊號響應，獨立源需另有適當的非零 AC 設定。把 AC 幅值設為 1，常方便把線性響應解讀為增益。</p></div>
+        <h3>PULSE：七個參數連同時間段一起背</h3><pre><code>PULSE(V1 V2 TD TR TF PW PER)</code></pre>
+        <div class="table-wrap pulse-wrap"><svg class="pulse-diagram" viewBox="0 0 620 230" role="img" aria-labelledby="pulse-title pulse-desc"><title id="pulse-title">PULSE 各時間參數示意</title><desc id="pulse-desc">從 V1 經 TD 延遲後，以 TR 時間轉到 V2；停留 PW 後，以 TF 轉回 V1。相鄰兩次開始轉向 V2 的時間差為 PER。PW 不含 TR 和 TF。</desc>
+          <g fill="none" stroke="currentColor" stroke-width="1"><path d="M58 25V174H586"/><path d="M89 140V205M120 55V164M213 55V164M244 140V164M337 140V205" stroke-dasharray="3 5" opacity=".35"/></g>
+          <path d="M58 140H89L120 55H213L244 140H337L368 55H461L492 140H564" stroke="var(--accent)" stroke-width="3" fill="none"/>
+          <g fill="currentColor" font-size="16" font-family="Segoe UI, sans-serif"><text x="15" y="61">V2</text><text x="15" y="146">V1</text><text x="45" y="195">0</text><text x="584" y="194">t</text><text x="70" y="112">TD</text><text x="94" y="164">TR</text><text x="150" y="164">PW</text><text x="217" y="164">TF</text><text x="192" y="224">PER</text></g>
+          <g fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M58 116H89M58 112V120M89 112V120M89 171H120M89 167V175M120 167V175M120 171H213M213 167V175M213 171H244M244 167V175M89 206H337M89 202V210M337 202V210"/></g>
+        </svg></div>
+        <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th scope="col">參數</th><th scope="col">精確意思</th></tr></thead><tbody><tr><td>V1 / V2</td><td>初始值／脈衝值；V2 不一定大於 V1。</td></tr><tr><td>TD</td><td>從 t = 0 到首次開始離開 V1 的延遲。</td></tr><tr><td>TR / TF</td><td>V1 → V2／V2 → V1 的轉換時間；以方向理解，可避免負脈衝時混淆。</td></tr><tr><td>PW</td><td>停留於 V2 的時間，<b>不含</b>轉換時間 TR、TF。</td></tr><tr><td>PER</td><td>相鄰脈衝的重複週期，從一次 V1 → V2 轉換起點量到下一次起點。</td></tr></tbody></table></div>
+        <details><summary>其他時間函數：抓住各參數的角色</summary><div class="details-body"><h3>EXP(V1 V2 TD1 TAU1 TD2 TAU2)</h3><p>TD1、TD2 都從 t = 0 量起；TAU1、TAU2 是第一段與返回方向的指數時間常數。<b>延遲決定何時開始，時間常數決定變化快慢。</b></p><h3>SIN(V0 VA FREQ TD THETA)</h3><p>V0：偏壓；VA：振幅；FREQ：頻率；TD：延遲；THETA：阻尼係數。</p><p class="math-inline">0 ≤ t &lt; TD：v(t) = V0<br>t ≥ TD：v(t) = V0 + VA e<sup>−THETA(t−TD)</sup> sin[2π FREQ (t−TD)]</p><h3>PWL(T1 V1 T2 V2 ...)</h3><p>輸入一組時間—數值點，相鄰點之間<b>線性插值</b>。例如 (0 ns, 0 V)、(10 ns, 5 V)，在 5 ns 時為 2.5 V。</p><h3>SFFM(V0 VA FC MDI FS)</h3><p>單頻調頻源：V0 為偏壓、VA 為振幅、FC 為載波頻率、MDI 為調變指數、FS 為訊號頻率；第一輪複習可先認識用途。</p><p class="source">講義 p.17、20–22；插值數值例為補充</p></div></details>
+      </section>
+
+      <section id="analysis"><div class="section-head"><span class="kicker">04 / ANALYSIS COMMANDS</span><h2>分析指令與初始條件</h2><p>需要能讀出「分析做什麼」與「每個欄位代表什麼」。 <span  class="source" title="原始講義僅供本機查閱">講義 p.35–48</span></p></div>
+        <div class="table-wrap"><table class="syntax-table"><thead><tr><th scope="col">指令</th><th scope="col">核心形式／用途</th><th scope="col">記憶重點</th></tr></thead><tbody>
+          <tr><td>.OP</td><td>求 DC operating point。</td><td>C 開路、L 短路；非線性小訊號模型從工作點線性化。</td></tr>
+          <tr><td>.DC</td><td><code>.DC SRC1 START1 STOP1 INCR1</code><br>可再指定第二個源與掃描範圍。</td><td>第一源是內層，第二源固定一值後掃第一源。</td></tr>
+          <tr><td>.AC</td><td><code>.AC DEC ND FSTART FSTOP</code><br>也可用 OCT 或 LIN。</td><td>DEC / OCT / LIN 的點數定義不同；需要源的 AC 值。</td></tr>
+          <tr><td>.TRAN</td><td><code>.TRAN TSTEP TSTOP [TSTART [TMAX]] [UIC]</code></td><td>時間計算從 0 開始，TSTART 才開始存結果；UIC 語意見下文。</td></tr>
+          <tr><td>.PRINT</td><td><code>.PRINT TRAN V(4) I(VIN)</code></td><td>指定分析種類與輸出量；AC 可取 VM 幅值、VR 實部、VP 相位。</td></tr>
+          <tr><td>.OPTIONS</td><td><code>.OPTIONS RELTOL=.005 TRTOL=8</code></td><td>設定準確度、速度、元件預設值等；沒設定的項目採預設值。</td></tr>
+        </tbody></table></div>
+        <h3>.AC：點數不是同一種「點數」</h3><div class="card"><ul class="ingredient-list"><li><b>DEC ND</b><span>每 decade（十倍頻率區間）的點數；例：1 kHz → 10 kHz 是一個 decade。</span></li><li><b>OCT NO</b><span>每 octave（二倍頻率區間）的點數；例：1 kHz → 2 kHz 是一個 octave。</span></li><li><b>LIN NP</b><span>整個 FSTART 到 FSTOP 範圍的線性取樣總點數。</span></li></ul><pre><code>.AC DEC 10 1K 100MEG</code></pre><p>表示從 1 kHz 到 100 MHz，以每 decade 10 點的方式掃頻。對非線性電路，先求 DC 工作點，才能建立該偏壓下的小訊號模型。</p></div>
+        <h3>.DC：雙源掃描是巢狀迴圈</h3><pre><code>.DC VDS 0 10 .5 VGS 0 5 1</code></pre><p>固定 VGS = 0，完整掃 VDS = 0、0.5、...、10；再固定 VGS = 1，重新掃完整個 VDS 範圍，依此類推。<b>VDS 是內層、VGS 是外層。</b></p>
+        <h3>.TRAN：輸出間隔、計算步長與起存時間</h3><div class="table-wrap"><table><thead><tr><th scope="col">參數</th><th scope="col">意思</th><th scope="col">不要誤記成</th></tr></thead><tbody><tr><td>TSTEP</td><td>輸出／列印間隔；講義也稱後處理使用的建議計算間隔。</td><td>求解器每一步都固定等於 TSTEP。</td></tr><tr><td>TSTOP</td><td>模擬終止時間。</td><td>開始儲存時間。</td></tr><tr><td>TSTART</td><td>開始儲存輸出的時間，預設 0。</td><td>從這時才開始計算電路。</td></tr><tr><td>TMAX</td><td>內部計算步長的上限。</td><td>每個實際步長都等於 TMAX。</td></tr></tbody></table></div><div class="callout warn"><p><code>.TRAN 1N 100N 50N 0.1N</code>：仍從 0 算到 100 ns，50 ns 才開始存輸出；計算步長不得大於 0.1 ns。<span class="tag extra">澄清</span> 算到 TSTART 不保證電路已經達到穩態。</p></div>
+        <h3>.NODESET、.IC、UIC：務必分清</h3><div class="two-col"><div class="card"><span class="tag">.NODESET</span><h3>協助求解的初猜</h3><pre><code>.NODESET V(out)=2</code></pre><p>幫助找到 DC 或暫態初始解。求解過程有使用指定值的初步階段，但<b>不是永久固定節點，也不是保證最終電壓為 2 V</b>。</p></div><div class="card"><span class="tag">.IC</span><h3>暫態初始條件</h3><pre><code>.IC V(out)=2</code></pre><p>語意取決於 .TRAN 是否指定 UIC；不要把它當作 .NODESET 的同義字。</p></div></div>
+        <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th scope="col">.TRAN 設定</th><th scope="col">如何處理 .IC？</th></tr></thead><tbody><tr><td>沒有 UIC</td><td>先計算初始 DC 偏壓解；在此階段約束指定節點到 .IC 值，進入暫態後移除該約束。</td></tr><tr><td>有 UIC</td><td>略過暫態前的 DC 偏壓解，使用給定條件建立元件初始狀態；元件行的 IC=... 若與 .IC 衝突，元件 IC 優先。</td></tr></tbody></table></div><p class="muted" style="margin-top:12px">上述依 p.38 的傳統 SPICE 語意。UIC 不是「讓求解更準」的通用開關，也不代表已找到一致的 DC 工作點。</p>
+        <details><summary>本講列出的其他分析：知道在問什麼就好</summary><div class="details-body"><p><b>.DISTO：</b>工作點附近的小訊號失真分析；講義使用 Volterra 級數，非線性以最高三階 Taylor 展開描述。</p><p><b>.NOISE：</b>雜訊頻譜分布，以及指定頻帶內的積分雜訊。講義用平方量說明；實際工具也可能輸出振幅頻譜密度或 RMS，讀數值前須辨識單位。</p><p><b>.PZ：</b>小訊號傳遞特性的極點與零點。</p><p><b>.SENS：</b>指定輸出對參數變化的 DC／小訊號 AC 敏感度。</p><p class="source">講義 p.42–46；輸出單位辨識為補充澄清</p></div></details>
+      </section>
+
+      <section id="models"><div class="section-head"><span class="kicker">05 / INSTANCE VS. MODEL</span><h2>元件實例與模型參數，分開記</h2><p>同一個模型名稱可以被多個實體元件引用。 <span  class="source" title="原始講義僅供本機查閱">講義 p.27–34</span></p></div>
+        <div class="card"><pre><code>.MODEL NMOD NMOS (LEVEL=1 VTO=0.7 KP=50U)
+M1 out in 0 0 NMOD L=1U W=10U
+M2 x   y  0 0 NMOD L=2U W=20U</code></pre><p><span class="tag extra">教學改寫</span> NMOD 是一份具名模型定義，M1、M2 是兩個元件實例，使用不同 L、W，但共用 NMOD 的模型參數。此例用來辨識欄位，並非特定製程的有效參數組。</p><ul class="ingredient-list"><li><b>Device parameters</b><span>放在元件行，描述該實例，例如 L、W、AD、AS、PD、PS、NRD、NRS。</span></li><li><b>Model parameters</b><span>放在 .MODEL 行，例如 LEVEL、VTO、KP、RSH 等，供引用此模型的元件使用。</span></li><li><b>LEVEL</b><span>選擇 MOS 電氣特性的模型形式，不是把同一模型的「精度數字」調高。</span></li></ul></div>
+        <h3>MOS 幾何量：面積、周長、方塊數不能混</h3><div class="table-wrap"><table><thead><tr><th scope="col">參數</th><th scope="col">含義</th><th scope="col">單位／關系</th></tr></thead><tbody><tr><td>L / W</td><td>通道長／寬</td><td>m</td></tr><tr><td>AD / AS</td><td>汲極／源極擴散面積</td><td>m²</td></tr><tr><td>PD / PS</td><td>汲極／源極接面周長</td><td>m</td></tr><tr><td>NRD / NRS</td><td>汲極／源極擴散區的等效方塊數</td><td>無因次；R<sub>D</sub> = RSH × NRD，R<sub>S</sub> = RSH × NRS</td></tr></tbody></table></div>
+        <div class="callout"><p><b>0 V 電壓源可作電流感測：</b>p.34 在支路中加入 VIDS。它提供可讀取的源支路電流，同時不額外引入電壓降；電流的正負仍由源的端點方向決定。</p></div>
+        <details><summary>模型細節速查：第二輪再記參數群</summary><div class="details-body"><h3>半導體電阻 · p.9、29</h3><p>明確給 VALUE 時，VALUE 優先，不再由 L、W 重新決定標稱阻值。使用幾何模型時，有效長寬為正且相關參數適用：</p><p class="math-inline">R = RSH × (L − NARROW)/(W − NARROW)<br>R(T) = R(T0)[1 + TC1(T − T0) + TC2(T − T0)²]</p><h3>二極體模型 · p.30</h3><ul class="mini-list"><li>DC I–V：主要由 IS（飽和電流）、N（發射係數／理想因子）決定，另包含串聯電阻 RS。</li><li>電荷儲存：TT（通過時間）與 CJO、VJ、M 所描述的非線性空乏層電容。</li><li>反向崩潰：BV、IBV。</li><li>溫度相關：EG、XTI、TNOM 等；先知道角色，再查數值。</li></ul><h3>講義中的 MOS LEVEL · p.31</h3><p>LEVEL=1：MOS1（Shichman–Hodges）；2：MOS2；3：MOS3；4：BSIM1；5：BSIM2；6：MOS6。這是本講的對照表，不作為所有現代工具的完整清單。</p></div></details>
+      </section>
+
+      <section id="parser"><div class="section-head"><span class="kicker">06 / LEXER → PARSER</span><h2>從文字到電路物件：解析器如何分工？</h2><p>辨識一個名稱，和理解整行元件結構，是不同層次的工作。 <span  class="source" title="原始講義僅供本機查閱">講義 p.52–65</span></p></div>
+        <div class="flow"><div class="flow-step"><small>NETLIST TEXT</small><b>R1 1 2 1K</b><span>先是一行文字</span></div><div class="flow-step"><small>LEXER · FLEX</small><b>辨識 token</b><span>電阻名稱、節點字串、數值等詞法單位</span></div><div class="flow-step"><small>PARSER · BISON</small><b>組成元件結構</b><span>依文法認出「電阻＋兩節點＋值」，執行語意處理</span></div></div>
+        <div class="callout"><p><b>Lexer：</b>這段文字是哪種 token？<br><b>Parser：</b>這串 token 是否符合 grammar，又代表哪個元件／指令？<br><b>Action：</b>辨識後做什麼，例如建立元件、儲存參數、連接節點或運算結果。</p></div>
+        <h3>Flex：正規表示式與 pattern–action</h3><div class="two-col"><div class="card"><pre><code>DIGIT    [0-9]
+INTEGER  {DIGIT}+
+ALPH     [A-Za-z_]</code></pre><p><code>+</code>：至少一個；<code>*</code>：零個或多個。正規表示式用來匹配字串模式；不是用它直接完成全部電路解析。</p></div><div class="card"><pre><code>Definitions
+%%
+Rules: pattern → action
+%%
+User Code</code></pre><p>Flex 輸入檔有三段，使用 %% 分隔。辨識 R1 後，可以回傳 <code>R_ELEMENT</code> token，交由 Bison 接著解析。</p></div></div><p class="muted" style="margin-top:12px">講義例：<code>flex example.lex</code> 產生 lex.yy.c；<code>flex -i example.lex</code> 產生不分大小寫的 scanner。Bison 例：<code>bison -d example.y</code> 產生 example.tab.c 與 example.tab.h。</p>
+        <h3>文法：優先序由 E → T → F 的結構決定</h3><div class="card"><pre><code>L → ID = E ; L | empty
+E → E + T | T
+T → T * F | F
+F → NUM | ( E )</code></pre><ul class="ingredient-list"><li><b>|</b><span>替代選項；例如 F 可以是 NUM，也可以是括號包住的 E。</span></li><li><b>empty</b><span>提供不再產生敘述的終止情況，讓 L 的遞迴展開結束。</span></li><li><b>T 乘法項</b><span>先在 T 內組成乘法，再成為 E 的加法運算元，因此 1 + 2 * 3 = 7。</span></li><li><b>F 括號</b><span>括號內重新解析完整 E，因此 (1 + 2) * 3 = 9。</span></li></ul></div>
+        <div class="callout warn"><p><b>講義文字澄清：</b>p.58 對 mul_op 的運算子標示有誤；此處以乘法 * 呈現。p.60 的「line order specifies priority」應理解為文法的層級結構決定優先序，單純調換這三行的書寫順序不會改變它。</p></div>
+        <details><summary>Bison action：為什麼講義用 $4 讀取 E？</summary><div class="details-body"><pre><code>L : ID { actionA }
+    '=' E { actionB }
+    EOL L
+  | /* empty */
+  ;</code></pre><p>依 p.64 的例子，右側位置依序是 <b>ID（1）、中途 actionA（2）、'='（3）、E（4）</b>。所以後面的 actionB 用 $4 取得 E 的值，$1 取得 ID。<b>中途動作也算一個位置</b>，不是只數可見的文法符號。</p><p class="muted">此細節依 <a href="https://www.gnu.org/software/bison/manual/bison.html#Using-Midrule-Actions" target="_blank" rel="noopener">GNU Bison 官方手冊：Using Midrule Actions</a> 核對；並非所有規則中的 E 都是 $4。</p></div></details>
+      </section>
+
+      <section id="structure"><div class="section-head"><span class="kicker">07 / SIMULATOR STRUCTURE</span><h2>把解析出的電路交給分析引擎</h2><p>本講最重要的架構連結：名稱、連接、模型、元件實例與分析工作。 <span  class="source" title="原始講義僅供本機查閱">講義 p.68–87</span></p></div>
+        <div class="card"><ol class="engine-steps"><li><b>Parser：建立電路資訊</b><small>存入 symbol table，檢查電路完整性、回報錯誤。</small></li><li><b>Prepare for Analysis：建立 stamp 結構</b><small>為元件建立空白 stamp／準備所需位置。</small></li><li><b>Run Analysis：依分析與模型填入貢獻</b><small>依分析類型計算元件數值、載入 stamp，再由求解演算法處理。</small></li><li><b>Save and Present：保存與呈現</b><small>將模擬結果交給 GUI 或其他輸出方式。</small></li></ol><p style="margin-top:16px"><span class="tag extra">stamp 的理解</span> 元件對整體電路方程矩陣與右側向量的局部貢獻。端點連接決定放在哪裡，元件模型與分析設定決定填什麼。</p></div>
+        <h3>Node、Terminal、Device：兩個方向都要能查</h3><div class="two-col"><div class="card"><span class="tag">NODE · 電路層級</span><h3>同一個連接點</h3><p>Node 物件保存連到該節點的元件。多個元件的 terminal 可以共用同一 node。</p></div><div class="card"><span class="tag">TERMINAL · 元件層級</span><h3>元件的端點</h3><p>Device 物件保存各端點所連的 node。元件的端點與電路的節點，不能當作同一份概念。</p></div></div><div class="callout"><p><span class="tag extra">對照例</span> 在 <code>R1 in out 1K</code> 與 <code>C1 out 0 10N</code> 中，R1 的第二端、C1 的第一端都接到 <b>out 這一個 node</b>。這些連接資訊直接用於 MNA 矩陣 stamping。</p></div>
+        <h3>模擬器需要管理三種清單</h3><div class="table-wrap"><table><thead><tr><th scope="col">清單</th><th scope="col">存什麼？</th><th scope="col">用途</th></tr></thead><tbody><tr><td>Models</td><td>模型類型與具名模型實例</td><td>取得模型形式、共用參數。</td></tr><tr><td>Devices</td><td>電路中的各元件實例</td><td>取得端點、個別參數並進行 loading。</td></tr><tr><td>Analyses</td><td>各種分析 request／job</td><td>決定執行 DC、AC、Transient 等；講義 p.35 以 task 內的鏈結串列管理。</td></tr></tbody></table></div>
+        <h3>同一模型、多個實例、每個實例可回查模型</h3><div class="card"><div class="model-tree" aria-label="Circuit 中的 MOS 類型包含 NMOD 模型實例，模型管理 M1、M2 元件實例，兩個元件各自保存回指模型的 back pointer"><div class="tree-title">Circuit → MOS 類型 → NMOD 模型實例</div><div class="tree-children"><div><b>M1 元件實例</b><span>L=1U，W=10U</span><small>back pointer → NMOD</small></div><div><b>M2 元件實例</b><span>L=2U，W=20U</span><small>back pointer → NMOD</small></div></div></div><p><b>Device loading：</b>依類型 → 模型實例 → 元件實例的層次遍歷。共用一份模型參數，仍須計算每個元件在它自己端點與狀態下的貢獻。</p><p class="muted">圖為 p.79–81 的簡化教學示意；具名模型物件與實體元件實例是不同物件。</p></div>
+        <div class="callout warn"><p><b>「Without model」不等於沒有電氣方程。</b>p.74–75 是指元件不引用獨立的具名模型物件，例如直接給值的 R、C、L；它們仍有用來建立方程的行為關係，並由 Circuit 依元件類型管理。</p></div>
+        <details><summary>類別設計與模型實作：理解即可</summary><div class="details-body"><h3>為何 Device class 與 Model class 分開？</h3><p>同一種 MOS 元件可以搭配不同 MOS 模型形式；不必為每種模型重複建立整套元件類別。模型形式、具名模型參數與實體元件幾何是不同層次。</p><h3>模型程式不能只寫出電流公式</h3><p>還要計算數值求解需要的導數，例如 Jacobian 的偏導數。講義強调：把模型方程實作成程式，往往比寫出方程更耗時、容易出錯。</p><h3>Model Compiler 做什麼？</h3><div class="flow"><div class="flow-step"><small>INPUT</small><b>Compact model</b><span>Verilog-AMS 等描述語言</span></div><div class="flow-step"><small>MODEL COMPILER</small><b>自動轉換實作</b><span>將模型描述轉成程式</span></div><div class="flow-step"><small>OUTPUT</small><b>C / C++</b><span>供 SPICE 類模擬器編譯使用</span></div></div><p>生成後還需要<b>安裝到模擬器、測試、驗證與釋出</b>；自動產碼不代表模型的數值行為已經驗證。理想模型應兼顧準確、穩健、適用範圍與效率。</p><p class="source">講義 p.73、82–87；不作為現代工具鏈的完整規格</p></div></details>
+      </section>
+
+      <section id="mistakes"><div class="section-head"><span class="kicker">08 / ERROR CHECK</span><h2>容易記錯的地方，一次查清楚</h2><p>複習時不只問「記住了嗎」，也問「有沒有記錯條件」。</p></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">常見誤解</th><th scope="col">正確記法</th></tr></thead><tbody>
+          <tr><td>第一行可以直接寫 R1</td><td>第一行會當作標題／註解，第一個元件要往後放。</td></tr>
+          <tr><td>SIN 就是 AC 分析的源</td><td>SIN 供暫態；.AC 另讀源的 AC 設定。</td></tr>
+          <tr><td>1M = 一百萬</td><td>傳統 SPICE 數值後綴 M 是 10⁻³；一百萬用 MEG。</td></tr>
+          <tr><td>MOS 只有 G、D、S 三個節點</td><td>本講語法是 D、G、S、B 四欄，之後才是模型名稱。</td></tr>
+          <tr><td>PW 包含上升／下降時間</td><td>PW 是停留 V2 的時間；TR、TF 另外計。</td></tr>
+          <tr><td>.NODESET 把最後結果固定住</td><td>它協助求解，不能把指定值當作最終解的硬性保證。</td></tr>
+          <tr><td>UIC 一定先求 DC 工作點</td><td>UIC 正是略過暫態前的 DC 偏壓解。</td></tr>
+          <tr><td>TSTART 才開始計算</td><td>仍從 0 算起，TSTART 只是開始儲存輸出。</td></tr>
+          <tr><td>共用模型就只算一個元件</td><td>每個元件端點／狀態不同，loading 仍需逐一處理。</td></tr>
+          <tr><td>文法行放前面，優先序就更高</td><td>優先序來自 E、T、F 的結構，不能用行順序代替。</td></tr>
+        </tbody></table></div><details><summary>背景略讀：版本沿革與 PCCTS</summary><div class="details-body"><p>p.3–5 介紹 Berkeley SPICE 的起源與早期版本，p.66 介紹 PCCTS／ANTLR。這些幫助理解工具背景，第一輪先不背完整年份或工具沿革。</p><p class="muted">本頁以 2010 講義的傳統 SPICE 語法與架構為基準；各工具的擴充指令與模型支援應查其手冊。</p></div></details>
+      </section>
+
+      <section id="quiz"><div class="section-head"><span class="kicker">09 / ACTIVE RECALL</span><h2>18 題閉卷自測</h2><p>先說出答案，再點擊展開。能解釋欄位、方向與條件，才算掌握。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收起全部答案</button></div><noscript><p class="muted">未啟用 JavaScript 也可逐題點擊展開答案，閱讀完整內容。</p></noscript>
+        <details class="quiz"><summary><span class="q-number">01</span>傳統 SPICE 第一行、最後一行、續行與地節點，各有什麼規則？</summary><div class="answer"><p>第一行是標題／註解；最後以 <b>.END</b> 結束；續行在下一行第一欄用 <b>+</b>；地節點叫 <b>0</b>。<span class="source">p.6–7、54</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">02</span>只有透過電容接地，算有 DC path 嗎？講義禁止哪兩種拓撲？</summary><div class="answer"><p>不算，DC 下電容開路。禁止僅由電壓源／電感構成的迴路，以及僅由電流源／電容構成的割集。<span class="source">p.7、40、44</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">03</span>C、L 的 IC 分別是哪個量？正方向怎麼定？</summary><div class="answer"><p>C 的 IC 是初始 <b>V(N+) − V(N−)</b>；L 的 IC 是由 <b>N+ 經 L 流向 N−</b> 的初始電流。本講這些元件 IC 設定搭配 .TRAN UIC。<span class="source">p.10、12</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">04</span>D 與 MOS 的節點順序是什麼？K 的兩個名称是什麼？</summary><div class="answer"><p>D：陽極、陰極；MOS：<b>D、G、S、B</b>。K 引用的是<b>兩個電感元件名稱</b>，不是節點。<span class="source">p.13–15、24</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">05</span>DC 0.001、AC 1、SIN(0 1 1MEG) 是不是三者相加？</summary><div class="answer"><p>不是；分別供 <b>DC、AC 小訊號、暫態</b>分析使用。只有 SIN 不等於已經提供 .AC 所需的激勵。<span class="source">p.16、18、39</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">06</span>寫出 PULSE 七個參數順序，並說明 PW、PER 的差別。</summary><div class="answer"><p><b>PULSE(V1 V2 TD TR TF PW PER)</b>；PW 是停留於 V2 的時間，不含 TR、TF；PER 是相鄰脈衝重複週期。<span class="source">p.19</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">07</span>E、F、G、H 各是哪一種受控源？</summary><div class="answer"><p><b>E：VCVS；F：CCCS；G：VCCS；H：CCVS。</b>四種控制量 → 輸出量依序為 V→V、I→I、V→I、I→V。<span class="source">p.23</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">08</span>DC 工作點如何處理 C、L？AC 為什麼需要先求工作點？</summary><div class="answer"><p><b>C 開路、L 短路</b>；對非線性電路，AC 要在該工作點建立<b>線性化小訊號模型</b>。<span class="source">p.40、44</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">09</span>.AC DEC 10 與 .AC LIN 10 的 10，有何不同？</summary><div class="answer"><p>DEC 的 10 是<b>每 decade 的點數</b>；LIN 的 10 是<b>整個掃頻範圍的總點數</b>。OCT 則是每 octave 的點數。<span class="source">p.39</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">10</span>.DC VDS 0 10 .5 VGS 0 5 1，誰是內層？</summary><div class="answer"><p><b>VDS 是內層</b>；VGS 每固定一值，就完整掃 VDS 的範圍。<span class="source">p.40–41</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">11</span>.TRAN 1N 100N 50N 0.1N：何時開始算？何時开始存？步長上限多少？</summary><div class="answer"><p>從 <b>0</b> 開始計算，<b>50 ns</b> 開始儲存，<b>100 ns</b> 結束；內部步長上限 <b>0.1 ns</b>。1 ns 是 TSTEP，不代表每步固定 1 ns。<span class="source">p.47</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">12</span>.NODESET 與 .IC 有何不同？UIC 略過什麼？</summary><div class="answer"><p>.NODESET 是協助求解的初猜；.IC 設定暫態初始條件。<b>UIC 略過暫態前的 DC 偏壓解</b>。沒有 UIC 時 .IC 在初始偏壓求解階段施加，暫態時移除。<span class="source">p.37–38</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">13</span>L、W 與 .MODEL 內的 VTO，有何範圍上的差別？</summary><div class="answer"><p>L、W 描述<b>個別元件實例</b>；VTO 是所引用模型的參數，可由<b>同一模型的多個元件共用</b>。AD／AS 是面積，PD／PS 是周長。<span class="source">p.24–25、27、32</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">14</span>Lexer、Parser、Action 各做什麼？對應哪些工具？</summary><div class="answer"><p>Lexer 辨識 token，Flex 產生它；Parser 依 grammar 組織 token、提取結構，Bison／Yacc 產生它；action 做相應語意處理，例如建立元件與儲存參數。<span class="source">p.52、55–65</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">15</span>E → E + T、T → T * F 為何讓乘法優先？Bison 的中途 action 算位置嗎？</summary><div class="answer"><p>T 先組成乘法項，才當作 E 的加法運算元；優先序來自<b>文法層級</b>。Bison 中途 action <b>算一個位置</b>，所以 p.64 的 E 是 $4。<span class="source">p.58–60、64；文法文字澄清與 Bison 手冊核對</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">16</span>Node 與 Terminal 哪個是電路、哪個是元件的屬性？</summary><div class="answer"><p><b>Node 是電路連接點，Terminal 是元件端點</b>。Node 保存連接元件；Device 保存各端點連到的節點。多個 terminal 可共用一個 node。<span class="source">p.69–70</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">17</span>Parser、Prepare、Run 各處理什麼？多個元件共用模型時如何 loading？</summary><div class="answer"><p>Parser 保存資訊至 symbol table、檢查與回報錯誤；Prepare 建立空白 stamp；Run 依分析與模型填入貢獻。Loading 依<b>類型 → 模型實例 → 元件實例</b>遍歷，每個元件保有回指模型的 back pointer。<span class="source">p.68、79–81</span></p></div></details>
+        <details class="quiz"><summary><span class="q-number">18</span>模型 C/C++ 實作除了方程值，還要算什麼？Model Compiler 的輸入與輸出是什麼？</summary><div class="answer"><p>還要算<b>導數／Jacobian 所需偏導數</b>。Model Compiler 把 Verilog-AMS 等 compact model 描述轉成可供模擬器編譯的 C/C++；生成後仍需安裝與測試。<span class="source">p.82、84、86–87</span></p></div></details>
+        <div class="closing"><b>把第二講串成一句話：</b><p style="margin-top:8px">網表描述元件、端點、參數與分析；Lexer 辨識詞法單位，Parser 依文法建立電路資料、檢查完整性；模擬器管理模型、元件與分析工作，利用連接資訊與元件模型填入 stamp，再求解並呈現結果。</p></div>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap"><span>來源：<span  title="原始講義僅供本機查閱">lect02_netlist_parser_simulator.pdf</span> · Guoyong Shi · Spring 2010 · 87 頁</span><span>繁體中文整理 · 2026-10-05 · 可離線使用</span></div></footer>
+
+  <script>
+    (() => {
+      'use strict';
+      const storageKey = 'circuit-sim-unit02-review-v1';
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
+      const checks = Array.from(document.querySelectorAll('.memory input'));
+      const status = document.getElementById('memory-status');
+      const progress = document.getElementById('memory-progress');
+      const themeButton = document.getElementById('theme-button');
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
+      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
+      function updateMemory() {
+        const count = checks.filter(c => c.checked).length;
+        status.textContent = `已掌握 ${count} / ${checks.length}`;
+        progress.value = count;
+        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
+      }
+      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
+      updateMemory();
+      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
+      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
+      updateTheme();
+      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
+      const quizzes = Array.from(document.querySelectorAll('.quiz'));
+      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
+      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
+      let printState = null;
+      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
+      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
+      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
+      const links = Array.from(document.querySelectorAll('nav a'));
+      const sections = Array.from(document.querySelectorAll('main section'));
+      function updateNav() {
+        let current = sections[0];
+        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
+        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
+      }
+      let navPending = false;
+      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
+      window.addEventListener('resize',updateNav);
+      updateNav();
+    })();
+  
+  </script>
+</body>
+</html>

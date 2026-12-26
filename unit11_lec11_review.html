@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="description" content="Lec 11 / Unit 11 繁體中文複習：擬 Newton、求根與最佳化、secant equation、DFP／BFGS、曲率與正定性、直接矩陣近似、共軛方向與計算成本。40 項必背、28 題自測與互動練習。"><title>Unit 11 · Lec 11｜Quasi-Newton 擬 Newton 方法・重點與必背</title><style>
+    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
+    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:92px; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
+    a { color:var(--accent); text-underline-offset:4px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
+    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
+    .skip:focus { top:10px; }
+    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
+    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
+    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
+    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
+    .button:hover { background:var(--soft); }
+    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
+    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
+    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
+    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
+    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
+    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
+    .hero-note p { margin:0 0 12px; }
+    .hero-note small { color:#d2e7df; font-size:13px; }
+    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
+    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
+    aside { position:sticky; top:24px; align-self:start; }
+    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
+    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
+    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
+    nav a.active { font-weight:700; }
+    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
+    main { min-width:0; }
+    section { margin-bottom:48px; }
+    .section-head { margin-bottom:22px; }
+    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
+    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
+    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
+    p { margin:0 0 14px; }
+    .muted { color:var(--muted); }
+    .section-head p { color:var(--muted); margin:0; }
+    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
+    .source:hover { text-decoration:underline; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
+    .card > :first-child { margin-top:0; }
+    .card > :last-child { margin-bottom:0; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
+    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
+    .callout p:last-child { margin-bottom:0; }
+    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
+    .tag.extra { color:var(--warm); background:var(--warm-soft); }
+    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
+    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
+    progress::-webkit-progress-bar { background:var(--line); }
+    progress::-webkit-progress-value { background:var(--accent); }
+    progress::-moz-progress-bar { background:var(--accent); }
+    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
+    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
+    .memory label { cursor:pointer; font-size:14px; }
+    .memory b { font-size:15px; display:block; margin-bottom:3px; }
+    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
+    .memory.is-known { background:var(--soft); border-color:var(--line); }
+    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
+    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
+    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
+    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
+    .flow-step b { display:block; font-size:16px; margin:4px 0; }
+    .flow-step span { display:block; font-size:13px; color:var(--muted); }
+    .ingredient-list { margin:0; padding:0; list-style:none; }
+    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
+    .ingredient-list li:last-child { border:0; }
+    .ingredient-list span { color:var(--muted); font-size:14px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
+    th { background:var(--soft); font-weight:700; }
+    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+    td:first-child { font-weight:700; }
+    table.analysis { min-width:560px; }
+    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
+    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
+    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
+    .frac > span:last-child { padding:3px 7px 0; }
+    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
+    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
+    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
+    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
+    .engine-steps li:last-child { border:0; }
+    .engine-steps small { display:block; color:var(--muted); }
+    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
+    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
+    .validation .arrow { font-size:12px; color:var(--muted); }
+    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
+    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
+    .mini-list { padding-left:20px; margin:0; }
+    .mini-list li { padding:3px 0; font-size:14px; }
+    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
+    .topic-row:first-child { padding-top:0; }
+    .topic-row:last-child { border:0; padding-bottom:0; }
+    .topic-row h3 { margin:0 0 8px; font-size:17px; }
+    .topic-row p { margin:0; font-size:14px; }
+    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
+    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
+    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
+    .derivation { padding-left:22px; font-size:14px; }
+    .derivation li { padding:4px 0; }
+    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
+    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .rc-controls label { display:block; font-size:14px; }
+    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
+    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
+    .rc-result small { display:block; color:var(--muted); font-size:12px; }
+    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
+    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
+    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
+    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
+    details[open] summary { border-bottom:1px solid var(--line); }
+    .details-body { padding:18px; font-size:14px; }
+    .details-body p:last-child { margin-bottom:0; }
+    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
+    .quiz summary::-webkit-details-marker { display:none; }
+    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
+    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
+    .quiz[open] summary::after { content:"−"; }
+    .answer { padding:17px 20px 19px 52px; font-size:14px; }
+    .answer p { margin:0; }
+    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
+    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
+    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
+    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    [hidden] { display:none!important; }
+    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
+    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
+    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
+  
+
+.equation { font-family:"Cambria Math","Times New Roman",serif; font-size:21px; background:var(--soft); border-radius:8px; padding:16px 20px; margin:16px 0; overflow:auto; }
+.equation > div { white-space:nowrap; width:max-content; min-width:100%; }
+.equation small { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; color:var(--muted); }
+.matrix-equation { display:flex; align-items:center; justify-content:center; gap:14px; width:max-content; min-width:100%; padding:10px; font-family:"Cambria Math","Times New Roman",serif; font-size:20px; }
+.matrix { display:inline-grid; gap:9px 22px; padding:10px 14px; border-left:2px solid currentColor; border-right:2px solid currentColor; text-align:center; white-space:nowrap; }
+.matrix.three { grid-template-columns:repeat(3,auto); }
+.matrix.one { grid-template-columns:1fr; }
+.matrix-four { grid-template-columns:repeat(4,auto); }
+.matrix-scroll { overflow:auto; margin:16px 0; }
+.stamp { margin:16px 0 24px; }
+.stamp table { min-width:390px; font-variant-numeric:tabular-nums; }
+.stamp caption { text-align:left; padding:12px 16px; font-weight:700; background:var(--soft); font-size:13px; }
+.stamp td:not(:first-child),.stamp th:not(:first-child) { text-align:center; white-space:nowrap; }
+.stamp .rhs { border-left:2px solid var(--accent); }
+.stamp td { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
+.stamp td:first-child { font-family:inherit; font-size:13px; }
+.stamp th { font-size:13px; }
+.stamp td,.stamp th { padding:10px 14px; }
+.stamp.wide table { min-width:570px; }
+.stamp-note { font-size:13px; color:var(--muted); margin-top:-12px; }
+.notation { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
+.notation div { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:16px; }
+.notation b,.notation span { display:block; }
+.notation b { color:var(--accent); }
+.notation span { color:var(--muted); font-size:13px; }
+.comparison { min-width:630px; }
+.circuit-frame { padding:18px; background:var(--soft); border-radius:10px; margin:18px 0; }
+.circuit { max-width:560px; }
+.circuit .accent { stroke:var(--accent); fill:none; stroke-width:2; }
+.circuit .accent-text { fill:var(--accent); }
+.controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:18px 0; }
+.controls label { font-size:13px; display:block; }
+.controls input { display:block; width:100%; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; margin-top:5px; padding:9px 11px; }
+.controls .reset-cell { align-self:end; }
+.calc-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; background:var(--soft); border-radius:8px; padding:18px; }
+.calc-results small,.calc-results output { display:block; }
+.calc-results small { color:var(--muted); font-size:12px; }
+.calc-results output { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.calc-error { color:var(--warm); font-size:13px; margin:10px 0; }
+.time-flow { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+.time-flow div { background:var(--soft); padding:14px; border-radius:8px; font-size:13px; }
+.time-flow b { display:block; color:var(--accent); margin-bottom:6px; }
+.signal { font-size:13px; color:var(--muted); }
+.source { white-space:normal; }
+main p,.answer,.memory label { overflow-wrap:anywhere; }
+.math-inline { white-space:normal; }
+@media (max-width:960px) { .notation { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr 1fr; } }
+@media (max-width:720px) { .memory-grid { grid-template-columns:1fr; } .equation { font-size:18px; padding:13px 14px; } .matrix-equation { justify-content:flex-start; font-size:18px; gap:10px; } .matrix { gap:8px 14px; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
+@media (max-width:400px) { .controls,.calc-results { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr; } .circuit-frame { padding:8px; } }
+@media screen and (max-width:720px) { .table-wrap::before { content:"← 左右滑動看完整表格 →"; display:block; padding:7px 12px; color:var(--muted); font-size:11px; } }
+@media print { :root,[data-theme="dark"] { color-scheme:light; } .equation { font-size:15px; padding:10px; overflow:visible; break-inside:avoid; } .matrix-scroll { overflow:visible; } .matrix-equation { font-size:14px; gap:9px; } .matrix { gap:6px 14px; } .stamp table,.stamp.wide table,.comparison { min-width:0; } .stamp td { font-size:13px; } .stamp td:first-child,.stamp th,.stamp caption { font-size:10px; } .stamp td,.stamp th { padding:7px 9px; } .stamp-note,.signal { font-size:10px; } .notation { grid-template-columns:repeat(3,1fr); } .notation span,.notation b,.time-flow div { font-size:10px; } .time-flow { grid-template-columns:repeat(4,1fr); } .calculator { display:none; } .circuit-frame { padding:10px; } .circuit { max-width:400px; } }
+
+.two-col > * { min-width:0; }
+.memory label b { display:inline; font-size:inherit; margin:0; }
+.memory label > b:first-child { display:block; font-size:15px; margin-bottom:3px; }
+.formula-card { margin-bottom:16px; }
+.formula-card .equation { font-size:20px; }
+.matrix.two { grid-template-columns:repeat(2,auto); }
+#static-matrices .matrix-equation { flex-wrap:wrap; min-width:0; width:auto; }
+#static-matrices .matrix-equation > span:first-child { font-size:17px; }
+.matrix-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:18px 0; }
+.matrix-tile { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--paper); }
+.matrix-tile h4 { font-size:13px; margin:0 0 10px; color:var(--accent); }
+.matrix-tile table { width:100%; table-layout:fixed; min-width:0; margin:0; }
+.matrix-tile td { font-family:"Cambria Math","Times New Roman",serif; font-size:17px; font-variant-numeric:tabular-nums; padding:7px 5px; text-align:center; overflow-wrap:anywhere; }
+.plot-frame { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:6px; margin:20px 0; }
+#path-plot { display:block; width:100%; height:auto; }
+#path-plot text { fill:var(--muted); font:18px "Segoe UI","Microsoft JhengHei",sans-serif; }
+#path-plot .grid-line { stroke:var(--line); stroke-width:1; }
+#path-plot .contour { stroke:var(--line); stroke-width:1.3; fill:none; }
+#path-plot .origin { fill:var(--muted); }
+#path-plot .trajectory { fill:none; stroke-width:3; }
+#path-plot .sd-line { stroke:#7986ce; } #path-plot .dfp-line { stroke:var(--accent); } #path-plot .bfgs-line { stroke:var(--warm); stroke-dasharray:9 6; }
+#path-plot .sd-point { fill:#7986ce; } #path-plot .dfp-point { fill:var(--accent); } #path-plot .bfgs-point { fill:var(--warm); }
+#path-plot circle { stroke:var(--paper); stroke-width:1; }
+.path-legend,.lab-presets { display:flex; gap:10px 18px; flex-wrap:wrap; margin:12px 0; }
+.path-legend { justify-content:center; font-size:13px; }
+.sd-text { color:#7986ce; }.dfp-text { color:var(--accent); }.bfgs-text { color:var(--warm); }
+.lab-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0; }
+.step-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0; }
+.lab-controls label,.step-controls label { display:block; font-size:13px; min-width:0; }
+.lab-controls input,.lab-controls select,.step-controls input { display:block; width:100%; min-width:0; padding:9px 12px; margin-top:6px; font:inherit; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+input[aria-invalid="true"] { border-color:var(--warm); }
+select:focus-visible,input:focus-visible { outline:3px solid var(--warm); outline-offset:3px; }
+.lab-result { padding:14px 18px; border-left:3px solid var(--accent); background:var(--soft); font-size:14px; }
+.lab-table { min-width:940px; font-variant-numeric:tabular-nums; }
+#secant-values { min-width:420px; font-variant-numeric:tabular-nums; }
+.prior-links { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; margin-top:14px; }
+@media(max-width:960px) { .matrix-grid { grid-template-columns:1fr; } .matrix-tile { width:100%; max-width:400px; } }
+@media(max-width:720px) { .formula-card .equation { font-size:17px; } #path-plot text { font-size:25px; } .lab-controls,.step-controls { grid-template-columns:1fr; } }
+@media print { .secant-lab,.path-lab { display:none; } .memory label > b:first-child { font-size:11px; } .formula-card .equation { font-size:14px; } .prior-links { font-size:10px; } #static-matrices .matrix-equation > span:first-child { font-size:12px; } .matrix.two { gap:6px 15px; } #secant-values { min-width:0; } }
+.matrix-tile td:first-child { font-weight:normal; color:var(--ink); }
+</style></head><body><a class="skip" href="#content">跳到重點內容</a>
+<header class="topbar"><div class="wrap topbar-inner"><div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div><div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div></div></header>
+<div class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">UNIT 11 / LECTURE 11</p><h1>Quasi-Newton Methods<br>用割線資訊學習矩陣</h1><p class="hero-lead">先分清求根與最佳化，再用 p、q 建立 secant equation。掌握 DFP／BFGS 的逆更新、曲率與正定性，理解直接矩陣、共軛方向和計算成本如何連在一起。</p><div class="hero-tags"><span>B_new q = p</span><span>DFP · BFGS</span><span>Positive curvature</span><span>Low-rank updates</span></div></div><div class="hero-note"><p><b>讀完要能做到：</b><br>推導殘差平方的梯度與 Hessian，默寫 p／q／B／D 的關係，驗證更新滿足割線條件，說明正定保持與線搜尋的前提。</p><small>依 Guoyong Shi《Quasi-Newton Methods for Nonlinear Equations》（2010-5-27）44 頁講義整理。必背代表複習優先級；記號澄清、公式核對與實作延伸另有標示。</small></div></div></div>
+<div class="wrap layout"><aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav><a href="#must" class="active">00　必須記牢</a><a href="#problem">01　求根與最佳化</a><a href="#direction">02　方向與線搜尋</a><a href="#secant">03　割線條件</a><a href="#lowrank">04　左逆與低秩修正</a><a href="#updates">05　DFP／BFGS 公式</a><a href="#positive">06　曲率與正定性</a><a href="#direct">07　直接近似與分解</a><a href="#cg">08　共軛方向與成本</a><a href="#practice">09　算例與易錯點</a><a href="#quiz">10　閉卷自測</a></nav><div class="aside-note">p.3–16：求根／最佳化。<br>p.17–30：近似矩陣與割線。<br>p.31–38：公式、正定與直接解。<br>p.39–44：共軛與成本。<br><br><a href="unit10_lec10_review.html">← Unit 10：Newton 收斂</a><br><a href="unit06_lec06_review.html">← Unit 6：迭代線性解</a><br><span  title="原始講義僅供本機查閱">開啟本講原始 PDF</span></div></aside>
+<main id="content">
+<section id="must"><div class="section-head"><span class="kicker">00 / MUST REMEMBER</span><h2>40 個必須記牢的知識點</h2><p>優先掌握：記號分流、B_new q=p、DFP／BFGS、pᵀq&gt;0、直接／逆對偶，以及共軛與成本的條件。</p></div><div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 40</p><button type="button" class="button" id="reset-memory">重設勾選</button></div><progress id="memory-progress" value="0" max="40" aria-label="必背清單掌握進度"></progress><div class="memory-grid"><div class="memory"><input id="m01" type="checkbox"><label for="m01"><b>先分清 F、ψ、φ</b>F 是一般向量方程；ψ 是原最佳化目標；φ=½‖F‖² 是用殘差平方建立的目標。本頁用不同字母避免講義 f／φ 重用。<small>p.3–16；記號整理</small></label></div>
+<div class="memory"><input id="m02" type="checkbox"><label for="m02"><b>駐點是必要條件</b>可微無約束問題的內部局部極值滿足 ∇ψ=0；反過來可能是極大值或鞍點。<small>p.3、5；條件補足</small></label></div>
+<div class="memory"><input id="m03" type="checkbox"><label for="m03"><b>殘差平方目標</b>φ(x)=½‖F(x)‖₂²≥0；只有 φ=0 才是 F(x)=0。<small>p.6、11</small></label></div>
+<div class="memory"><input id="m04" type="checkbox"><label for="m04"><b>梯度要有轉置</b>∇φ=J_FᵀF；F 與 ∇φ 都是列向量，J_Fᵀ 不能省。<small>p.7–9</small></label></div>
+<div class="memory"><input id="m05" type="checkbox"><label for="m05"><b>完整 Hessian 有兩項</b>H_φ=J_FᵀJ_F+ΣᵢFᵢH_Fᵢ；二階導數項一般不為零。<small>p.12–14</small></label></div>
+<div class="memory"><input id="m06" type="checkbox"><label for="m06"><b>駐點不一定是方程根</b>J_FᵀF=0 不能一般推出 F=0；F=x²+1 在 x=0 即為反例。<small>p.6、11；反例澄清</small></label></div>
+<div class="memory"><input id="m07" type="checkbox"><label for="m07"><b>求根 Newton 解的是 J</b>J_F d=−F，x_new=x+αd；標準完整步取 α=1。<small>p.4、15–16</small></label></div>
+<div class="memory"><input id="m08" type="checkbox"><label for="m08"><b>最佳化 Newton 解的是 Hessian</b>H_ψ d=−∇ψ；對 φ=½‖F‖²，右側為 −J_FᵀF。<small>p.5、11、14–15</small></label></div>
+<div class="memory"><input id="m09" type="checkbox"><label for="m09"><b>Hessian 非奇異不等於正定</b>H≻0 才保證 Newton 方向在非零梯度處下降；非奇異只保證方向方程可解。<small>p.5；適用條件</small></label></div>
+<div class="memory"><input id="m10" type="checkbox"><label for="m10"><b>Quasi-Newton 的骨架</b>xᵏ⁺¹=xᵏ+αₖdᵏ；用差分資料更新矩陣近似，減少重新建立精確矩陣。<small>p.17–19</small></label></div>
+<div class="memory"><input id="m11" type="checkbox"><label for="m11"><b>本講 B 是逆矩陣近似</b>一般求根 B≈J_F⁻¹；最佳化 B≈H_ψ⁻¹。D 為相應直接矩陣近似。<small>p.19、34–36</small></label></div>
+<div class="memory"><input id="m12" type="checkbox"><label for="m12"><b>p、q 的定義不能對調</b>pₖ=xᵏ⁺¹−xᵏ；qₖ=F(xᵏ⁺¹)−F(xᵏ)。最佳化時以梯度差代替 F 差。<small>p.20、32</small></label></div>
+<div class="memory"><input id="m13" type="checkbox"><label for="m13"><b>p 是實際接受的更新</b>pₖ=αₖdᵏ；α≠1 時，p 不是搜尋方向 d。<small>p.41</small></label></div>
+<div class="memory"><input id="m14" type="checkbox"><label for="m14"><b>逆矩陣 secant equation</b>Bₖ₊₁qₖ=pₖ；先完成本步，再由新差分更新下一個矩陣。<small>p.20–22</small></label></div>
+<div class="memory"><input id="m15" type="checkbox"><label for="m15"><b>直接矩陣 secant equation</b>Dₖ₊₁pₖ=qₖ；D 作用在變數差，B 作用在函數／梯度差。<small>p.34–35</small></label></div>
+<div class="memory"><input id="m16" type="checkbox"><label for="m16"><b>割線只提供一個方向資訊</b>單一 B_new q=p 不足以決定整個 m×m 矩陣，也不等於已恢復全部 J⁻¹。<small>p.21–23；推論</small></label></div>
+<div class="memory"><input id="m17" type="checkbox"><label for="m17"><b>修正矩陣的條件</b>B_new=B+ΔB，因此 ΔB q=p−Bq。不同修正選擇形成不同方法。<small>p.22–23</small></label></div>
+<div class="memory"><input id="m18" type="checkbox"><label for="m18"><b>一般左逆只要求 aᵀq=1</b>q≠0 時可選 aᵀ=qᵀ/(qᵀq)+wᵀ，wᵀq=0；有多種選擇。<small>p.24–25；用語澄清</small></label></div>
+<div class="memory"><input id="m19" type="checkbox"><label for="m19"><b>Moore–Penrose 偽逆是唯一的</b>非零列向量 q 的 MP 偽逆為 q†=qᵀ/(qᵀq)。講義的多種 q† 其實指一般左逆，不全是 MP 偽逆。<small>p.24；澄清</small></label></div>
+<div class="memory"><input id="m20" type="checkbox"><label for="m20"><b>簡單 rank-one 修正</b>ΔB=(p−Bq)aᵀ，aᵀq=1，便滿足割線條件；不自動保持對稱或正定。<small>p.23、26–27</small></label></div>
+<div class="memory"><input id="m21" type="checkbox"><label for="m21"><b>低秩與正定是兩個要求</b>rank 小只表示修正的像空間小；對稱、正定、分母有效要各自核對。<small>p.23、29</small></label></div>
+<div class="memory"><input id="m22" type="checkbox"><label for="m22"><b>τ、v 的定義</b>τ=qᵀBq；v=p/(pᵀq)−Bq/τ。分母須有效，以下對稱更新假設 B=Bᵀ。<small>p.28–30</small></label></div>
+<div class="memory"><input id="m23" type="checkbox"><label for="m23"><b>本講的一參數逆更新族</b>B_new=B+ppᵀ/(pᵀq)−BqqᵀB/τ+ξτvvᵀ，0≤ξ≤1。<small>p.29–31</small></label></div>
+<div class="memory"><input id="m24" type="checkbox"><label for="m24"><b>額外項不破壞 secant</b>vᵀq=1−1=0，因此 ξτvvᵀq=0；更新後仍 B_new q=p。<small>p.30</small></label></div>
+<div class="memory"><input id="m25" type="checkbox"><label for="m25"><b>三個外積，修正仍至多 rank 2</b>v 在 span{p,Bq} 中，ΔB 的像空間也在此 span，不能用項數判斷 rank。<small>p.28–31；推論</small></label></div>
+<div class="memory"><input id="m26" type="checkbox"><label for="m26"><b>DFP 對應 ξ=0</b>B_DFP=B+ppᵀ/(pᵀq)−BqqᵀB/(qᵀBq)。DFP 的 D 是 Davidon。<small>p.31；名稱校正</small></label></div>
+<div class="memory"><input id="m27" type="checkbox"><label for="m27"><b>BFGS 對應 ξ=1</b>ρ=1/(pᵀq)：B_BFGS=B+(ρ+ρ²qᵀBq)ppᵀ−ρ(pqᵀB+Bqpᵀ)。<small>p.31；展開整理</small></label></div>
+<div class="memory"><input id="m28" type="checkbox"><label for="m28"><b>BFGS 的乘積形式</b>B_BFGS=(I−ρpqᵀ)B(I−ρqpᵀ)+ρppᵀ；左右轉置配對有助核對對稱性。<small>p.31；等價推導</small></label></div>
+<div class="memory"><input id="m29" type="checkbox"><label for="m29"><b>曲率條件 pᵀq>0 是必要的</b>若 B_new≻0 且 B_new q=p、q≠0，則 qᵀB_new q=pᵀq>0。<small>p.32；必要性推導</small></label></div>
+<div class="memory"><input id="m30" type="checkbox"><label for="m30"><b>正定保持要帶上舊矩陣條件</b>若 B≻0、pᵀq>0、0≤ξ≤1，精確算術下更新仍正定。只有 pᵀq>0，不足以修復任意不正定 B。<small>p.32–33</small></label></div>
+<div class="memory"><input id="m31" type="checkbox"><label for="m31"><b>p.33 的投影項只是半正定</b>S=B−BqqᵀB/(qᵀBq)⪰0；Sq=0。加上 ppᵀ/(pᵀq) 才補足該方向。<small>p.33；嚴格性補足</small></label></div>
+<div class="memory"><input id="m32" type="checkbox"><label for="m32"><b>下降方向的右側要是梯度</b>最佳化 d=−Bg、g=∇ψ，B≻0 時 gᵀd=−gᵀBg<0；一般 d=−BF 不保證降低 ½‖F‖²。<small>p.18–19；範圍澄清</small></label></div>
+<div class="memory"><input id="m33" type="checkbox"><label for="m33"><b>Armijo 是充分下降</b>ψ(x+αd)≤ψ(x)+c₁αgᵀd。它不是精確 argmin，p.10 的線搜尋加號應配負梯度方向。<small>p.9–10；符號／用語澄清</small></label></div>
+<div class="memory"><input id="m34" type="checkbox"><label for="m34"><b>Wolfe 曲率條件支援正定更新</b>下降方向且 α>0，g_newᵀd≥c₂gᵀd、c₂<1，能推出 pᵀq>0；Armijo 單獨不保證曲率。<small>p.38；線搜尋延伸</small></label></div>
+<div class="memory"><input id="m35" type="checkbox"><label for="m35"><b>直接與逆公式有 DFP／BFGS 對偶</b>從直接 BFGS 更新反解，得到逆 BFGS；單純把 p、q 交換套同名更新，未必產生互逆矩陣。<small>p.35；對偶澄清</small></label></div>
+<div class="memory"><input id="m36" type="checkbox"><label for="m36"><b>Cholesky 使用前先保證正定</b>直接近似解 Dd=−g；D 對稱不等於 D≻0，Cholesky 不會自動把不正定矩陣變正定。<small>p.36–38；澄清</small></label></div>
+<div class="memory"><input id="m37" type="checkbox"><label for="m37"><b>共軛方向要說明內積矩陣</b>dᵢᵀAdⱼ=0 是 A-共軛。與 CG 的精確對應有 SPD 二次目標、精確線搜尋、合適更新等條件。<small>p.39–42；範圍澄清</small></label></div>
+<div class="memory"><input id="m38" type="checkbox"><label for="m38"><b>省 Jacobian 不等於免導數</b>一般求根更新可用 F 差；最佳化 DFP／BFGS 仍需 g=∇ψ，對殘差平方 g=J_FᵀF。<small>p.17、44；範圍澄清</small></label></div>
+<div class="memory"><input id="m39" type="checkbox"><label for="m39"><b>完整矩陣常需 O(m²) 儲存</b>稠密 B／D 的外積與乘法也常為 O(m²)。低秩修正不等於整體矩陣稀疏；L-BFGS 是另種有限記憶做法。<small>p.44；成本說明</small></label></div>
+<div class="memory"><input id="m40" type="checkbox"><label for="m40"><b>保留檢查、保護與重設</b>分母過小、負曲率、方向不下降或差分含噪聲時，考慮略過／阻尼／重設；求根最後仍檢查原 F。<small>p.38、43–44；實作條件</small></label></div></div><div class="callout"><p><b>複習路線：</b>要解哪個問題 → 要求哪個方向 → p／q 提供什麼資料 → 如何更新 → 為何正定 → 如何求解與保護。勾選進度保存在目前瀏覽器。</p></div></section>
+
+<section id="problem"><div class="section-head"><span class="kicker">01 / ROOTS · STATIONARY POINTS · MINIMA</span><h2>講義反覆使用 f 與 φ，先把角色分清楚</h2><p>本頁用 F 表示方程、ψ 表示原目標，φ 表示殘差平方，維度用 m。 <span  class="source" title="原始講義僅供本機查閱">p.3–8、11–15</span></p></div>
+<p class="signal">Hessian 相關推導假設函數在分析鄰域二次連續可微；向量均採直立的 column vector（本頁稱列向量）。</p><div class="notation"><div><b>方程求根</b><span>F:ℝᵐ→ℝᵐ，求 F(x)=0；J_F 是一般 Jacobian。</span></div><div><b>原最佳化問題</b><span>min ψ(x)，g=∇ψ，H_ψ=∇²ψ；其梯度方程為 g=0。</span></div><div><b>殘差平方目標</b><span>φ(x)=½‖F(x)‖₂²，藉此尋找小殘差；達到零才是方程根。</span></div></div>
+<div class="callout warn"><p><b>駐點與極小不能直接畫等號。</b> 可微無約束問題的內部局部極值滿足 ∇ψ=0；反過來可能為極大或鞍點。若 ∇ψ(x*)=0 且 H_ψ(x*)≻0，才有嚴格局部極小的充分條件。p.3 的「equivalent」須帶上這些判斷。</p></div>
+<div class="equation" id="ls-gradient"><div>φ(x)=½ΣᵢFᵢ(x)²</div><div>∂φ/∂xⱼ=ΣᵢFᵢ·∂Fᵢ/∂xⱼ</div><div>∇φ=J_FᵀF</div></div>
+<p>J_F 的第 i 列是 Fᵢ 的梯度轉置，第 j 欄收集各 Fᵢ 對 xⱼ 的偏導；F 和梯度均視為列向量。轉置的位置由矩陣乘法維度決定。</p>
+<div class="card formula-card" id="ls-hessian"><h3>再微分一次：完整 Hessian 不是只有 JᵀJ</h3><div class="equation"><div>(H_φ)ᵢⱼ</div><div>　=Σₗ[(∂Fₗ/∂xᵢ)(∂Fₗ/∂xⱼ)</div><div>　　+Fₗ·∂²Fₗ/(∂xᵢ∂xⱼ)]</div><div>H_φ=J_FᵀJ_F+ΣₗFₗH_Fₗ</div></div><p>第一項半正定；第二項一般不為零，可能使整個 H_φ 不正定。在根 F=0 處，第二項消失；若此處 J_F 滿列秩，J_FᵀJ_F 才正定。</p></div>
+<div class="two-col"><div class="card"><h3>駐點可以有非零殘差</h3><div class="equation"><div>F=x²+1，x=0</div><div>F=1，J_F=0</div><div>∇φ=J_FᵀF=0，φ=½</div></div><p>這個 φ 甚至有全域最小值，但 F 沒有實根。把殘差平方降到駐點，不必解出原方程。</p></div><div class="card"><h3>可逆 Jacobian 的特殊情況</h3><p>方形 J_F 可逆時，J_FᵀF=0 可推出 F=0。一般不滿秩或矩形最小平方法不能套這個推論。</p><p>本講主要是方形方程；矩形情形是本頁補充適用範圍。 <a class="source" href="https://www.cs.cornell.edu/courses/cs4220/2026sp/lec/2026-04-10.html#newton-and-gauss-newton" target="_blank" rel="noopener">Cornell：殘差平方與 Hessian ↗</a></p></div></div>
+</section>
+
+<section id="direction"><div class="section-head"><span class="kicker">02 / SEARCH DIRECTION &amp; STEP LENGTH</span><h2>相同的更新骨架，右側與矩陣可以完全不同</h2><p>解線性方向方程，再選正的步長 α。 <span  class="source" title="原始講義僅供本機查閱">p.4–5、9–10、14–19</span></p></div>
+<div class="equation"><div>x_new=x+αd，α&gt;0</div></div>
+<div class="table-wrap"><table id="direction-table"><thead><tr><th scope="col">方法／問題</th><th scope="col">方向方程或方向</th><th scope="col">要評估的量</th></tr></thead><tbody><tr><td>方程的 Newton</td><td>J_Fd=−F</td><td>F、J_F；完整步 α=1。</td></tr><tr><td>ψ 的 Newton</td><td>H_ψd=−g，g=∇ψ</td><td>梯度與完整 Hessian。</td></tr><tr><td>φ 的 Newton</td><td>[J_FᵀJ_F+ΣFᵢH_Fᵢ]d=−J_FᵀF</td><td>F、J_F、各分量二階導數。</td></tr><tr><td>φ 的最速下降</td><td>d=−J_FᵀF</td><td>φ 與梯度。</td></tr><tr><td>φ 的 Gauss–Newton（延伸）</td><td>J_FᵀJ_Fd=−J_FᵀF</td><td>以 J_FᵀJ_F 近似 Hessian；實作可解最小平方問題。</td></tr><tr><td>最佳化擬 Newton</td><td>d=−Bg，B≈H_ψ⁻¹</td><td>目標、梯度與更新後的近似。</td></tr></tbody></table></div>
+<p>Gauss–Newton 省略第二階殘差項；方形 J_F 可逆時，該方向等於 J_Fd=−F 的方向。最小平方實作常以 QR 等方式避免直接形成 normal equations；這是本頁的比較延伸。</p>
+<div class="callout"><p><span class="tag extra">p.16／19 記號澄清</span> p.16 為了統一 d=−BF，曾將 H_φ⁻¹J_Fᵀ 整個有效算子叫 B；它一般不對稱、也不必正定。後面 DFP／BFGS 的對稱正定理論，應在 <b>F=g=∇ψ、J_F=H_ψ</b> 的最佳化角色下理解。一般電路 Jacobian 不必對稱正定。</p></div>
+<div class="equation" id="descent-direction"><div>最佳化 g≠0、B≻0：</div><div>d=−Bg</div><div>gᵀd=−gᵀBg&lt;0</div></div>
+<div class="card formula-card" id="line-search"><h3>最速下降的線搜尋：沿負梯度</h3><div class="equation"><div>d=−∇φ=−J_FᵀF</div><div>精確搜尋：</div><div>α*=argmin<sub>α≥0</sub> φ(x+αd)</div><div>　=argmin<sub>α≥0</sub> φ(x−αJ_FᵀF)</div><div>Armijo：</div><div>φ(x+αd)≤φ(x)+c₁α∇φᵀd</div><div>0&lt;c₁&lt;1</div></div><p><span class="tag extra">p.10 核對</span> 投影片第二個公式的加號與負梯度方向不一致。Armijo 是充分下降條件，不能等同精確 argmin。α 的可選範圍、回溯與迭代上限，另需按實作規定。</p></div>
+</section>
+
+<section id="secant"><div class="section-head"><span class="kicker">03 / WHAT ONE STEP TEACHES THE MATRIX</span><h2>p 是變數差，q 是函數或梯度差</h2><p>本講 p、q 對應其他教材常用的 s、y；先核對定義再搬公式。 <span  class="source" title="原始講義僅供本機查閱">p.20–22、32、34–36、41</span></p></div>
+<div class="equation" id="secant-definitions"><div>pₖ=xᵏ⁺¹−xᵏ=αₖdᵏ</div><div>一般求根：qₖ=F(xᵏ⁺¹)−F(xᵏ)</div><div>最佳化：qₖ=g(xᵏ⁺¹)−g(xᵏ)</div><div>Jp≈q，或 H_ψp≈q</div><div>B_new q=p，D_new p=q</div></div>
+<p>割線是將一段路徑的導數作用壓成兩個端點差。光滑情況下，精確關係是 q=∫₀¹J_F(x+sp)p ds；用端點 Jacobian 是近似。p.20 的「Backward Euler」是端點差分的類比，<b>此處 α 並不是電路的時間步 h</b>。</p>
+<div class="time-flow" id="update-sequence"><div><b>1 · 用舊矩陣</b>計算 d=−Bg，或解 Dd=−g。</div><div><b>2 · 接受新點</b>選 α&gt;0，得到 x_new=x+αd。</div><div><b>3 · 求差分</b>p=x_new−x，q=g_new−g。</div><div><b>4 · 更新下一次</b>建立 B_new q=p 或 D_new p=q。</div></div>
+<div class="equation"><div>B_new=B+ΔB</div><div>(B+ΔB)q=p</div><div>⇒ ΔBq=p−Bq</div></div>
+<div class="callout warn"><p><b>一個 secant 方向，不是整個矩陣。</b> 單一向量等式還留下許多自由度。更新規則選擇低秩、對稱與其他性質；新割線條件在一般問題中也不自動保留所有舊割線條件。若 q=0 而 p≠0，根本不可能有 B_new q=p。</p></div>
+</section>
+
+<section id="lowrank"><div class="section-head"><span class="kicker">04 / LEFT INVERSES &amp; LOW-RANK CORRECTIONS</span><h2>先找滿足割線的修正，再要求對稱與正定</h2><p>這段是講義由簡單 rank-one 走向 rank-two 的推導動機。 <span  class="source" title="原始講義僅供本機查閱">p.23–28</span></p></div>
+<div class="card formula-card" id="left-inverse"><h3>q≠0，任取一個左逆 aᵀ</h3><div class="equation"><div>aᵀq=1</div><div>aᵀ=qᵀ/(qᵀq)+wᵀ，wᵀq=0</div><div>ΔB=(p−Bq)aᵀ</div><div>⇒ ΔBq=p−Bq</div></div><p>這給出一類 rank≤1 的修正，是割線條件的一個可用解法；不是全部矩陣解的完整參數化。更新一般不對稱，也不保證正定。</p></div>
+<div class="callout"><p><span class="tag extra">p.24 偽逆用語澄清</span> 講義以 q† 表示多個滿足 q†q=1 的行向量，本頁稱它們「一般左逆」。<b>Moore–Penrose 偽逆是唯一的</b>；對非零列向量 q，為 qᵀ/(qᵀq)，不能把任意 w 項都當作 MP 偽逆。</p></div>
+<details><summary>p.24–26：如何產生所有與 q 垂直的 w？</summary><div class="details-body"><div class="equation"><div>uᵀq≠0：</div><div>Q=I−quᵀ/(uᵀq)</div><div>Qq=0，Q²=Q</div><div>w=Qᵀa ⇒ wᵀq=0</div></div><p>Q 的 row space 是 q⊥，因此可如此產生任意與 q 垂直的 w。u=q 時 Q 對稱，是正交投影；一般 u 則為斜投影，不一定 Qᵀ=Q。</p></div></details>
+<div class="two-col"><div class="card"><h3>只有 rank-one：便宜但沒有全部保證</h3><p>B=I、p=(1,1)ᵀ、q=(2,1)ᵀ，取 aᵀ=qᵀ/5，得到 B_new=[[0.6,−0.2],[0,1]]。它乘 q 得 p，但不對稱。</p></div><div class="card"><h3>把兩個外積分別選左逆</h3><div class="equation"><div>ΔB=pa₁ᵀ−Bqa₂ᵀ</div><div>a₁ᵀq=a₂ᵀq=1</div></div><p>用 p 與 Bq 分別構造左逆，可得到對稱的兩項更新；再加不改變割線的項，形成 DFP／BFGS 的更新族。</p></div></div>
+</section>
+
+<section id="updates"><div class="section-head"><span class="kicker">05 / DFP &amp; BFGS</span><h2>先記更新族，再記兩個端點</h2><p>以下省略 k；B 是舊的對稱逆近似，p、q 為本步差分。 <span  class="source" title="原始講義僅供本機查閱">p.28–31</span></p></div>
+<div class="equation" id="update-family"><div>a=pᵀq，τ=qᵀBq</div><div>v=p/a−Bq/τ</div><div>B_new=B+ppᵀ/a−BqqᵀB/τ</div><div>　+ξτvvᵀ，0≤ξ≤1</div></div>
+<p>分母 a、τ 必須有效。因 v∈span{p,Bq}，全部修正的像空間最多是二維，即使寫了三個外積，<b>rank(ΔB)≤2</b>；也可能因方向重合而更低。</p>
+<div class="card" id="secant-proof"><h3>驗證只需乘一次 q</h3><div class="equation"><div>vᵀq=a/a−τ/τ=0</div><div>ΔBq=p−Bq+ξτv(vᵀq)</div><div>　=p−Bq</div><div>B_new q=p</div></div><p>ξ 項可改變 q⊥ 方向的矩陣資訊，但不改變這個最新割線等式。取 0≤ξ≤1 時也可看成兩個端點矩陣的凸組合。</p></div>
+<div class="card formula-card" id="dfp-formula"><span class="tag">ξ=0</span><h3>DFP：Davidon–Fletcher–Powell</h3><div class="equation"><div>B_DFP=B+ppᵀ/(pᵀq)</div><div>　−BqqᵀB/(qᵀBq)</div></div><p>去掉額外 vvᵀ 項。講義 p.31 將 Davidon 寫作 Davidson；本頁使用通常名稱。</p></div>
+<div class="card formula-card" id="bfgs-formula"><span class="tag">ξ=1</span><h3>BFGS：Broyden–Fletcher–Goldfarb–Shanno</h3><div class="equation"><div>ρ=1/(pᵀq)</div><div>B_BFGS=B+(ρ+ρ²qᵀBq)ppᵀ</div><div>　−ρ(pqᵀB+Bqpᵀ)</div><div>等價乘積形式：</div><div>B_BFGS=(I−ρpqᵀ)B(I−ρqpᵀ)</div><div>　+ρppᵀ</div></div><p>右因子是左因子的轉置，便於檢查對稱性。不同教材常以 H 表示逆近似、B 表示直接 Hessian；請依<b>作用在哪一個向量</b>認公式。</p></div>
+<div class="callout"><p>講義指出 BFGS 經常有較佳實務表現，可當作方法選擇背景；不能據此推出每個問題都比 DFP 好、或一律具有 Newton 的二次率。低秩 secant 更新本身不是完整收斂定理。</p></div>
+</section>
+
+<section id="positive"><div class="section-head"><span class="kicker">06 / CURVATURE &amp; POSITIVE DEFINITENESS</span><h2>pᵀq 的正號，是正定割線矩陣能存在的必要條件</h2><p>本節採最佳化 q=g_new−g；正定保持針對對稱更新族。 <span  class="source" title="原始講義僅供本機查閱">p.32–33、37–38</span></p></div>
+<div class="equation" id="curvature-necessity"><div>B_new≻0，q≠0，B_new q=p</div><div>⇒ pᵀq=qᵀB_new q&gt;0</div><div>保持正定的充分條件：</div><div>B≻0，pᵀq&gt;0，0≤ξ≤1</div></div>
+<div class="card formula-card" id="positive-proof"><h3>講義證明：半正定投影＋補足零方向</h3><div class="equation"><div>S=B−BqqᵀB/(qᵀBq)</div><div>zᵀSz=zᵀBz−(zᵀBq)²/(qᵀBq)≥0</div><div>等號僅在 z∈span{q}</div><div>zᵀB_new z</div><div>　=zᵀSz+(zᵀp)²/(pᵀq)</div><div>　　+ξτ(zᵀv)²</div></div><p>B≻0 時，Cauchy–Schwarz 給出第一個不等式。S 本身只有半正定，且 Sq=0；若非零 z 平行 q，第二項因 pᵀq&gt;0 而為正。其餘非零方向第一項已為正，ξ 項非負，故整體嚴格正定。</p></div>
+<details><summary>線搜尋怎麼確保曲率？Armijo 與 Wolfe 要分開（延伸）</summary><div class="details-body"><div class="equation"><div>gᵀd&lt;0，p=αd，q=g_new−g</div><div>Wolfe 曲率：g_newᵀd≥c₂gᵀd</div><div>0&lt;c₁&lt;c₂&lt;1，α&gt;0</div><div>pᵀq=αdᵀ(g_new−g)</div><div>　≥α(c₂−1)gᵀd&gt;0</div></div><p>Wolfe 同時帶充分下降與曲率條件；strong Wolfe 以 |g_newᵀd|≤c₂|gᵀd| 限制斜率。Armijo 單獨沒有這個曲率保證。 <a class="source" href="https://ceres-solver.readthedocs.io/latest/nnls_solving.html#line-search-methods" target="_blank" rel="noopener">Ceres 官方文件：線搜尋條件 ↗</a></p></div></details>
+<div class="callout warn"><p><b>分母接近零時，數學上可除不等於數值可靠。</b> 更新前檢查 pᵀq、qᵀBq、尺度與對稱性。遇到負曲率或不可靠差分，可略過、阻尼或重新建立近似；這些是實作保護，會改變原始未保護更新的行為。 <a class="source" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.BFGS.html" target="_blank" rel="noopener">SciPy：曲率失敗時的更新策略 ↗</a></p></div>
+<div class="card secant-lab" id="secant-lab"><span class="tag extra">互動核對 · 2×2 對稱逆更新</span><h3>改 p、q、ξ，看割線殘差與正定性</h3><div class="lab-controls"><label for="update-base">舊矩陣 B<select id="update-base"><option value="identity">I₂</option><option value="scaled">[[2,0.5],[0.5,1]]</option></select></label><label for="update-xi">ξ（0 到 1）<input type="number" id="update-xi" value="1" min="0" max="1" step="0.1"></label></div><div class="step-controls"><label for="p-one">p₁（−10 到 10）<input type="number" id="p-one" value="1" min="-10" max="10" step="any"></label><label for="p-two">p₂（−10 到 10）<input type="number" id="p-two" value="1" min="-10" max="10" step="any"></label><label for="q-one">q₁（−10 到 10）<input type="number" id="q-one" value="2" min="-10" max="10" step="any"></label><label for="q-two">q₂（−10 到 10）<input type="number" id="q-two" value="1" min="-10" max="10" step="any"></label></div><div class="lab-presets"><button class="button" type="button" data-xi="0">DFP · ξ=0</button><button class="button" type="button" data-xi="0.5">ξ=0.5</button><button class="button" type="button" data-xi="1">BFGS · ξ=1</button><button class="button" type="button" id="negative-pair">查看負曲率</button><button class="button" type="button" id="reset-pair">重設範例</button></div><p class="calc-error" id="update-error" role="alert" hidden></p><p class="lab-result" id="update-status" aria-live="polite"></p><div class="matrix-grid" id="update-matrices"></div><div class="table-wrap"><table id="secant-values"><thead><tr><th scope="col">驗證量</th><th scope="col">數值</th></tr></thead><tbody id="update-results"></tbody></table></div><p class="signal">示範使用已知 SPD 的舊 B。‖p‖、‖q‖ 需≥10⁻⁸，且 pᵀq&gt;10⁻¹⁰‖p‖‖q‖；這是頁面的保護門檻，不是通用工具預設。負曲率或接近零時保留舊矩陣，清除更新結果。表中 λ_min 來自對稱 2×2 矩陣解析公式。</p><noscript><p class="muted">互動需 JavaScript；第 09 節保留預設資料的 DFP、BFGS 與直接矩陣答案。</p></noscript></div>
+</section>
+
+<section id="direct"><div class="section-head"><span class="kicker">07 / DIRECT MATRIX APPROXIMATION</span><h2>儲存 B 乘梯度，或儲存 D 解方向</h2><p>對應關係 B≈H_ψ⁻¹、D≈H_ψ；一般求根則換成 J_F。 <span  class="source" title="原始講義僅供本機查閱">p.34–38</span></p></div>
+<div class="table-wrap"><table id="direct-inverse"><thead><tr><th scope="col">做法</th><th scope="col">最新 secant</th><th scope="col">方向</th><th scope="col">實作考量</th></tr></thead><tbody><tr><td>逆近似 B</td><td>B_new q=p</td><td>d=−Bg</td><td>矩陣／向量乘法；直接維護逆近似。</td></tr><tr><td>直接近似 D</td><td>D_new p=q</td><td>Dd=−g</td><td>解線性系統；可維護分解與做正定修正。</td></tr></tbody></table></div>
+<div class="card formula-card" id="direct-bfgs"><h3>直接 BFGS：兩個外積就能寫完</h3><div class="equation"><div>D_BFGS=D−DppᵀD/(pᵀDp)</div><div>　+qqᵀ/(pᵀq)</div><div>若 D=B⁻¹，則</div><div>D_BFGS=(B_BFGS)⁻¹</div></div><p>它與第 05 節的逆 BFGS 是一對。其外積形狀，正是把「逆 DFP」中的 p、q、B 換成 q、p、D；所以公式交換角色時<b>端點名稱會交叉</b>。</p></div>
+<div class="table-wrap"><table id="duality-table"><thead><tr><th scope="col">逆更新的外積型</th><th scope="col">交換 p／q、B／D 得到的直接型</th><th scope="col">互逆配對</th></tr></thead><tbody><tr><td>逆 DFP（ξ=0）</td><td>直接 BFGS 的簡式</td><td>直接 BFGS ↔ 逆 BFGS。</td></tr><tr><td>逆 BFGS（ξ=1）</td><td>直接 DFP 的展開式</td><td>直接 DFP ↔ 逆 DFP。</td></tr></tbody></table></div>
+<div class="callout"><p><span class="tag extra">p.35 對偶澄清</span> p、q 交換可生成一個滿足直接 secant 的公式，但不能在 B、D 兩側任選同一 ξ，就宣稱 D_new=B_new⁻¹。表中說明的是端點名稱與正確互逆配對；一般參數的對應不能只靠字面交換。</p></div>
+<div class="card" id="factorization"><h3>Cholesky 與 LDLᵀ：分解不會自動產生正定</h3><div class="equation"><div>D≻0 ⇒ 可做 Cholesky：D=LLᵀ</div><div>D 對稱 ⇒ 可能做 LDLᵀ</div><div>但對角／區塊可能有負值</div><div>若用 D+μI 修正：</div><div>μ&gt;−λ_min(D) 可使其正定</div></div><p><span class="tag extra">p.38 澄清</span> 對稱性不足以保證 Cholesky 成功；「Hence, D&gt;0 always」不可當作一般結論。分解可以幫忙偵測並修正問題，正定性仍需檢查。方向方程按 p.36 為 Dd=−g；p.38 的 B／D 混寫應按此辨認。</p><p class="signal">μ 的嚴格不等式針對實對稱 D 的特徵值；實作通常留數值安全餘量。修正後方向用的是修正矩陣，原 secant 等式未必完全保留。</p></div>
+</section>
+
+<section id="cg"><div class="section-head"><span class="kicker">08 / CONJUGATE DIRECTIONS &amp; COMPUTATION</span><h2>在 SPD 二次問題上，最容易看清與 CG 的關係</h2><p>一般非二次問題需保留條件，不能把精確共軛當成自動保證。 <span  class="source" title="原始講義僅供本機查閱">p.39–44</span></p></div>
+<div class="equation" id="conjugacy"><div>ψ(x)=½xᵀAx−bᵀx，A≻0</div><div>g=Ax−b，q=Ap</div><div>A-共軛：dᵢᵀAdⱼ=0，i≠j</div><div>精確線搜尋：</div><div>α*=−gᵀd/(dᵀAd)</div></div>
+<p>在固定 SPD Hessian、精確線搜尋、合適擬 Newton 更新及初始矩陣等條件下，DFP／BFGS 可產生與 CG 關聯的共軛方向。非二次與近似線搜尋時，不保證對同一固定 A 精確共軛。 <a class="source" href="https://arxiv.org/abs/1503.01892" target="_blank" rel="noopener">Forsgren／Odland：精確線搜尋擬 Newton 與 CG ↗</a></p>
+<details><summary>p.40–42 的相鄰方向恆等式（理解即可）</summary><div class="details-body"><div class="equation"><div>d_new=−B_new(g+q)</div><div>　=d−ΔBg−p</div><div>p=αd：</div><div>d_new=(1−α)d−ΔBg</div></div><p>這個式子來自 B_new q=p。講義再令 dᵀB⁻¹d_new=0 推導 α，屬於選步條件；不是任意實際線搜尋都已滿足的恆等式。B⁻¹、D 與真 Hessian A 的角色要分清；近似矩陣下的相鄰關係不等於所有方向對真 A 的完整共軛。</p></div></details>
+<div class="card path-lab" id="path-lab"><span class="tag extra">互動比較 · 自行算例</span><h3>相同精確線搜尋，比較最速下降、DFP、BFGS</h3><p>ψ=(x₁²+κx₂²)/2，初點固定 (2,1)，真解 (0,0)，初始逆近似 I。κ 控制狹長谷的程度；擬 Newton 只用梯度差更新，解析 A 僅供本例精確選步與核對。</p><div class="lab-controls"><label for="path-kappa">κ（1 到 30）<input type="number" id="path-kappa" value="10" min="1" max="30" step="any"></label><label for="path-steps">最多迭代次數（2 到 10）<input type="number" id="path-steps" value="6" min="2" max="10" step="1"></label></div><div class="lab-presets"><button class="button" type="button" data-kappa="1">κ=1</button><button class="button" type="button" data-kappa="10">κ=10</button><button class="button" type="button" data-kappa="30">κ=30</button></div><p class="calc-error" id="path-error" role="alert" hidden></p><p class="lab-result" id="path-status" aria-live="polite"></p><div class="plot-frame"><svg id="path-plot" viewBox="0 0 680 460" role="img" aria-label="二次目標等高線與最速下降、DFP、BFGS 的迭代路徑"></svg></div><div class="path-legend"><span class="sd-text">━ 最速下降</span><span class="dfp-text">━ DFP</span><span class="bfgs-text">┄ BFGS</span></div><div class="table-wrap"><table class="lab-table"><thead><tr><th scope="col">方法</th><th scope="col">k</th><th scope="col">x₁</th><th scope="col">x₂</th><th scope="col">ψ</th><th scope="col">‖g‖₂</th><th scope="col">本次 α</th><th scope="col">本次 pᵀq</th></tr></thead><tbody id="path-results"></tbody></table></div><p class="signal">圖中只畫完整落在圖窗內的橢圓等高線。此 SPD 二次例中，精確算術下擬 Newton 至多兩個非零方向到根；κ=1 可一步完成。實際浮點以 ‖g‖₂≤10⁻¹⁰ 作示範停止門檻。DFP／BFGS 路徑在此例可能重合，虛線方便辨認。</p><noscript><p class="muted">靜態 κ=10 範例：第一步 α=104/1004=26/251，(x₁,x₂)=(450/251,−9/251)；DFP／BFGS 第二步到 (0,0)。</p></noscript></div>
+<div class="table-wrap"><table id="cost-table"><thead><tr><th scope="col">儲存／操作</th><th scope="col">典型稠密成本</th><th scope="col">限制與解讀</th></tr></thead><tbody><tr><td>完整 B／D</td><td>O(m²) 記憶。</td><td>低秩更新仍可能變稠密；不自動保留電路稀疏結構。</td></tr><tr><td>外積更新、B 乘向量</td><td>O(m²) 運算。</td><td>另有目標／梯度評估與線搜尋成本。</td></tr><tr><td>直接 D 完整重分解</td><td>一般稠密可為 O(m³)。</td><td>可維護分解做更新；稀疏成本依 fill-in、ordering 與結構而變。</td></tr><tr><td>CG／有限記憶方法</td><td>CG 不存完整近似；L-BFGS 存少數歷史對。</td><td>這是方法設計差異，不表示所有問題的總成本必然較少。</td></tr></tbody></table></div>
+<div class="callout"><p><span class="tag extra">p.43–44 範圍澄清</span> 近似通常能降低精確矩陣建立成本，但不等於「完全免導數」。最佳化仍需梯度；若用 φ，梯度仍是 J_FᵀF。也不能把「通常不必重啟」當作永不重設：非下降方向、病態差分或負曲率時仍需保護。 <a class="source" href="https://ceres-solver.readthedocs.io/latest/nnls_solving.html#line-search-methods" target="_blank" rel="noopener">Ceres：BFGS／有限記憶與方向重設 ↗</a></p></div>
+</section>
+
+<section id="practice"><div class="section-head"><span class="kicker">09 / WORKED EXAMPLES &amp; PITFALLS</span><h2>用一組 2×2 數據，把方向、正定與對偶一起驗證</h2><p>以下為本頁自行計算；不用 JavaScript 也可閱讀。</p></div>
+<div class="equation"><div>B=I₂，p=(1,1)ᵀ，q=(2,1)ᵀ</div><div>pᵀq=3，τ=qᵀBq=5</div><div>v=(−1/15,2/15)ᵀ，vᵀq=0</div></div>
+<div class="two-col" id="static-matrices"><div class="card"><h3>DFP：ξ=0</h3><div class="matrix-equation"><span>B_DFP=1/15 ·</span><span class="matrix two"><span>8</span><span>−1</span><span>−1</span><span>17</span></span></div><p>B_DFPq=(1,1)ᵀ；首個主子式 8/15&gt;0，det=3/5&gt;0，因此正定。</p></div><div class="card"><h3>BFGS：ξ=1</h3><div class="matrix-equation"><span>B_BFGS=1/9 ·</span><span class="matrix two"><span>5</span><span>−1</span><span>−1</span><span>11</span></span></div><p>B_BFGSq=(1,1)ᵀ；首個主子式 5/9&gt;0，det=2/3&gt;0，因此正定。</p></div></div>
+<div class="equation" id="static-direct"><div>D=I₂：</div><div>D_BFGS=D−ppᵀ/(pᵀp)+qqᵀ/(pᵀq)</div><div>　=(1/6)[[11,1],[1,5]]</div><div>D_BFGS p=q</div><div>D_BFGS B_BFGS=I₂</div></div>
+<div class="table-wrap"><table id="static-values"><thead><tr><th scope="col">矩陣</th><th scope="col">(1,1)</th><th scope="col">(1,2)</th><th scope="col">(2,1)</th><th scope="col">(2,2)</th></tr></thead><tbody><tr><td>逆 DFP</td><td>0.533333333333</td><td>−0.0666666666667</td><td>−0.0666666666667</td><td>1.13333333333</td></tr><tr><td>逆 BFGS</td><td>0.555555555556</td><td>−0.111111111111</td><td>−0.111111111111</td><td>1.22222222222</td></tr><tr><td>直接 BFGS</td><td>1.83333333333</td><td>0.166666666667</td><td>0.166666666667</td><td>0.833333333333</td></tr></tbody></table></div>
+<div class="two-col"><div class="card"><h3>負曲率反例</h3><p>p=(1,1)ᵀ、q=(−2,−1)ᵀ 時，pᵀq=−3。任何滿足 B_new q=p 的矩陣都有 qᵀB_new q=−3，所以不可能嚴格正定。應先處理資料或更新策略。</p></div><div class="card"><h3>一維簡化，是公式核對好工具</h3><p>非零標量 p、q 時，DFP 與 BFGS 都化為 B_new=p/q。兩者必須相同；p/q&gt;0 才是正的逆近似。維度提高才出現尚未被割線固定的自由度。</p></div></div>
+<h3>講義容易記錯的地方</h3><div class="table-wrap"><table><thead><tr><th scope="col">頁面／說法</th><th scope="col">複習時補上什麼</th></tr></thead><tbody><tr><td>p.3、11：駐點與極小等價</td><td>極小需要其他條件；殘差平方駐點也可能不為根。</td></tr><tr><td>p.5：Hessian 局部正定</td><td>是極小附近所需條件，不是所有 Newton 問題自動滿足。</td></tr><tr><td>p.10：沿 +JᵀF 做 argmin</td><td>下降方向取 −JᵀF；Armijo 與精確搜尋分開。</td></tr><tr><td>p.19：B≻0 使 −BF 下降</td><td>右側為梯度 g 時才有 gᵀd&lt;0 保證。</td></tr><tr><td>p.24：偽逆有很多種</td><td>一般左逆多種；MP 偽逆唯一。</td></tr><tr><td>p.29：三個外積</td><td>rank≤2，因 v 在兩個方向的 span 中。</td></tr><tr><td>p.33：S 是正定</td><td>S 為半正定，嚴格性由其餘項補足。</td></tr><tr><td>p.35：交換 p、q 同 ξ 就互逆</td><td>先核對直接／逆公式的端點對偶；不可任意配。</td></tr><tr><td>p.38：對稱便可 Cholesky，D 永遠正定</td><td>SPD 才有標準 Cholesky；分解與修正有前提。</td></tr><tr><td>p.39–42：方向必然精確共軛</td><td>說清矩陣、二次目標、精確線搜尋及更新條件。</td></tr><tr><td>p.43：從任何矩陣起步，不必重設</td><td>有初始矩陣、曲率、線搜尋與數值條件；保留必要保護。</td></tr><tr><td>p.44：免 Jacobian 就免導數</td><td>最佳化通常仍需梯度，求根的殘差也需重新求值。</td></tr></tbody></table></div>
+<div class="prior-links"><a href="unit10_lec10_review.html#local">回看 Newton 局部定理</a><a href="unit10_lec10_review.html#dc">回看增量與原方程殘差</a><a href="unit10_lec10_review.html#appendix">回看最速下降與固定點</a><a href="unit06_lec06_review.html">回看線性迭代與 CG</a></div>
+</section>
+
+<section id="quiz"><div class="section-head"><span class="kicker">10 / ACTIVE RECALL</span><h2>28 題閉卷自測</h2><p>先默寫 p、q 與 secant，再解釋每個公式的角色、分母與適用條件。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收起全部答案</button></div><noscript><p class="muted">未啟用 JavaScript 也可逐題展開答案。</p></noscript><details class="quiz"><summary><span class="q-number">01</span>講義把極值與 ∇ψ=0 視為等價，應補什麼條件？</summary><div class="answer"><p>可微無約束問題的<b>內部</b>局部極值必有 ∇ψ=0，但駐點可能是極大或鞍點。若 H_ψ≻0 且梯度為零，可得嚴格局部極小的充分條件。<span class="source"> p.3、5；必要／充分澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">02</span>φ=½‖F‖² 的梯度與完整 Hessian 分別為何？</summary><div class="answer"><p>∇φ=<b>J_FᵀF</b>；H_φ=<b>J_FᵀJ_F+ΣᵢFᵢH_Fᵢ</b>。後者不能無條件省掉殘差乘二階導數項。<span class="source"> p.7–8、12–14</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">03</span>為什麼 J_FᵀF=0 不必是根？</summary><div class="answer"><p>F=x²+1 時，在 x=0 有 J_F=0、∇φ=0，但 F=1。φ 的最小值為 1/2，沒有方程根。方形 J_F 可逆時，J_FᵀF=0 才能推出 F=0。<span class="source"> p.6、11；反例</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">04</span>求根 Newton、最佳化 Newton、Gauss–Newton 怎麼區分？</summary><div class="answer"><p>求根解 J_Fd=−F。最佳化解 H_ψd=−∇ψ；對 φ 使用完整 H_φ。Gauss–Newton 對 φ 以 J_FᵀJ_F 近似 H_φ，是本頁延伸比較。方形 J_F 可逆時，Gauss–Newton 方向等於求根 Newton 方向。<span class="source"> p.14–16；Gauss–Newton 延伸</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">05</span>Hessian 非奇異就保證 Newton 方向下降嗎？</summary><div class="answer"><p>不保證。最佳化 g≠0、H≻0 時，gᵀd=−gᵀH⁻¹g<0。若 H 不正定，仍可能算出可解但不下降的方向。<span class="source"> p.5；條件</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">06</span>請默寫擬 Newton 的方向與更新，並說明 B 的範圍。</summary><div class="answer"><p>x_new=x+αd。一般求根 d=−BF、B≈J_F⁻¹；最佳化 d=−Bg、g=∇ψ、B≈H_ψ⁻¹。對稱正定與下降方向的保證主要是後者。<span class="source"> p.18–19、34–36</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">07</span>p、q、d、α 的關係是什麼？</summary><div class="answer"><p>p=x_new−x=<b>αd</b>；一般求根 q=F_new−F，最佳化 q=g_new−g。p 是已接受的實際更新，d 是方向。<span class="source"> p.20、32、41</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">08</span>B、D 的 secant equation 與使用時序？</summary><div class="answer"><p>逆近似 <b>B_new q=p</b>，直接近似 <b>D_new p=q</b>。先用舊近似求方向、選 α、得到新點和差分，再更新下一次使用的矩陣。<span class="source"> p.20–22、34–36</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">09</span>單一 secant equation 能決定整個矩陣嗎？</summary><div class="answer"><p>不能。它只給一個向量方向的作用；m×m 矩陣有更多自由度，必須再選低秩、對稱、正定等更新規則。<span class="source"> p.21–23</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">10</span>從 B_new q=p 推出 ΔB 的條件，再給一個 rank-one 解。</summary><div class="answer"><p>ΔBq=p−Bq。任取 aᵀq=1，ΔB=(p−Bq)aᵀ 就是一個解；例如 q≠0 時取 aᵀ=qᵀ/(qᵀq)。這不列出所有可能的矩陣解，也不保證正定。<span class="source"> p.22–24；澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">11</span>一般左逆為何很多，而 Moore–Penrose 偽逆卻唯一？</summary><div class="answer"><p>aᵀ=qᵀ/(qᵀq)+wᵀ，wᵀq=0，都有 aᵀq=1。MP 偽逆還要求其特定條件，非零列向量的唯一值是 qᵀ/(qᵀq)。講義把一般左逆也寫成 q†。<span class="source"> p.24–25；用語澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">12</span>Q=I−quᵀ/(uᵀq) 有何用？它一定是正交投影嗎？</summary><div class="answer"><p>uᵀq≠0 時 Qq=0，任意 w=Qᵀa 都滿足 wᵀq=0。Q²=Q，但一般是斜投影；只有特殊選擇如 u=q 時為對稱正交投影。<span class="source"> p.24–26；投影澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">13</span>請默寫 τ、v 與一參數逆更新族。</summary><div class="answer"><p>τ=qᵀBq，v=p/(pᵀq)−Bq/τ；B_new=B+ppᵀ/(pᵀq)−BqqᵀB/τ+ξτvvᵀ。講義範圍 0≤ξ≤1，假設 B 對稱且分母有效。<span class="source"> p.28–30</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">14</span>加入 ξτvvᵀ 後，為何仍滿足 secant？</summary><div class="answer"><p>vᵀq=(pᵀq)/(pᵀq)−(qᵀBq)/τ=0。故額外項乘 q 為零，前兩修正項乘 q 為 p−Bq，得到 B_new q=p。<span class="source"> p.30</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">15</span>公式有三個外積，為何修正至多 rank 2？</summary><div class="answer"><p>p、Bq 是最多兩個獨立方向；v 是它們的線性組合。每個修正項的像都在 span{p,Bq}，所以總修正 rank≤2，並非固定等於 2。<span class="source"> p.28–31；推論</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">16</span>DFP 和 BFGS 各選哪個 ξ？DFP 公式是什麼？</summary><div class="answer"><p><b>DFP：ξ=0；BFGS：ξ=1。</b>DFP 為 B_new=B+ppᵀ/(pᵀq)−BqqᵀB/(qᵀBq)。此處 B 為逆近似；教材可能使用另一個字母。<span class="source"> p.31</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">17</span>以 ρ=1/(pᵀq) 默寫 BFGS 的乘積形式。</summary><div class="answer"><p>B_new=(I−ρpqᵀ)B(I−ρqpᵀ)+ρppᵀ。右因子是左因子的轉置；展開得到 B+(ρ+ρ²qᵀBq)ppᵀ−ρ(pqᵀB+Bqpᵀ)。<span class="source"> p.31；等價整理</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">18</span>為何 pᵀq>0 是正定 secant 矩陣的必要條件？</summary><div class="answer"><p>若 q≠0、B_new≻0 且 B_new q=p，則 <b>qᵀB_new q=qᵀp=pᵀq>0</b>。當 pᵀq≤0，無法同時滿足該 secant 和嚴格正定。<span class="source"> p.32；必要性</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">19</span>pᵀq>0 單獨能保證任意 B 更新後正定嗎？</summary><div class="answer"><p>不能；保持正定的結論還要舊 B≻0、公式有效及講義的 ξ 範圍。精確算術的定理也不能省去數值病態與捨入檢查。<span class="source"> p.32–33</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">20</span>p.33 的 S=B−BqqᵀB/(qᵀBq) 是正定嗎？如何補嚴格性？</summary><div class="answer"><p>S 只是半正定，而且 Sq=0。其零方向是 span{q}；pᵀq>0 時 ppᵀ/(pᵀq) 在該方向提供正量，其餘方向由 S 提供正量。ξτvvᵀ 為非負額外項。<span class="source"> p.33；證明補足</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">21</span>d=−BF 且 B≻0，是否必使 ½‖F‖² 下降？</summary><div class="answer"><p>一般不會，該目標的梯度是 J_FᵀF。若在最佳化用 d=−Bg、g=∇ψ，才有 gᵀd=−gᵀBg<0。正定 J 的結論不能套到任意非對稱電路 Jacobian。<span class="source"> p.18–19；範圍</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">22</span>p.10 的 argmin 符號與 Armijo 用語怎麼修正？</summary><div class="answer"><p>最速下降方向 d=−J_FᵀF，因此精確搜尋為 argmin φ(x−αJ_FᵀF)。Armijo 則只要求充分下降 φ(x+αd)≤φ(x)+c₁α∇φᵀd，不等於精確最小化。<span class="source"> p.9–10；核對</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">23</span>Wolfe 曲率條件如何推出 pᵀq>0？</summary><div class="answer"><p>最佳化中 p=αd、q=g_new−g，下降方向 gᵀd<0。若 g_newᵀd≥c₂gᵀd、c₂<1，則 pᵀq≥α(c₂−1)gᵀd>0。Armijo 單獨只控制目標值下降。<span class="source"> p.38；延伸推導</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">24</span>直接 BFGS 的公式？與本講逆 BFGS 怎麼配對？</summary><div class="answer"><p>D_new=D−DppᵀD/(pᵀDp)+qqᵀ/(pᵀq)。若舊 D=B⁻¹，它的逆等於本講的逆 BFGS。直接與逆的 DFP／BFGS 外積型有交叉對偶；不能把同一 ξ 任意交換 p、q 就宣稱互逆。<span class="source"> p.35；端點對偶澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">25</span>D 對稱就能 Cholesky，且因此 D 永遠正定嗎？</summary><div class="answer"><p>不能。標準 Cholesky 要求 SPD 才可有效分解；LDLᵀ 分解亦可能帶負的對角／區塊。若需用 D+μI 修正，必須選到足以正定；不是分解本身產生正定。p.38 的方向式應按 p.36 寫 Dd=−g。<span class="source"> p.36–38；澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">26</span>與 CG 的共軛方向等價需要哪些條件？</summary><div class="answer"><p>需說明 SPD 二次目標、固定 Hessian A、精確線搜尋與合適擬 Newton 更新／初始矩陣等條件。此時可得 A-共軛方向；一般非二次問題與近似線搜尋不能承諾同一固定矩陣下精確共軛。<span class="source"> p.39–42；條件</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">27</span>B=I、p=(1,1)ᵀ、q=(2,1)ᵀ，DFP 與 BFGS 更新結果？</summary><div class="answer"><p>DFP：[[8/15,−1/15],[−1/15,17/15]]；BFGS：[[5/9,−1/9],[−1/9,11/9]]。兩者乘 q 都得到 p；pᵀq=3>0，均保持正定。<span class="source"> 自行算例；p.29–33</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">28</span>不計算 Jacobian 就免導數、免儲存、永不重設嗎？</summary><div class="answer"><p>都不能概括。一般求根可用 F 差；最佳化仍需梯度。完整矩陣常需 O(m²) 記憶與運算，L-BFGS 另有有限記憶設計。負曲率、噪聲或非下降方向時應保留略過、阻尼或重設；最後分別檢查梯度或原 F。<span class="source"> p.38、43–44；實作範圍</span></p></div></details><div class="closing"><b>把第十一講串起來：</b><p style="margin-top:8px">先辨認方程、目標、梯度與 Hessian 的角色。每次接受更新得到 p、q，再用割線條件學習矩陣在該方向的作用。DFP／BFGS 以對稱低秩修正保留最新 secant；正曲率與舊矩陣正定共同支持正定保持。直接近似需要解方向方程，逆近似以乘法求方向，兩者公式有特定對偶。與 CG 的共軛關係有二次與線搜尋前提，實際成本仍包括儲存、梯度、線搜尋與數值保護。</p></div></section>
+</main></div><footer><div class="wrap"><span>來源：<span  title="原始講義僅供本機查閱">lect11_quasi_Newton.pdf</span> · Guoyong Shi · 2010-5-27 · 44 頁</span><span>繁體中文整理 · 2026-10-09 · 可離線使用</span></div></footer>
+
+<script>
+    (() => {
+      'use strict';
+      const storageKey = 'circuit-sim-unit11-review-v1';
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
+      const checks = Array.from(document.querySelectorAll('.memory input'));
+      const status = document.getElementById('memory-status');
+      const progress = document.getElementById('memory-progress');
+      const themeButton = document.getElementById('theme-button');
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
+      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
+      function updateMemory() {
+        const count = checks.filter(c => c.checked).length;
+        status.textContent = `已掌握 ${count} / ${checks.length}`;
+        progress.value = count;
+        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
+      }
+      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
+      updateMemory();
+      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
+      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
+      updateTheme();
+      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
+      const quizzes = Array.from(document.querySelectorAll('.quiz'));
+      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
+      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
+      let printState = null;
+      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
+      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
+      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
+      const links = Array.from(document.querySelectorAll('nav a'));
+      const sections = Array.from(document.querySelectorAll('main section'));
+      function updateNav() {
+        let current = sections[0];
+        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
+        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
+      }
+      let navPending = false;
+      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
+      window.addEventListener('resize',updateNav);
+      updateNav();
+    })();
+  
+  
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],norm=a=>Math.hypot(a[0],a[1]);
+const mv=(B,x)=>[dot(B[0],x),dot(B[1],x)];
+const fmt=(n,d=8)=>Number.isFinite(n)?(n===0?'0':Number(n.toPrecision(d)).toString().replace(/-/g,'−')):'—';
+const baseMatrix=()=>$('update-base').value==='scaled'?[[2,.5],[.5,1]]:[[1,0],[0,1]];
+function update(B,p,q,xi){
+ const a=dot(p,q),Bq=mv(B,q),tau=dot(q,Bq),v=p.map((e,i)=>e/a-Bq[i]/tau);
+ return B.map((row,i)=>row.map((e,j)=>e+p[i]*p[j]/a-Bq[i]*Bq[j]/tau+xi*tau*v[i]*v[j]));
+}
+function eigen(B){
+ const trace=B[0][0]+B[1][1],disc=Math.hypot(B[0][0]-B[1][1],2*B[0][1]),max=(trace+disc)/2,det=B[0][0]*B[1][1]-B[0][1]*B[1][0];
+ return {min:max!==0?det/max:(trace-disc)/2,max,det};
+}
+function number(id,min,max,integer=false){
+ const e=$(id),v=Number(e.value),ok=e.value.trim()!==''&&Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v));
+ e.setAttribute('aria-invalid',String(!ok));return {v,ok};
+}
+function tile(label,B){
+ return '<div class="matrix-tile"><h4>'+label+'</h4><table aria-label="'+label+'"><tbody>'+B.map(row=>'<tr>'+row.map(e=>'<td>'+fmt(e,6)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function runUpdate(){
+ const values=[number('p-one',-10,10),number('p-two',-10,10),number('q-one',-10,10),number('q-two',-10,10)],xi=number('update-xi',0,1);
+ $('update-results').innerHTML='';$('update-matrices').innerHTML='';
+ for(const key of Object.keys($('update-status').dataset))delete $('update-status').dataset[key];
+ if(values.some(e=>!e.ok)||!xi.ok){$('update-error').hidden=false;$('update-error').textContent='請在各欄範圍內輸入有限數值。';$('update-status').textContent='修正輸入後會重新計算，先前更新結果已清除。';return;}
+ $('update-error').hidden=true;
+ const p=values.slice(0,2).map(e=>e.v),q=values.slice(2).map(e=>e.v),B=baseMatrix(),a=dot(p,q),Bq=mv(B,q),tau=dot(q,Bq);
+ Object.assign($('update-status').dataset,{state:'guard',p:JSON.stringify(p),q:JSON.stringify(q),base:JSON.stringify(B),curvature:String(a),tau:String(tau),xi:String(xi.v)});
+ $('update-matrices').innerHTML=tile('保留的舊 B',B);
+ if(norm(p)<1e-8||norm(q)<1e-8){$('update-status').textContent='‖p‖ 或 ‖q‖ 小於示範門檻 10⁻⁸，略過更新；零或微小差分不足以可靠學習矩陣。';return;}
+ if(a<=0){$('update-status').dataset.state='curvature';$('update-status').textContent='pᵀq='+fmt(a)+'。無法同時滿足 B_new q=p 與嚴格正定，保留舊矩陣。';return;}
+ if(a<=1e-10*norm(p)*norm(q)){$('update-status').textContent='pᵀq='+fmt(a)+'，相對於差分尺度過小，為避免不可靠除法而略過更新。';return;}
+ const next=update(B,p,q,xi.v),delta=next.map((r,i)=>r.map((e,j)=>e-B[i][j])),mapped=mv(next,q),residual=norm(mapped.map((e,i)=>e-p[i])),eig=eigen(next),v=p.map((e,i)=>e/a-Bq[i]/tau);
+ const uncertain=eig.min<=1e-10*eig.max||!Number.isFinite(eig.min);
+ Object.assign($('update-status').dataset,{state:uncertain?'condition':'updated',next:JSON.stringify(next),delta:JSON.stringify(delta),v:JSON.stringify(v),residual:String(residual),minEigen:String(eig.min),maxEigen:String(eig.max),determinant:String(eig.det)});
+ $('update-status').textContent='pᵀq='+fmt(a)+'>0；ξ='+fmt(xi.v)+'。'+(uncertain?'更新數值可能病態，精確算術的正定結論不能取代浮點可靠性檢查。':'更新符合正定保持前提。')+' secant 殘差 ‖B_new q−p‖₂='+fmt(residual)+'。';
+ $('update-matrices').innerHTML=tile('舊 B',B)+tile('修正 ΔB',delta)+tile('更新 B_new',next);
+ const rows=[['pᵀq',fmt(a)],['qᵀBq = τ',fmt(tau)],['vᵀq',fmt(dot(v,q))],['B_new q','('+mapped.map(e=>fmt(e)).join(', ')+')ᵀ'],['目標 p','('+p.map(e=>fmt(e)).join(', ')+')ᵀ'],['‖B_new q−p‖₂',fmt(residual)],['λ_min(B_new)',fmt(eig.min)],['det(B_new)',fmt(eig.det)]];
+ $('update-results').innerHTML=rows.map(([label,value])=>'<tr><td>'+label+'</td><td>'+value+'</td></tr>').join('');
+}
+['p-one','p-two','q-one','q-two','update-xi'].forEach(id=>$(id).addEventListener('input',runUpdate));
+$('update-base').addEventListener('change',runUpdate);
+document.querySelectorAll('[data-xi]').forEach(b=>b.addEventListener('click',()=>{$('update-xi').value=b.dataset.xi;runUpdate();}));
+$('negative-pair').addEventListener('click',()=>{$('p-one').value=1;$('p-two').value=1;$('q-one').value=-2;$('q-two').value=-1;runUpdate();});
+$('reset-pair').addEventListener('click',()=>{$('update-base').value='identity';$('p-one').value=1;$('p-two').value=1;$('q-one').value=2;$('q-two').value=1;$('update-xi').value=1;runUpdate();});
+
+function trajectory(kappa,steps,method){
+ let x=[2,1],B=[[1,0],[0,1]];
+ const grad=z=>[z[0],kappa*z[1]],phi=z=>(z[0]*z[0]+kappa*z[1]*z[1])/2;
+ const rows=[{k:0,x:x.slice(),phi:phi(x),gnorm:norm(grad(x)),alpha:null,curvature:null,B:B.map(r=>r.slice()),direction:null}];
+ for(let k=1;k<=steps;k++){
+  const g=grad(x);if(norm(g)<=1e-10)break;
+  const d=mv(B,g).map(e=>-e),Ad=[d[0],kappa*d[1]],alpha=-dot(g,d)/dot(d,Ad),next=x.map((e,i)=>e+alpha*d[i]),ng=grad(next),p=next.map((e,i)=>e-x[i]),q=ng.map((e,i)=>e-g[i]),curvature=dot(p,q);
+  if(method!=='sd')B=update(B,p,q,method==='dfp'?0:1);
+  rows.push({k,x:next,phi:phi(next),gnorm:norm(ng),alpha,curvature,B:B.map(r=>r.slice()),direction:d});
+  x=next;
+ }
+ return rows;
+}
+function drawPaths(paths,kappa){
+ const L=75,R=635,T=35,B=392,X=x=>L+(x+2.4)/4.8*(R-L),Y=y=>T+(1.3-y)/2.6*(B-T);
+ let svg='';
+ for(const level of [.125,.5,1,2]){
+  const rx=Math.sqrt(2*level),ry=Math.sqrt(2*level/kappa);
+  if(rx<=2.4&&ry<=1.3)svg+='<ellipse class="contour" cx="'+X(0)+'" cy="'+Y(0)+'" rx="'+(rx*(R-L)/4.8)+'" ry="'+(ry*(B-T)/2.6)+'"/>';
+ }
+ svg+='<line class="grid-line" x1="'+L+'" y1="'+Y(0)+'" x2="'+R+'" y2="'+Y(0)+'"/><line class="grid-line" x1="'+X(0)+'" y1="'+T+'" x2="'+X(0)+'" y2="'+B+'"/>';
+ for(const x of [-2,-1,0,1,2])svg+='<text x="'+X(x)+'" y="424" text-anchor="middle">'+String(x).replace('-','−')+'</text>';
+ for(const y of [-1,0,1])svg+='<text x="62" y="'+(Y(y)+6)+'" text-anchor="end">'+String(y).replace('-','−')+'</text>';
+ svg+='<text x="22" y="27">x₂</text><text x="635" y="451" text-anchor="end">x₁</text>';
+ svg+='<circle class="origin" cx="'+X(0)+'" cy="'+Y(0)+'" r="4"/>';
+ for(const [method,rows] of Object.entries(paths)){
+  svg+='<path id="path-'+method+'" class="trajectory '+method+'-line" d="'+rows.map((r,i)=>(i?'L':'M')+X(r.x[0])+','+Y(r.x[1])).join(' ')+'"/>';
+  svg+=rows.map(r=>'<circle class="'+method+'-point" cx="'+X(r.x[0])+'" cy="'+Y(r.x[1])+'" r="'+(method==='bfgs'?3:4.5)+'"/>').join('');
+ }
+ svg+='<text x="'+(X(2)-8)+'" y="'+(Y(1)-12)+'" text-anchor="end">起點</text>';
+ $('path-plot').innerHTML=svg;
+}
+function runPath(){
+ const kappa=number('path-kappa',1,30),steps=number('path-steps',2,10,true);
+ $('path-results').innerHTML='';$('path-plot').innerHTML='';
+ for(const key of Object.keys($('path-status').dataset))delete $('path-status').dataset[key];
+ if(!kappa.ok||!steps.ok){$('path-error').hidden=false;$('path-error').textContent='請輸入 1 到 30 的有限 κ，以及 2 到 10 的整數次數。';$('path-status').textContent='修正輸入後會重新計算，先前路徑已清除。';return;}
+ $('path-error').hidden=true;
+ const paths={sd:trajectory(kappa.v,steps.v,'sd'),dfp:trajectory(kappa.v,steps.v,'dfp'),bfgs:trajectory(kappa.v,steps.v,'bfgs')};
+ const names={sd:'最速下降',dfp:'DFP',bfgs:'BFGS'};
+ $('path-status').textContent='κ='+fmt(kappa.v)+'；'+Object.entries(paths).map(([key,rows])=>names[key]+'在 '+(rows.length-1)+' 步後，‖g‖₂='+fmt(rows.at(-1).gnorm)+(rows.at(-1).gnorm<=1e-10?'（達示範門檻）':'（尚未達門檻）')).join('；')+'。';
+ Object.assign($('path-status').dataset,{kappa:String(kappa.v),steps:String(steps.v),paths:JSON.stringify(paths)});
+ $('path-results').innerHTML=Object.entries(paths).map(([method,rows])=>rows.map(r=>'<tr data-method="'+method+'" data-k="'+r.k+'" data-x="'+r.x[0]+'" data-y="'+r.x[1]+'" data-phi="'+r.phi+'" data-gradient="'+r.gnorm+'" data-alpha="'+(r.alpha===null?'':r.alpha)+'" data-curvature="'+(r.curvature===null?'':r.curvature)+'"><td>'+names[method]+'</td><td>'+r.k+'</td><td>'+fmt(r.x[0])+'</td><td>'+fmt(r.x[1])+'</td><td>'+fmt(r.phi)+'</td><td>'+fmt(r.gnorm)+'</td><td>'+(r.alpha===null?'—':fmt(r.alpha))+'</td><td>'+(r.curvature===null?'—':fmt(r.curvature))+'</td></tr>').join('')).join('');
+ drawPaths(paths,kappa.v);
+}
+['path-kappa','path-steps'].forEach(id=>$(id).addEventListener('input',runPath));
+document.querySelectorAll('[data-kappa]').forEach(b=>b.addEventListener('click',()=>{$('path-kappa').value=b.dataset.kappa;runPath();}));
+runUpdate();runPath();
+})();
+</script></body></html>

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="description" content="Lec 12 / Unit 12 繁體中文複習：Model Order Reduction，整合 Background 與 Algorithms，整理 moments、Elmore delay、Padé、AWE、投影、Krylov、Arnoldi、PVL、PRIMA、Balanced Truncation、z-domain 與參數模型。"><title>Unit 12 · Lec 12｜Model Order Reduction・重點與必背</title><style>
+    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
+    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:92px; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
+    a { color:var(--accent); text-underline-offset:4px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
+    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
+    .skip:focus { top:10px; }
+    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
+    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
+    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
+    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
+    .button:hover { background:var(--soft); }
+    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
+    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
+    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
+    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
+    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
+    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
+    .hero-note p { margin:0 0 12px; }
+    .hero-note small { color:#d2e7df; font-size:13px; }
+    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
+    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
+    aside { position:sticky; top:24px; align-self:start; }
+    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
+    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
+    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
+    nav a.active { font-weight:700; }
+    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
+    main { min-width:0; }
+    section { margin-bottom:48px; }
+    .section-head { margin-bottom:22px; }
+    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
+    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
+    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
+    p { margin:0 0 14px; }
+    .muted { color:var(--muted); }
+    .section-head p { color:var(--muted); margin:0; }
+    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
+    .source:hover { text-decoration:underline; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
+    .card > :first-child { margin-top:0; }
+    .card > :last-child { margin-bottom:0; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
+    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
+    .callout p:last-child { margin-bottom:0; }
+    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
+    .tag.extra { color:var(--warm); background:var(--warm-soft); }
+    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
+    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
+    progress::-webkit-progress-bar { background:var(--line); }
+    progress::-webkit-progress-value { background:var(--accent); }
+    progress::-moz-progress-bar { background:var(--accent); }
+    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
+    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
+    .memory label { cursor:pointer; font-size:14px; }
+    .memory b { font-size:15px; display:block; margin-bottom:3px; }
+    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
+    .memory.is-known { background:var(--soft); border-color:var(--line); }
+    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
+    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
+    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
+    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
+    .flow-step b { display:block; font-size:16px; margin:4px 0; }
+    .flow-step span { display:block; font-size:13px; color:var(--muted); }
+    .ingredient-list { margin:0; padding:0; list-style:none; }
+    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
+    .ingredient-list li:last-child { border:0; }
+    .ingredient-list span { color:var(--muted); font-size:14px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
+    th { background:var(--soft); font-weight:700; }
+    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+    td:first-child { font-weight:700; }
+    table.analysis { min-width:560px; }
+    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
+    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
+    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
+    .frac > span:last-child { padding:3px 7px 0; }
+    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
+    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
+    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
+    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
+    .engine-steps li:last-child { border:0; }
+    .engine-steps small { display:block; color:var(--muted); }
+    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
+    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
+    .validation .arrow { font-size:12px; color:var(--muted); }
+    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
+    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
+    .mini-list { padding-left:20px; margin:0; }
+    .mini-list li { padding:3px 0; font-size:14px; }
+    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
+    .topic-row:first-child { padding-top:0; }
+    .topic-row:last-child { border:0; padding-bottom:0; }
+    .topic-row h3 { margin:0 0 8px; font-size:17px; }
+    .topic-row p { margin:0; font-size:14px; }
+    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
+    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
+    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
+    .derivation { padding-left:22px; font-size:14px; }
+    .derivation li { padding:4px 0; }
+    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
+    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .rc-controls label { display:block; font-size:14px; }
+    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
+    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
+    .rc-result small { display:block; color:var(--muted); font-size:12px; }
+    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
+    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
+    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
+    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
+    details[open] summary { border-bottom:1px solid var(--line); }
+    .details-body { padding:18px; font-size:14px; }
+    .details-body p:last-child { margin-bottom:0; }
+    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
+    .quiz summary::-webkit-details-marker { display:none; }
+    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
+    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
+    .quiz[open] summary::after { content:"−"; }
+    .answer { padding:17px 20px 19px 52px; font-size:14px; }
+    .answer p { margin:0; }
+    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
+    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
+    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
+    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    [hidden] { display:none!important; }
+    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
+    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
+    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
+  
+
+.equation { font-family:"Cambria Math","Times New Roman",serif; font-size:21px; background:var(--soft); border-radius:8px; padding:16px 20px; margin:16px 0; overflow:auto; }
+.equation > div { white-space:nowrap; width:max-content; min-width:100%; }
+.equation small { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; color:var(--muted); }
+.matrix-equation { display:flex; align-items:center; justify-content:center; gap:14px; width:max-content; min-width:100%; padding:10px; font-family:"Cambria Math","Times New Roman",serif; font-size:20px; }
+.matrix { display:inline-grid; gap:9px 22px; padding:10px 14px; border-left:2px solid currentColor; border-right:2px solid currentColor; text-align:center; white-space:nowrap; }
+.matrix.three { grid-template-columns:repeat(3,auto); }
+.matrix.one { grid-template-columns:1fr; }
+.matrix-four { grid-template-columns:repeat(4,auto); }
+.matrix-scroll { overflow:auto; margin:16px 0; }
+.stamp { margin:16px 0 24px; }
+.stamp table { min-width:390px; font-variant-numeric:tabular-nums; }
+.stamp caption { text-align:left; padding:12px 16px; font-weight:700; background:var(--soft); font-size:13px; }
+.stamp td:not(:first-child),.stamp th:not(:first-child) { text-align:center; white-space:nowrap; }
+.stamp .rhs { border-left:2px solid var(--accent); }
+.stamp td { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
+.stamp td:first-child { font-family:inherit; font-size:13px; }
+.stamp th { font-size:13px; }
+.stamp td,.stamp th { padding:10px 14px; }
+.stamp.wide table { min-width:570px; }
+.stamp-note { font-size:13px; color:var(--muted); margin-top:-12px; }
+.notation { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
+.notation div { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:16px; }
+.notation b,.notation span { display:block; }
+.notation b { color:var(--accent); }
+.notation span { color:var(--muted); font-size:13px; }
+.comparison { min-width:630px; }
+.circuit-frame { padding:18px; background:var(--soft); border-radius:10px; margin:18px 0; }
+.circuit { max-width:560px; }
+.circuit .accent { stroke:var(--accent); fill:none; stroke-width:2; }
+.circuit .accent-text { fill:var(--accent); }
+.controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:18px 0; }
+.controls label { font-size:13px; display:block; }
+.controls input { display:block; width:100%; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; margin-top:5px; padding:9px 11px; }
+.controls .reset-cell { align-self:end; }
+.calc-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; background:var(--soft); border-radius:8px; padding:18px; }
+.calc-results small,.calc-results output { display:block; }
+.calc-results small { color:var(--muted); font-size:12px; }
+.calc-results output { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.calc-error { color:var(--warm); font-size:13px; margin:10px 0; }
+.time-flow { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+.time-flow div { background:var(--soft); padding:14px; border-radius:8px; font-size:13px; }
+.time-flow b { display:block; color:var(--accent); margin-bottom:6px; }
+.signal { font-size:13px; color:var(--muted); }
+.source { white-space:normal; }
+main p,.answer,.memory label { overflow-wrap:anywhere; }
+.math-inline { white-space:normal; }
+@media (max-width:960px) { .notation { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr 1fr; } }
+@media (max-width:720px) { .memory-grid { grid-template-columns:1fr; } .equation { font-size:18px; padding:13px 14px; } .matrix-equation { justify-content:flex-start; font-size:18px; gap:10px; } .matrix { gap:8px 14px; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
+@media (max-width:400px) { .controls,.calc-results { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr; } .circuit-frame { padding:8px; } }
+@media screen and (max-width:720px) { .table-wrap::before { content:"← 左右滑動看完整表格 →"; display:block; padding:7px 12px; color:var(--muted); font-size:11px; } }
+@media print { :root,[data-theme="dark"] { color-scheme:light; } .equation { font-size:15px; padding:10px; overflow:visible; break-inside:avoid; } .matrix-scroll { overflow:visible; } .matrix-equation { font-size:14px; gap:9px; } .matrix { gap:6px 14px; } .stamp table,.stamp.wide table,.comparison { min-width:0; } .stamp td { font-size:13px; } .stamp td:first-child,.stamp th,.stamp caption { font-size:10px; } .stamp td,.stamp th { padding:7px 9px; } .stamp-note,.signal { font-size:10px; } .notation { grid-template-columns:repeat(3,1fr); } .notation span,.notation b,.time-flow div { font-size:10px; } .time-flow { grid-template-columns:repeat(4,1fr); } .calculator { display:none; } .circuit-frame { padding:10px; } .circuit { max-width:400px; } }
+
+.two-col > * { min-width:0; }
+.memory label b { display:inline;font-size:inherit;margin:0; }
+.memory label > b:first-child { display:block;font-size:15px;margin-bottom:3px; }
+.formula-card { margin-bottom:18px; }
+.formula-card .equation { font-size:20px; }
+.algorithm { white-space:pre;overflow:auto;background:var(--soft);padding:16px 20px;border-radius:8px;font:14px/1.8 Consolas,"Microsoft JhengHei",monospace; }
+.lab { margin:22px 0; }
+.lab-controls { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0; }
+.lab-controls label { display:block;min-width:0;font-size:13px; }
+.lab-controls input,.lab-controls select { display:block;width:100%;min-width:0;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:7px;font:inherit; }
+.lab-controls input[aria-invalid="true"] { border-color:var(--warm); }
+.control-note { font-size:13px;color:var(--muted);align-self:end; }
+.lab-presets,.plot-legend,.prior-links { display:flex;gap:8px 18px;flex-wrap:wrap;margin:12px 0; }
+.plot-legend { font-size:13px;justify-content:center; }
+.prior-links { font-size:13px; }
+.lab-result { background:var(--soft);padding:14px 18px;border-left:3px solid var(--accent);font-size:14px; }
+.plot-frame { border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:6px;margin:20px 0; }
+.plot-frame svg { width:100%;height:auto;display:block; }
+.plot-frame text { fill:var(--muted);font:16px "Segoe UI","Microsoft JhengHei",sans-serif; }
+.plot-frame .grid-line { stroke:var(--line);stroke-width:1; }
+.plot-frame path { fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round; }
+.full-line { stroke:var(--accent); }
+.reduced-line { stroke:var(--warm);stroke-dasharray:9 6; }
+.full-text { color:var(--accent); }.reduced-text { color:var(--warm); }
+.moment-table { min-width:540px;font-variant-numeric:tabular-nums; }
+.moment-table caption,.small-matrix-output caption { text-align:left;font-size:12px;color:var(--muted);padding:9px 0; }
+.moment-table th,.moment-table td { font-size:12px; }
+.small-matrix-output table { min-width:0;width:auto;max-width:100%;font-variant-numeric:tabular-nums; }
+.small-matrix-output td { font-family:"Cambria Math",serif;font-size:16px;text-align:center;font-weight:normal; }
+.small-matrix-output td:first-child { color:var(--ink);font-weight:normal; }
+.small-matrix-output { overflow:auto; }
+@media(max-width:720px) { .lab-controls { grid-template-columns:1fr; } .formula-card .equation { font-size:17px; } .plot-frame text { font-size:26px; } .algorithm { font-size:12px;padding:13px; } }
+@media print { .lab { display:none; } .algorithm { font-size:10px;padding:10px; } .formula-card .equation { font-size:13px; } .equation > div { white-space:normal;width:auto;min-width:0;overflow-wrap:anywhere; } .memory label > b:first-child { font-size:11px; } .prior-links { font-size:10px; } }
+
+
+</style></head><body><a class="skip" href="#content">跳到重點內容</a>
+<header class="topbar"><div class="wrap topbar-inner"><div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div><div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div></div></header>
+<div class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">UNIT 12 / LECTURE 12 · PART 1 + PART 2</p><h1>Model Order Reduction<br>用小模型保留重要動態</h1><p class="hero-lead">從互連與巨集模型出發，以 moment matching 連結 Padé、AWE 與 Krylov 投影。分清 Arnoldi、PVL、PRIMA 與 balanced truncation 的角色，記住準確度、穩定性、被動性各有自己的條件。</p><div class="hero-tags"><span>Moments → Padé</span><span>Projection · Krylov</span><span>Arnoldi · PVL · PRIMA</span><span>Stability ≠ Passivity</span></div></div><div class="hero-note"><p><b>讀完要能做到：</b><br>默寫 H(s)、moment 遞迴與四個投影矩陣；從 2q 個 moment 建 [q−1/q]；說明 AWE 為何病態、Krylov 如何補救，以及如何驗收降階結果。</p><small>整合 Guoyong Shi 2010 年 Lec 12：Part 1 Background（54 頁）與 Part 2 Algorithms（56 頁）。必背是複習優先級；補充推導、公式核對與教學算例皆另有標示。</small></div></div></div>
+<div class="wrap layout"><aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav><a href="#must" class="active">00　必須記牢</a><a href="#motivation">01　背景與全講地圖</a><a href="#transfer">02　模型與傳遞函數</a><a href="#moments">03　矩與 Elmore delay</a><a href="#awe">04　Padé／AWE</a><a href="#projection">05　投影與等價條件</a><a href="#arnoldi">06　Krylov／Arnoldi</a><a href="#pvl">07　Lanczos／PVL</a><a href="#quality">08　穩定、被動與 PRIMA</a><a href="#bt">09　Balanced truncation</a><a href="#extensions">10　換展開點與 z-domain</a><a href="#practice">11　算例與易錯點</a><a href="#quiz">12　閉卷自測</a></nav><div class="aside-note">P1 = Background<br>P2 = Algorithms<br>頁碼對應各 PDF 自己的頁數。<br><br><span  title="原始講義僅供本機查閱">原始 P1 講義</span><br><span  title="原始講義僅供本機查閱">原始 P2 講義</span><br><a href="unit06_lec06_review.html">← Unit 6：Krylov 迭代解</a><br><a href="unit07_lec07_review.html">← Unit 7：AC 分析</a><br><a href="unit08_lec08_review.html">← Unit 8：暫態分析</a></div></aside>
+<main id="content">
+<section id="must"><div class="section-head"><span class="kicker">00 / MUST REMEMBER</span><h2>46 個必須記牢的知識點</h2><p>先背「模型 → 矩 → Padé → 投影 → Krylov」，再掌握方法比較與驗收條件。</p></div><div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 46</p><button type="button" class="button" id="reset-memory">重設勾選</button></div><progress id="memory-progress" value="0" max="46" aria-label="必背清單掌握進度"></progress><div class="memory-grid"><div class="memory"><input id="m01" type="checkbox"><label for="m01"><b>MOR 的目標</b>保留指定輸入／輸出的主要動態，以 q≪n 的模型反覆模擬。降的是內部狀態數，輸入與輸出維度維持。<small>P1 p.33–38；P2 p.3–4</small></label></div>
+<div class="memory"><input id="m02" type="checkbox"><label for="m02"><b>互連為什麼需要降階</b>寄生 RLC、分布元件與多物理模型可能非常大；局部線性子網路可先製成 macromodel。<small>P1 p.3–17；P2 p.3</small></label></div>
+<div class="memory"><input id="m03" type="checkbox"><label for="m03"><b>主導極點需要看殘量</b>慢極點常主導晚期響應；是否重要也取決於殘量、輸入與觀察頻帶。<small>P1 p.20、25；條件補充</small></label></div>
+<div class="memory"><input id="m04" type="checkbox"><label for="m04"><b>線性化的角色</b>F(ẋ,x,u)=0 在工作點線性化：Cδẋ+Gδx=Bδu，B=−Fᵤ；不是全域非線性等價。<small>P2 p.5</small></label></div>
+<div class="memory"><input id="m05" type="checkbox"><label for="m05"><b>SISO 模型</b>C ẋ+Gx=bu，y=dᵀx；C、G 為 n×n，b、d 為 n×1。<small>P2 p.6</small></label></div>
+<div class="memory"><input id="m06" type="checkbox"><label for="m06"><b>傳遞函數的前提</b>零初始條件：H(s)=dᵀ(G+sC)⁻¹b；非零初值另有 dᵀ(G+sC)⁻¹Cx₀。<small>P2 p.6–7</small></label></div>
+<div class="memory"><input id="m07" type="checkbox"><label for="m07"><b>DAE 不必有 C⁻¹</b>C 可以奇異。只要選定展開點的 G+s₀C 可逆，仍可做此處的矩展開。<small>P1 p.13；P2 p.53；條件補充</small></label></div>
+<div class="memory"><input id="m08" type="checkbox"><label for="m08"><b>本頁統一記號</b>A=−G⁻¹C，r=G⁻¹b，H=dᵀ(I−sA)⁻¹r。A 是展開算子，不是一般 ẋ=Aₜx 的 Aₜ。<small>P1 p.43；P2 p.16、21</small></label></div>
+<div class="memory"><input id="m09" type="checkbox"><label for="m09"><b>特徵值與極點</b>在 (I−sA)⁻¹ 記號下，非零 λ(A) 對應候選極點 p=1/λ；還需排除相消。<small>P2 p.9–10</small></label></div>
+<div class="memory"><input id="m10" type="checkbox"><label for="m10"><b>moment 的定義</b>H(s)=Σmₖsᵏ，mₖ=H⁽ᵏ⁾(0)/k!；本講的 moment 含交替符號與階乘。<small>P1 p.22；P2 p.13–14</small></label></div>
+<div class="memory"><input id="m11" type="checkbox"><label for="m11"><b>時域 moment</b>mₖ=(−1)ᵏ/k! ·∫₀∞tᵏh(t)dt，積分須存在。<small>P1 p.22、26；P2 p.14</small></label></div>
+<div class="memory"><input id="m12" type="checkbox"><label for="m12"><b>矩的矩陣式</b>mₖ=dᵀAᵏr=dᵀ(−G⁻¹C)ᵏG⁻¹b。<small>P2 p.16–17、21</small></label></div>
+<div class="memory"><input id="m13" type="checkbox"><label for="m13"><b>高效算矩</b>Gu₀=b；Guₖ=−Cuₖ₋₁；mₖ=dᵀuₖ。同一 G 的 LU 可重用。<small>P2 p.17</small></label></div>
+<div class="memory"><input id="m14" type="checkbox"><label for="m14"><b>Elmore delay 的正規化</b>RC 脈衝響應的平均延遲 τ_E=−m₁/m₀；m₀=1 時才簡寫 −m₁。<small>P1 p.21–24；正規化補充</small></label></div>
+<div class="memory"><input id="m15" type="checkbox"><label for="m15"><b>RC 樹的共享路徑</b>τ_E,k=ΣⱼCⱼR_shared(k,j)，R_shared 是根→k 與根→j 路徑共享的電阻和。<small>P1 p.24；公式整理</small></label></div>
+<div class="memory"><input id="m16" type="checkbox"><label for="m16"><b>延遲不是 50% 點</b>單一 RC：τ_E=RC，但 t₅₀=RC ln 2。Elmore delay 是估計，不是所有延遲指標。<small>P1 p.21–22；算例延伸</small></label></div>
+<div class="memory"><input id="m17" type="checkbox"><label for="m17"><b>極點／殘量的 moment</b>H=Σκⱼ/(s−pⱼ) ⇒ mᵢ=−Σκⱼ/pⱼⁱ⁺¹；此式假設簡單極點且無直接項。<small>P1 p.25–26</small></label></div>
+<div class="memory"><input id="m18" type="checkbox"><label for="m18"><b>Padé 一般型</b>[p/q]：分子至 p 次、分母至 q 次，分母常數固定 1；共有 p+q+1 個係數。<small>P2 p.12</small></label></div>
+<div class="memory"><input id="m19" type="checkbox"><label for="m19"><b>AWE 用 [q−1/q]</b>一般需 m₀…m₂q₋₁ 共 2q 個 moment；匹配誤差為 O(s²q)。<small>P2 p.13–15；p.13 階數核對</small></label></div>
+<div class="memory"><input id="m20" type="checkbox"><label for="m20"><b>先分母，再分子</b>Σⱼ₌₁^q aⱼmₖ₋ⱼ=−mₖ（k=q…2q−1）；bₖ=Σⱼ₌₀^k aⱼmₖ₋ⱼ，a₀=1。<small>P2 p.18–20</small></label></div>
+<div class="memory"><input id="m21" type="checkbox"><label for="m21"><b>一階 Padé</b>m₀≠0：b₀=m₀，a₁=−m₁/m₀；Ĥ=m₀/(1+a₁s)，p̂=−1/a₁。<small>P2 p.18–20；推導算例</small></label></div>
+<div class="memory"><input id="m22" type="checkbox"><label for="m22"><b>AWE 三步驟</b>算 moment → 解小型 Padé 係數系統 → 求分母根與殘量，再做小模型的分析。<small>P2 p.15–20</small></label></div>
+<div class="memory"><input id="m23" type="checkbox"><label for="m23"><b>AWE 的病態來源</b>反覆 Aᵏr 可能在方向上趨近主導特徵向量；原始 Krylov 欄近線性相依，moment 系統病態。<small>P2 p.21–23</small></label></div>
+<div class="memory"><input id="m24" type="checkbox"><label for="m24"><b>增階不必數值更準</b>精確算術的匹配階數增加，不保證浮點 AWE 更準，也不保證全頻帶誤差單調下降。<small>P2 p.21–23；條件補充</small></label></div>
+<div class="memory"><input id="m25" type="checkbox"><label for="m25"><b>投影的狀態近似</b>x≈Vz，V、W∈ℝⁿˣq，z∈ℝq；將殘差乘 Wᵀ，使 Wᵀ殘差=0。<small>P1 p.35–37；P2 p.29</small></label></div>
+<div class="memory"><input id="m26" type="checkbox"><label for="m26"><b>四個降階矩陣</b>Ĉ=WᵀCV；Ĝ=WᵀGV；b̂=Wᵀb；d̂ᵀ=dᵀV。<small>P1 p.37；P2 p.29–30</small></label></div>
+<div class="memory"><input id="m27" type="checkbox"><label for="m27"><b>不要把逆矩陣直接投影</b>Ĥ=d̂ᵀ(Ĝ+sĈ)⁻¹b̂；一般不是將 (G+sC)⁻¹ 用 Wᵀ、V 夾住。<small>P2 p.30；代數澄清</small></label></div>
+<div class="memory"><input id="m28" type="checkbox"><label for="m28"><b>相合同餘投影</b>W=V ⇒ Ĉ=VᵀCV、Ĝ=VᵀGV；可保留相關半正定結構，仍要核對端口與模型條件。<small>P2 p.41</small></label></div>
+<div class="memory"><input id="m29" type="checkbox"><label for="m29"><b>正交與雙正交</b>Arnoldi：VᵀV=I。兩側 Lanczos：WᵀV=I；兩組不一定各自正交。<small>P2 p.27、38、42、45–46；核對</small></label></div>
+<div class="memory"><input id="m30" type="checkbox"><label for="m30"><b>完全等價需要不變子空間</b>輸入 r 在 span(V) 且 AV=VT，配合可逆的降階矩陣，才有全域 H=Ĥ；有限 Krylov 一般只有局部匹配。<small>P2 p.31–37</small></label></div>
+<div class="memory"><input id="m31" type="checkbox"><label for="m31"><b>Krylov 子空間</b>K_q(A,r)=span{r,Ar,…,A^(q−1)r}，實際維度可能小於 q。<small>P2 p.36–39</small></label></div>
+<div class="memory"><input id="m32" type="checkbox"><label for="m32"><b>Arnoldi 的核心</b>產生 Avⱼ，立刻對既有向量正交化，再正規化；不用先形成整串 Aᵏr。<small>P2 p.38–40</small></label></div>
+<div class="memory"><input id="m33" type="checkbox"><label for="m33"><b>Arnoldi 的矩陣關係</b>AV_q=V_qT_q+h_q₊₁,qv_q₊₁e_qᵀ；T_q=V_qᵀAV_q 是上 Hessenberg。<small>P2 p.37–40；標準式補充</small></label></div>
+<div class="memory"><input id="m34" type="checkbox"><label for="m34"><b>實作 A 的作用</b>A v=−G⁻¹Cv：先乘 C，再解 Gz=−Cv；不必形成 G⁻¹ 或密集 A。<small>P2 p.17、40–41；實作整理</small></label></div>
+<div class="memory"><input id="m35" type="checkbox"><label for="m35"><b>Arnoldi breakdown</b>新向量正交化後為零，表示精確算術中子空間已封閉；浮點實作需容差，不能盲除小範數。<small>P2 p.40</small></label></div>
+<div class="memory"><input id="m36" type="checkbox"><label for="m36"><b>一側與兩側矩匹配</b>一般 q 維一側保證前 q 個；合適 SISO 兩側 q 維 Krylov 可匹配前 2q 個。對稱特殊情形可能一側達 2q。<small>P1 p.45；P2 p.42–48；條件補充</small></label></div>
+<div class="memory"><input id="m37" type="checkbox"><label for="m37"><b>PVL 的核心</b>左右 Krylov 子空間與雙正交基底；用小三對角 T_q 計算 Padé，不顯式解病態的 moment 系統。<small>P2 p.42–48</small></label></div>
+<div class="memory"><input id="m38" type="checkbox"><label for="m38"><b>PVL 縮小後的公式</b>標準雙正交且 dᵀr≠0：Ĥ=(dᵀr)e₁ᵀ(I−sT_q)⁻¹e₁。<small>P2 p.48</small></label></div>
+<div class="memory"><input id="m39" type="checkbox"><label for="m39"><b>PVL 的 poles／zeros</b>候選 poles=1/λ(T_q)；候選 zeros=1/λ(T′_q)，T′ 刪首列首欄；零特徵值與相消另處理。<small>P2 p.48、52</small></label></div>
+<div class="memory"><input id="m40" type="checkbox"><label for="m40"><b>Arnoldi 與 Lanczos 成本</b>Arnoldi 對全部既有基底正交化；Lanczos 理想短遞迴用最近兩個，實際可能需重正交或 look-ahead。<small>P2 p.46、50–51；實作補充</small></label></div>
+<div class="memory"><input id="m41" type="checkbox"><label for="m41"><b>準確、穩定、被動是三個判斷</b>矩匹配或曲線重合不保證穩定／被動；一般 AWE／PVL／Arnoldi 不自動保持。<small>P1 p.38；P2 p.54–55</small></label></div>
+<div class="memory"><input id="m42" type="checkbox"><label for="m42"><b>穩定看物理 s 平面</b>無相消的 proper 傳遞函數若所有極點 Re(p)&lt;0 則 BIBO 穩定；descriptor 內部性質另需 regularity 等條件。<small>P2 p.54；條件補充</small></label></div>
+<div class="memory"><input id="m43" type="checkbox"><label for="m43"><b>PRIMA 的保被動原理</b>以 block Arnoldi 找基底，對適當被動 RLC 的 MNA 資料做同餘投影。不是任意 W=V 都保被動。<small>P2 p.41；PRIMA 原論文核對</small></label></div>
+<div class="memory"><input id="m44" type="checkbox"><label for="m44"><b>BT：可控且可觀才重要</b>標準穩定狀態模型的兩個 Lyapunov Gramian 平衡後同為 Σ，保留大 Hankel singular values 的狀態。<small>P1 p.39–42</small></label></div>
+<div class="memory"><input id="m45" type="checkbox"><label for="m45"><b>換展開點與參數</b>s₀：G₀=G+s₀C、A₀=−G₀⁻¹C；多點需更多分解。參數化降階的名目基底須在變動範圍驗證。<small>P1 p.49–50；P2 p.53</small></label></div>
+<div class="memory"><input id="m46" type="checkbox"><label for="m46"><b>z-domain 與取樣響應</b>γ=1/h，D=G+γC；Mᵢ=(D⁻¹γC)ⁱD⁻¹F。與 s=γ 展開共用 Krylov 空間，匹配取樣不等於普遍穩定保證。<small>P1 p.46–48；p.47 核對</small></label></div></div><div class="callout"><p><b>複習順序：</b>先能默寫四組核心公式，再能解 q=1、q=2，最後用穩定性與被動性檢查自己建出的模型。勾選進度會保存在目前瀏覽器。</p></div></section>
+
+<section id="motivation"><div class="section-head"><span class="kicker">01 / WHY SMALL MODELS MATTER</span><h2>模型縮小一次，把成本攤到很多次分析</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.3–17、19–20、28、30–33</span> · <span  class="source" title="原始講義僅供本機查閱">P2 p.3–4</span></p></div>
+<div class="two-col"><div class="card"><h3>大模型從哪裡來？</h3><p>佈局萃取產生密集耦合的寄生 RLC；傳輸線、平面、三維結構、天線、熱與 MEMS 模型，也會帶來大量狀態。互連效應包含延遲、串音、衰減、失真、反射與切換雜訊。</p><p>講義的製程尺寸、金屬層數與「current trends」是 <b>2010 年教學背景</b>，不當成今日規格。</p></div><div class="card"><h3>為什麼值得降階？</h3><p>頻率掃描通常在各 s 解 (G+sC)X=b；非線性暫態在許多時間步做 Newton 與線性解。先壓縮大型線性子網路，可讓後續掃頻與時域模擬都使用小模型。</p><p><b>總成本＝建模／降階前處理＋多次小模型分析。</b> 重用次數、q 與原始稀疏性共同決定是否划算。</p></div></div>
+<div class="time-flow"><div><b>1 · 原始模型</b>萃取、MNA 或離散化，得到 n 階系統。</div><div><b>2 · 找重要空間</b>矩匹配／Krylov，或可控與可觀空間。</div><div><b>3 · 建 q 階模型</b>保留端口；q≪n，但降階矩陣可變稠密。</div><div><b>4 · 驗收與重用</b>在指定頻帶和輸入下測誤差與結構，再多次模擬。</div></div>
+<div class="callout"><p><b>「重要」是輸入輸出相關的。</b> h(t)=κ₁e<sup>−t</sup>+κ₂e<sup>−1000t</sup> 中，快項晚期很小，但可能影響起始波形或高頻。慢極點若殘量極小，也未必主導觀測結果。不要只按極點距原點的遠近刪模態。</p></div>
+<div class="table-wrap"><table class="comparison"><thead><tr><th scope="col">路線</th><th scope="col">如何找小模型</th><th scope="col">核心代價／關注</th></tr></thead><tbody><tr><td>AWE</td><td>顯式算 moment，求 Padé 係數</td><td>直觀；高階 moment 系統容易病態。</td></tr><tr><td>Arnoldi／PVL</td><td>可靠建立 Krylov 基底，投影小矩陣</td><td>稀疏 LU 與反覆解；準確不等於保結構。</td></tr><tr><td>PRIMA</td><td>block Arnoldi 基底＋MNA 同餘投影</td><td>適當 RLC／端口條件下保持被動。</td></tr><tr><td>Balanced truncation</td><td>平衡可控與可觀 Gramians，截斷小 σ</td><td>經典稠密法昂貴；與局部矩匹配目標不同。</td></tr></tbody></table></div>
+<p class="signal">稀疏與重複結構有利計算，並非低階準確近似的充分條件；q 必須依實際誤差需求選擇。</p>
+</section>
+
+<section id="transfer"><div class="section-head"><span class="kicker">02 / FROM MNA TO H(s)</span><h2>先固定模型與記號，才不會把特徵值當錯極點</h2><p><span  class="source" title="原始講義僅供本機查閱">P2 p.5–11、16、21</span> · <span  class="source" title="原始講義僅供本機查閱">P1 p.13、43</span></p></div>
+<div class="equation"><div>F(ẋ,x,u)=0</div><div>工作點線性化：</div><div>Cδẋ+Gδx=Bδu</div><div>C=F<sub>ẋ</sub>，G=F<sub>x</sub>，B=−F<sub>u</sub></div></div>
+<p>下文將小訊號的 δ 符號省略。這是一個固定工作點的線性模型；大型非線性電路可以把線性子網路降階，再與非線性元件連接。<b>單次線性化不是整個非線性系統的全域等價模型。</b></p>
+<div class="notation"><div><b>SISO</b><span>C ẋ+Gx=bu；y=dᵀx。輸入 u、輸出 y 是純量。</span></div><div><b>MIMO</b><span>C ẋ+Gx=Fu；y=Lx。F:n×m，L:p×n。</span></div><div><b>本頁假設</b><span>實矩陣、適當 regular pencil；展開點可逆。未另外寫直接 feedthrough D。</span></div></div>
+<div class="equation" id="transfer-equation"><div>(G+sC)X=bU+Cx₀</div><div>Y=dᵀ(G+sC)⁻¹bU</div><div>　+dᵀ(G+sC)⁻¹Cx₀</div><div>x₀=0 ⇒ H(s)=Y/U</div><div>　=dᵀ(G+sC)⁻¹b</div><div>MIMO：H(s)=L(G+sC)⁻¹F</div></div>
+<p>零初值時 y=h*u。C 在 MNA／DAE 中可能奇異，所以不要擅自先乘 C⁻¹；在 s=0 做以下展開則需要 <b>G 可逆</b>。若 G 奇異但 G+s₀C 可逆，改在 s₀ 展開。</p>
+<div class="card formula-card" id="normalized-form"><h3>兩種 A 的角色，務必分清楚</h3><div class="equation"><div>本講展開算子：</div><div>A=−G⁻¹C，r=G⁻¹b</div><div>H(s)=dᵀ(I−sA)⁻¹r</div><div>若 C 可逆，時域算子另記：</div><div>Aₜ=−C⁻¹G，ẋ=Aₜx+C⁻¹bu</div></div><p>非零 λ(A) 的候選極點為 <b>p=1/λ(A)</b>。標準時域矩陣 Aₜ 則以自身特徵值給出模態極點。必須再排除輸入／輸出不可見模態或極零相消。</p></div>
+<details><summary>講義 P2 p.8 的 LU 縮放形式，與上式怎麼連？</summary><div class="details-body"><div class="equation"><div>G=L<sub>LU</sub>U<sub>LU</sub></div><div>A<sub>LU</sub>=−L<sub>LU</sub>⁻¹CU<sub>LU</sub>⁻¹</div><div>r<sub>LU</sub>=L<sub>LU</sub>⁻¹b</div><div>ℓ=U<sub>LU</sub>⁻ᵀd</div><div>H=ℓᵀ(I−sA<sub>LU</sub>)⁻¹r<sub>LU</sub></div><div>A<sub>LU</sub>=U<sub>LU</sub>AU<sub>LU</sub>⁻¹</div></div><p>二者相似，非零特徵值相同。L<sub>LU</sub> 是三角因子；MIMO 的 L 是輸出矩陣，二者不是同一個量。實作以三角解取代顯式逆。</p></div></details>
+<div class="callout warn"><p><span class="tag extra">P1 p.43 符號核對</span> 投影片把 B 寫為 −G⁻¹F，但從 Cẋ+Gx=Fu 可直接得到 −A ẋ+x=<b>G⁻¹F</b>u。右側不應多一個負號。本頁以 r=G⁻¹b（MIMO 為 R=G⁻¹F）統一。</p></div>
+<p class="signal">若有直接項 D，H=D+L(G+sC)⁻¹F；通常原樣保留 D。若奇異 descriptor 含多項式部分，需另外處理，不能直接套簡單 strictly proper 的極點／殘量和。</p>
+</section>
+
+<section id="moments"><div class="section-head"><span class="kicker">03 / MOMENTS &amp; DELAY</span><h2>moment 是 Taylor 係數，也代表時域加權積分</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.21–27</span> · <span  class="source" title="原始講義僅供本機查閱">P2 p.13–17</span></p></div>
+<div class="equation" id="moment-definition"><div>H(s)=Σ<sub>k≥0</sub>mₖsᵏ</div><div>mₖ=H⁽ᵏ⁾(0)/k!</div><div>　=(−1)ᵏ/k! ·∫₀∞tᵏh(t)dt</div><div>　=dᵀAᵏr</div></div>
+<p>級數是在 H 於展開點解析的鄰域內成立；Neumann 展開可用 ρ(sA)&lt;1 理解。積分式需要相應矩存在。m₀=H(0) 是 DC gain；<b>m₁ 通常是負的</b>，不能把它直接當正的時間常數。</p>
+<div class="card formula-card" id="moment-recursion"><h3>算 moment：一個 LU，重複三角解</h3><div class="equation"><div>u₀=G⁻¹b　⇔　Gu₀=b</div><div>uₖ=−G⁻¹Cuₖ₋₁</div><div>　⇔　Guₖ=−Cuₖ₋₁</div><div>mₖ=dᵀuₖ</div></div><p>固定 G 只分解一次。每個新 moment 主要增加一次 C 的乘法、兩次三角解和輸出內積；不能把「一次 LU」理解成後面不需線性求解。</p></div>
+<div class="two-col"><div class="card"><h3>單一 RC 的符號檢查</h3><div class="equation"><div>H=1/(1+τs)，τ=RC</div><div>m₀=1，m₁=−τ</div><div>m₂=τ²，m₃=−τ³</div><div>h(t)=e<sup>−t/τ</sup>/τ</div></div><p>單位階躍 y(t)=1−e<sup>−t/τ</sup>；τ 是 63.2% 點，50% 點則是 τ ln 2。</p></div><div class="card"><h3>Elmore delay 與 RC 樹</h3><div class="equation"><div>τ_E=∫t h(t)dt /∫h(t)dt</div><div>　=−m₁/m₀</div><div>τ_E,k=ΣⱼCⱼR_shared(k,j)</div></div><p>後式用於通常的接地電容 RC 樹、理想根端激勵與單位 DC gain。共享電阻是根→k 與根→j 路徑的交集；旁支電容也可能貢獻延遲。</p></div></div>
+<div class="card"><h3>P1 p.24 的樹：輸出在 k</h3><div class="equation"><div>τ_E,k=R₁(C₁+C₂)</div><div>　+(R₁+R₃)(C₃+C₄)</div><div>　+(R₁+R₃+Rₖ)Cₖ</div></div><p>R₂、R₄ 不在輸出路徑，卻不能因此丟掉 C₂、C₄；這些電容仍流過共享的 R₁ 或 R₁+R₃。此式不是任意網格 RLC 的通用延遲公式。</p></div>
+<div class="equation" id="residue-moments"><div>H(s)=Σⱼκⱼ/(s−pⱼ)</div><div>h(t)=Σⱼκⱼe<sup>pⱼt</sup></div><div>mᵢ=−Σⱼκⱼ/pⱼⁱ⁺¹</div></div>
+<p>此處假設穩定簡單極點、無直接項。q 個極點和 q 個殘量共 2q 個參數，可用矩匹配來估計。P1 用非線性極點／殘量方程解釋動機；P2 則改求有理函數係數，避免直接以 Newton 同時求所有極點與殘量。</p>
+<div class="callout warn"><p><span class="tag extra">P1 p.27 索引核對</span> 頁面第一列 Σκⱼ=−m₋₁ 是引入額外的負索引關係，不是前頁 i≥0 的矩公式直接代入；一般 AWE 的 [q−1/q] 匹配 <b>m₀…m₂q₋₁</b>。不要把 m₋₁ 當成必需的普通 Taylor 係數。</p></div>
+</section>
+
+<section id="awe"><div class="section-head"><span class="kicker">04 / PADÉ &amp; ASYMPTOTIC WAVEFORM EVALUATION</span><h2>用 2q 個 moment 決定 q 階有理近似</h2><p><span  class="source" title="原始講義僅供本機查閱">P2 p.12–23</span> · <span  class="source" title="原始講義僅供本機查閱">P1 p.28</span></p></div>
+<div class="equation"><div>[p/q]：</div><div>Ĥ(s)=(b₀+b₁s+…+bₚsᵖ)</div><div>　/(1+a₁s+…+a_qs^q)</div><div>未知數 p+q+1</div><div>AWE 採 p=q−1：</div><div>H−Ĥ=O(s²q)</div></div>
+<div class="callout"><p><span class="tag extra">P2 p.13 階數核對</span> 該頁「q=p−1」與接著的 p+q+1=2q 不一致；依 p.15 分子 q−1、分母 q 的公式，應為 <b>p=q−1</b>。分母常數已固定 1，所以不再算一個未知數。</p></div>
+<div class="time-flow"><div><b>1 · 算矩</b>取得 m₀ 到 m₂q₋₁。</div><div><b>2 · 解分母</b>比較 s^q…s^(2q−1) 的係數。</div><div><b>3 · 算分子</b>用已知 aⱼ 回算 b₀…b_q₋₁。</div><div><b>4 · 用小模型</b>求小多項式根與殘量，或建立小狀態模型。</div></div>
+<div class="equation" id="pade-system"><div>a₀=1</div><div>Σⱼ₌₁^q aⱼmₖ₋ⱼ=−mₖ</div><div>k=q,…,2q−1</div><div>bₖ=Σⱼ₌₀^k aⱼmₖ₋ⱼ</div><div>k=0,…,q−1</div></div>
+<div class="two-col"><div class="card"><h3>q=1：一個延遲常數</h3><div class="equation"><div>b₀=m₀</div><div>a₁=−m₁/m₀</div><div>Ĥ=m₀/(1+a₁s)</div><div>p̂=−1/a₁</div></div><p>假設 m₀≠0、a₁≠0；單位 DC gain 的 RC 網路得到 τ̂=−m₁。這不是直接保留原系統最慢極點。</p></div><div class="card"><h3>q=2：兩條方程先解 a₁、a₂</h3><div class="equation"><div>m₁a₁+m₀a₂=−m₂</div><div>m₂a₁+m₁a₂=−m₃</div><div>b₀=m₀</div><div>b₁=m₁+a₁m₀</div></div><p>係數矩陣可能奇異或病態；[q−1/q] 不保證對所有 moment 資料都有唯一且良態的解。</p></div></div>
+<div class="card"><h3>病態問題：不是多算幾個 moment 就好</h3><div class="equation"><div>moment Hankel 矩陣 ℋᵢⱼ=mᵢ₊ⱼ</div><div>ℋ=[dᵀ；dᵀA；…]</div><div>　·[r，Ar，A²r，…]</div></div><p>在主導模態與起始向量條件下，正規化的 Aᵏr 方向可能漸近主導特徵向量，原始欄向量接近線性相依。兩側冪矩陣和 moment 系統都可能嚴重病態，round-off 讓高階 AWE 偏離真實曲線。</p><p><b>補救方向：</b>保留同樣的 Krylov 子空間，但逐步建立可靠基底；避免先顯式形成全部高階 moment 再解係數矩陣。 <a class="source" href="https://www.math.ucdavis.edu/~freund/freund10.pdf" target="_blank" rel="noopener">Freund：AWE 與 Krylov 的關係 ↗</a></p></div>
+</section>
+
+
+<section id="projection"><div class="section-head"><span class="kicker">05 / PROJECT THE STATE &amp; THE EQUATIONS</span><h2>右側基底近似狀態，左側基底檢查殘差</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.35–39</span> · <span  class="source" title="原始講義僅供本機查閱">P2 p.25–33</span></p></div>
+<div class="equation" id="projection-formulas"><div>x≈Vz，V、W∈ℝⁿˣq，z∈ℝq</div><div>Wᵀ(CVż+GVz−bu)=0</div><div>Ĉ=WᵀCV，Ĝ=WᵀGV</div><div>b̂=Wᵀb，d̂ᵀ=dᵀV</div><div>Ĉż+Ĝz=b̂u，ŷ=d̂ᵀz</div><div>Ĥ=d̂ᵀ(Ĝ+sĈ)⁻¹b̂</div></div>
+<div class="table-wrap"><table class="comparison"><thead><tr><th scope="col">矩陣</th><th scope="col">原維度</th><th scope="col">降階後</th><th scope="col">容易忘的事</th></tr></thead><tbody><tr><td>C、G</td><td>n×n</td><td>q×q</td><td>先投影資料，再解小系統。</td></tr><tr><td>F（MIMO input）</td><td>n×m</td><td>WᵀF：q×m</td><td>m 個輸入仍保留。</td></tr><tr><td>L（MIMO output）</td><td>p×n</td><td>LV：p×q</td><td>p 個輸出仍保留。</td></tr><tr><td>V、W</td><td>n×q</td><td>基底不是 q×q</td><td>q 個 column vectors 活在 n 維空間。</td></tr></tbody></table></div>
+<div class="two-col"><div class="card"><h3>Galerkin／同餘</h3><p>W=V。若 VᵀV=I，對 Euclidean 內積是正交基底。原始資料以 VᵀCV、VᵀGV 轉換；對被動電路的結構保留十分重要。</p></div><div class="card"><h3>Petrov–Galerkin／兩側</h3><p>一般 W 與 V 不同。常選 WᵀV=I，稱雙正交；這是基底間的交叉條件，<b>不代表每組自身正交，也不代表 WᵀGV=I</b>。</p></div></div>
+<div class="callout warn"><p><b>逆與投影通常不能交換。</b> (Wᵀ(G+sC)V)⁻¹ 一般不等於 Wᵀ(G+sC)⁻¹V。若把大系統的逆算出來再截小，既失去計算優勢，也沒有得到講義的投影模型。</p></div>
+<details><summary>完全等價的推導：何時「≈」能變成「＝」？</summary><div class="details-body"><p>以下用 SISO；G 與 Ĝ 可逆，r=G⁻¹b 在 span(V)，且子空間對 A=−G⁻¹C 不變。寫 r=V r̄、AV=VT。</p><div class="equation"><div>CV=−GVT</div><div>Ĉ=−ĜT ⇒ −Ĝ⁻¹Ĉ=T</div><div>b=GVr̄ ⇒ b̂=Ĝr̄</div><div>(I−sA)V=V(I−sT)</div><div>H=dᵀV(I−sT)⁻¹r̄=Ĥ</div></div><p>在兩側 resolvent 存在處成立。有限 Krylov 通常只讓最後一欄的作用落在子空間外，所以得到有限階矩匹配，而非整個頻帶完全等價。精確封閉時，從指定輸入可到達的動態已全被包含。</p></div></details>
+<details><summary>「先正規化」和「先投影 MNA」為什麼要分開？</summary><div class="details-body"><p>在 H=dᵀ(I−sA)⁻¹r 的正規化形式中，以 V、Z 且 ZᵀV=I 投影，得到 Ā=ZᵀAV、r̄=Zᵀr、d̄ᵀ=dᵀV。</p><div class="equation"><div>若對原 MNA 用 W=G⁻ᵀZ：</div><div>WᵀGV=ZᵀV=I</div><div>WᵀCV=−ZᵀAV=−Ā</div><div>Wᵀb=Zᵀr</div></div><p>這樣才可把正規化公式與 descriptor 公式對起來。對原 MNA 直接用 W=Z，通常得到另一個投影模型；不要混用其矩匹配定理與矩陣元素。</p></div></details>
+</section>
+
+<section id="arnoldi"><div class="section-head"><span class="kicker">06 / KRYLOV &amp; ARNOLDI</span><h2>保留子空間，換掉不可靠的冪基底</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.44–45</span> · <span  class="source" title="原始講義僅供本機查閱">P2 p.35–40</span></p></div>
+<div class="equation"><div>K_q(A,r)=span{r,Ar,…,A^(q−1)r}</div><div>V_q=[v₁,…,v_q]，V_qᵀV_q=I</div><div>T_q=V_qᵀAV_q</div><div>AV_q=V_qT_q</div><div>　+h_q₊₁,q v_q₊₁ e_qᵀ</div></div>
+<p>T_q 是上 Hessenberg：主對角線下方只多一條非零次對角線。上式的最後一項就是有限子空間尚未封閉的殘差；若它消失，子空間不變。</p>
+<div class="card formula-card"><h3>Arnoldi：標準 modified Gram–Schmidt 寫法</h3><pre class="algorithm">v₁ = r / ‖r‖₂             （r≠0）
+for j = 1,…,q:
+    w = A vⱼ               （解 G w = −C vⱼ）
+    for i = 1,…,j:
+        hᵢⱼ = vᵢᵀw
+        w = w − hᵢⱼvᵢ
+    hⱼ₊₁,ⱼ = ‖w‖₂
+    若範數足夠小：停止／檢查 breakdown
+    否則 vⱼ₊₁ = w / hⱼ₊₁,ⱼ</pre><p>可再正交化一次以改善浮點正交性。本頁以一致的 j、i 索引替換 P2 p.40 內圈的未定義 k。講義伪碼取內積時沿用原 w，是 classical GS 形式；以上每次用更新後 w，是 modified GS。</p></div>
+<div class="callout"><p><b>「只用矩陣向量乘」指的是算子界面。</b> A=−G⁻¹C 時，一次 Av 仍含一次對 G 的求解；只是不用形成顯式 G⁻¹。固定展開點重用 LU，正交化成本還隨已有基底增加。</p></div>
+<div class="table-wrap"><table class="comparison"><thead><tr><th scope="col">基底選擇</th><th scope="col">一般 SISO 的保證</th><th scope="col">條件</th></tr></thead><tbody><tr><td>右側 q 維 Krylov</td><td>m₀…m_q₋₁</td><td>恰當投影、所需逆存在；非退化。</td></tr><tr><td>左右各 q 維 Krylov</td><td>m₀…m₂q₋₁</td><td>左側 K_q(Aᵀ,d)、右側 K_q(A,r)，兩側可相配，精確算術。</td></tr><tr><td>對稱相配的單側</td><td>可能達前 2q 個</td><td>例如 A 對稱，輸出與輸入相配；不是一般非對稱 Arnoldi 的保證。</td></tr><tr><td>block／MIMO</td><td>按 block 與方向計算</td><td>不能將 SISO 的 q 與 2q 不加修改搬過去。</td></tr></tbody></table></div>
+<p class="signal">此表用正規化形式 H=dᵀ(I−sA)⁻¹r。Descriptor 投影需使用相應左空間，見前節。精確 moment 匹配只控制局部級數，不能推出任意頻率下都準確。</p>
+<div class="card lab arnoldi-lab" id="arnoldi-lab"><h3>互動：4 階 RC 教學模型，投影到 q 階</h3><p><span class="tag extra">自製算例</span> G=I，C=diag(1,0.3,0.1,0.03)，b=(1,1,1,1)ᵀ，d=b/4。因此 H(s)=¼Σᵢ1/(1+τᵢs)。對称且輸入／輸出相配，屬於能達 2q 匹配的特殊情形。</p>
+<div class="lab-controls"><label for="arnoldi-q">降階維度 q<select id="arnoldi-q"><option value="1">q = 1</option><option value="2" selected>q = 2</option><option value="3">q = 3</option><option value="4">q = 4（完整空間）</option></select></label><div class="control-note">觀察低頻矩與較高頻響應：前 2q 個矩匹配，不代表整條曲線已完全相同。</div></div>
+<p class="lab-result" id="arnoldi-status" aria-live="polite">啟用 JavaScript 後可顯示投影矩陣、矩匹配誤差與頻率曲線。</p>
+<div class="table-wrap"><table class="moment-table"><caption>矩的比較（相對誤差按 |mₖ| 正規化）</caption><thead><tr><th scope="col">k</th><th scope="col">完整 mₖ</th><th scope="col">降階 m̂ₖ</th><th scope="col">相對誤差</th><th scope="col">理論匹配</th></tr></thead><tbody id="arnoldi-moments"></tbody></table></div>
+<div id="arnoldi-matrix" class="small-matrix-output"></div>
+<div class="plot-frame"><svg id="arnoldi-plot" viewBox="0 -15 780 350" role="img" aria-label="完整四階 RC 模型與降階模型的頻率響應比較"><g id="arnoldi-grid"></g><path id="arnoldi-full" class="full-line"></path><path id="arnoldi-reduced" class="reduced-line"></path></svg></div><div class="plot-legend"><span class="full-text">━━ 完整模型</span><span class="reduced-text">┄┄ 降階模型</span><span>橫軸 ω（rad/s），縱軸 |H|（dB）</span></div>
+<noscript><p class="callout">無 JavaScript 時，請使用第 11 節的完整靜態算例；本互動圖表不計算。</p></noscript>
+</div>
+</section>
+
+<section id="pvl"><div class="section-head"><span class="kicker">07 / TWO SIDES · LANCZOS · PVL</span><h2>小三對角矩陣，提供 Padé 的 poles 與 zeros</h2><p><span  class="source" title="原始講義僅供本機查閱">P2 p.42–52</span></p></div>
+<div class="equation"><div>span(V)=K_q(A,r)</div><div>span(W)=K_q(Aᵀ,d)</div><div>WᵀV=I</div><div>T_q=WᵀAV　（三對角）</div><div>Ĥ=dᵀV(I−sT_q)⁻¹Wᵀr</div></div>
+<p>選 v₁=r/α、w₁=d/β，αβ=dᵀr≠0，並保持標準雙正交，可得到 dᵀV=βe₁ᵀ、Wᵀr=αe₁。</p>
+<div class="equation" id="pvl-transfer"><div>Ĥ=(dᵀr)e₁ᵀ(I−sT_q)⁻¹e₁</div><div>　=(dᵀr) det(I−sT′_q)</div><div>　　/det(I−sT_q)</div><div>T′_q：刪 T_q 的第 1 列與第 1 欄</div><div>候選 poles：1/λ(T_q)</div><div>候選 zeros：1/λ(T′_q)</div></div>
+<p>取 (1,1) 元素的 cofactor 即得到 determinant 比值。非零特徵值才有有限倒數；真正的零／極點須先約去共同因子。q=1 時空矩陣的 determinant 定為 1，通常無有限 zero。</p>
+<div class="two-col"><div class="card"><h3>Arnoldi</h3><p>一組 Euclidean 正交基底；每步與全部已有基底做正交化。一般得到上 Hessenberg；正交化較昂貴，基底保存需約 O(nq)。</p></div><div class="card"><h3>雙側 Lanczos／PVL</h3><p>左右兩組雙正交基底；理想短遞迴只使用最近兩個向量。每步涉及 A 和 Aᵀ 的作用，得到三對角 T_q；可能出現 serious breakdown、loss of biorthogonality。</p></div></div>
+<details><summary>看懂三項遞迴：一個一致的雙正交版本</summary><div class="details-body"><p>以下為標準精確算術寫法，和講義的每欄 Euclidean 正規化版本分開看。令 v₀=w₀=0，β₁=γ₁=0，w₁ᵀv₁=1。</p><pre class="algorithm">αⱼ = wⱼᵀA vⱼ
+p = A vⱼ − αⱼvⱼ − βⱼvⱼ₋₁
+q = Aᵀwⱼ − αⱼwⱼ − γⱼwⱼ₋₁
+δ = qᵀp
+若 δ 太小：處理 breakdown／look-ahead
+γⱼ₊₁ = √|δ|，βⱼ₊₁ = δ / γⱼ₊₁
+vⱼ₊₁ = p / γⱼ₊₁
+wⱼ₊₁ = q / βⱼ₊₁</pre><p>如此 wⱼ₊₁ᵀvⱼ₊₁=1。T 的對角為 α；上次對角 β、下次對角 γ。一般非對稱時 β 與 γ 不必相等。浮點實作可能需要重正交，不能把理想短遞迴視為永遠不需修正。</p></div></details>
+<div class="callout warn"><p><span class="tag extra">P2 p.45–47 正規化核對</span> p.45 所謂「two sets of orthonormal basis」應理解為交叉雙正交，非兩組各自 Euclidean 正交。p.46 分別以 ‖v‖、‖w‖ 正規化時，WᵀV=Δ（對角元素 δⱼ），一般 <b>Δ≠I</b>；這時投影算子應為 Δ⁻¹WᵀAV。要使用 p.47 的 T=WᵀAV，需先將基底調成 WᵀV=I。</p></div>
+<div class="callout"><p><b>PVL 與 AWE 的關係：</b>非退化且精確算術下，兩者可給出相同的 Padé moment matching；PVL 用基底／小矩陣避開 AWE 的顯式病態求係數步驟。P2 p.51 的 2q 次前後代入，是左右 q 步算子作用的成本概念；LU、轉置解、稀疏 fill-in、重正交與 breakdown 都影響實際成本。</p></div>
+<p class="signal">Ritz values 是小投影矩陣的特徵值，可近似相關模態；不是保證一定抓到按任意排序定義的「q 個最主導特徵值」。dᵀr=0 的初始化也需另外策略，不能除以零套 e₁ 公式。</p>
+</section>
+
+<section id="quality"><div class="section-head"><span class="kicker">08 / ACCURACY · STABILITY · PASSIVITY</span><h2>能看起來準確，不等於能安心當端口模型</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.38</span> · <span  class="source" title="原始講義僅供本機查閱">P2 p.41、53–55</span></p></div>
+<div class="notation"><div><b>準確度</b><span>指定頻帶的 H(jω) 與 Ĥ(jω) 是否接近？代表輸入的 y(t) 是否合格？</span></div><div><b>穩定性</b><span>有限 proper 傳遞函數的極點是否在 Re(s)&lt;0？descriptor 內部條件另檢查。</span></div><div><b>被動性</b><span>零初始能量下，端口模型不會自行產生淨能量；需要物理上相配的輸入輸出。</span></div></div>
+<div class="equation"><div>對適用的實有理阻抗／導納模型：</div><div>H(s) 在 Re(s)&gt;0 解析</div><div>H(s)+H(s)ᴴ ⪰0，Re(s)&gt;0</div><div>　（positive-real 的核心條件）</div></div>
+<p>ᴴ 為共軛轉置；實系統另有相應實性條件。這裡是端口阻抗／導納模型的標準判斷方向，<b>不是任何電壓傳遞函數都必須正實</b>。無耗損被動系統可有虛軸模態，因此被動與嚴格漸近穩定也不能簡單互換。</p>
+<div class="card formula-card" id="prima-formula"><h3>PRIMA：找 Krylov 基底，但投影原 MNA 資料</h3><div class="equation"><div>Cẋ+Gx=Bu，y=Bᵀx</div><div>Ĉ=VᵀCV，Ĝ=VᵀGV</div><div>B̂=VᵀB，ŷ=B̂ᵀz</div></div><p>講義以相配端口模型說明同餘投影。PRIMA 以 block Arnoldi 找 V，對適當的被動 RLC 表示做同餘降階，保持被動性；不能僅憑抽象式 W=V 就對所有系統作保證。 <a class="source" href="https://bioee.ee.columbia.edu/courses/ee6321/papers/00712097.pdf" target="_blank" rel="noopener">Odabasioglu、Celik、Pileggi：PRIMA 原論文 ↗</a></p></div>
+<details><summary>一個容易檢查的充分條件：RC 型能量證明</summary><div class="details-body"><p><span class="tag extra">條件補充</span> 假設 C=Cᵀ⪰0、G=Gᵀ⪰0、y=Bᵀx，且模型可適當求解。儲能 E=½xᵀCx。</p><div class="equation"><div>Ė=xᵀCẋ=xᵀBu−xᵀGx</div><div>　=uᵀy−xᵀGx≤uᵀy</div><div>Ĉ=VᵀCV⪰0</div><div>Ĝ=VᵀGV⪰0</div></div><p>對降階状态得到同樣能量不等式，因而保被動。一般 RLC 的 MNA 可能有非對稱／代數區塊，需使用其正確儲能結構與端口表示，不能直接假設全部 G 都對稱正定。</p></div></details>
+<div class="callout warn"><p><b>必考區分：</b>矩匹配不保證左半平面極點；穩定模型不一定被動；兩個各自穩定模型互連也不自動穩定。PRIMA 的重點是保被動，不是「Arnoldi 本身永遠保被動」。原論文以端口互連例子說明被動性的必要性。 <a class="source" href="https://bioee.ee.columbia.edu/courses/ee6321/papers/00712097.pdf" target="_blank" rel="noopener">PRIMA：穩定與被動的區分 ↗</a></p></div>
+<p class="signal">驗證被動性不能只看有限頻率採樣的曲線；極點、邊界與正實條件還需合適的結構性或分析性檢查。本頁的互動教學 RC 模型因正權重／同餘結構可證被動，並非用掃頻作證明。</p>
+</section>
+
+
+<section id="bt"><div class="section-head"><span class="kicker">09 / BALANCED TRUNCATION</span><h2>保留同時能被激發、也能被看見的狀態</h2><p><span  class="source" title="原始講義僅供本機查閱">P1 p.39–42</span></p></div>
+<p>這節另用標準連續時域模型 ẋ=Aₜx+Bₜu、y=Lₜx；<b>Aₜ 不是前面展開用的 −G⁻¹C</b>。經典 BT 先假設 Aₜ 是 Hurwitz 穩定；要對所有方向作可逆平衡，還需最小實現（可控、可觀）。</p>
+<div class="equation" id="bt-gramians"><div>AₜM+MAₜᵀ+BₜBₜᵀ=0</div><div>AₜᵀN+NAₜ+LₜᵀLₜ=0</div><div>M：controllability Gramian</div><div>N：observability Gramian</div><div>σᵢ=√λᵢ(MN)</div></div>
+<p>本頁以 N 代替講義的 observability Gramian W，避免與左投影基底混淆。M、N 對穩定系統是半正定；在最小實現下正定。σᵢ 是 Hankel singular values，排序 σ₁≥…≥σ_n≥0。</p>
+<div class="card formula-card"><h3>沿用 P1 的 Cholesky 方向，推得平衡矩陣 P</h3><div class="equation"><div>M=RᵀR</div><div>RNRᵀ=UΣ²Uᵀ</div><div>P=RᵀUΣ⁻¹ᐟ²</div><div>x=Pξ</div><div>M̄=P⁻¹MP⁻ᵀ=Σ</div><div>N̄=PᵀNP=Σ</div><div>Ā=P⁻¹AₜP</div><div>B̄=P⁻¹Bₜ，L̄=LₜP</div></div><p>在 σᵢ&gt;0 的方向使用 Σ⁻¹ᐟ²；非最小模型的零方向先移除或使用合適秩揭露方法，不可盲目取倒數。</p></div>
+<div class="equation"><div>Ā=[A₁₁ A₁₂；A₂₁ A₂₂]</div><div>B̄=[B₁；B₂]，L̄=[L₁ L₂]</div><div>保留前 q 個較大 σ：</div><div>A_red=A₁₁，B_red=B₁，L_red=L₁</div></div>
+<div class="two-col"><div class="card"><h3>BT 選什麼？</h3><p>能量上同時可控與可觀的方向，並不是只選最慢極點，也不是直接要求 m₀…m₂q₋₁ 相同。截斷的是平衡後的狀態區塊。</p></div><div class="card"><h3>本講要記的成本</h3><p>經典稠密作法的 Lyapunov／Schur／平衡運算約 O(n³)，Gramian 儲存約 O(n²)。對非常大且稀疏的電路，少量 Krylov 解更具計算吸引力；大型低秩 BT 是額外方法，不是本講的主要演算法。</p></div></div>
+</section>
+
+<section id="extensions"><div class="section-head"><span class="kicker">10 / EXPANSION POINTS · WAVEFORMS · PARAMETERS</span><h2>展開點決定你先照顧哪裡的動態</h2><p><span  class="source" title="原始講義僅供本機查閱">P2 p.53</span> · <span  class="source" title="原始講義僅供本機查閱">P1 p.46–50</span></p></div>
+<div class="equation" id="shift-formulas"><div>σ=s−s₀，G₀=G+s₀C</div><div>A₀=−G₀⁻¹C，r₀=G₀⁻¹b</div><div>H(s)=dᵀ(I−σA₀)⁻¹r₀</div><div>　=Σₖ(dᵀA₀ᵏr₀)σᵏ</div><div>G₀u₀=b，G₀uₖ=−Cuₖ₋₁</div></div>
+<p>在近關心頻帶的 s₀ 展開，或合併多點的基底，可改善相應區域的近似；每個不同 G₀ 通常需新的分解。複數點常以共軛成對並轉成實基底，才方便輸出實係數模型。<b>Frequency hopping 並不自動保證穩定或被動。</b></p>
+<div class="card formula-card" id="z-moments"><h3>Backward Euler 的 z-moment：就是離散脈衝取樣</h3><p>令 h&gt;0、γ=1/h、D=G+γC。講義採用 Cẋ+Gx=Fu 及零初始條件：</p><div class="equation"><div>Dxₖ₊₁=γCxₖ+Fuₖ</div><div>Φ=D⁻¹γC，R_γ=D⁻¹F</div><div>X₊(z)=z(zD−γC)⁻¹F U(z)</div><div>　=(I−z⁻¹Φ)⁻¹R_γU(z)</div><div>T(z)=Σᵢ₌₀∞Mᵢz⁻ⁱ</div><div>Mᵢ=ΦⁱR_γ</div></div><p>此處定義 X₊(z)=Σₖ₌₀∞xₖ₊₁z⁻ᵏ；普通 X(z)=Σₖ₌₀∞xₖz⁻ᵏ 則多一個 z⁻¹。T 是 X₊/U 的 state/input transfer；輸出還需左乘 L。依此索引約定，M₀=R_γ 對應第一個非零 state sample x₁；Mᵢ 對應 xᵢ₊₁。換輸入／輸出索引，可能多一個 z⁻¹ 延遲。</p>
+<div class="equation"><div>(G+sC)⁻¹F</div><div>　=Σᵢ₌₀∞(−D⁻¹C)ⁱR_γ(s−γ)ⁱ</div><div>　=Σᵢ₌₀∞(−1)ⁱγ⁻ⁱMᵢ(s−γ)ⁱ</div></div><p>Φ=γD⁻¹C 與 −D⁻¹C 只差非零純量，因此它們與同一 R_γ 產生相同的 Krylov 子空間。匹配前幾個 z-moment，對應匹配前幾個離散脈衝樣本。</p></div>
+<div class="callout warn"><p><span class="tag extra">P1 p.47 公式核對</span> 底部的 (s−γ)<sup>−i</sup> 與普通 Taylor 展開不一致，也少了 (−1)ⁱ；由 resolvent 展開可得上式的 <b>(s−γ)ⁱ</b>。P1 p.48 的「better stability」是所展示方法／算例的觀察；良好 waveform matching 不是任意模型的穩定性證明。</p></div>
+<div class="two-col"><div class="card"><h3>參數化降階</h3><div class="equation"><div>C(p)ẋ+G(p)x=F(p)u</div><div>y=L(p)x</div></div><p>參數 p 可以是幾何、材料或耦合。講義介紹 nominal projection、interpolation、symbolic moments；目的是增加巨集模型的重用彈性。</p></div><div class="card"><h3>名目基底不是全範圍保證</h3><p>可在 p₀ 找 V、W，再投影其他 p 的矩陣；也可合併多參數點的空間。仍須對允許範圍檢查誤差與結構；P1 p.50 的擾動算例，不證明任意參數都準。</p></div></div>
+</section>
+
+<section id="practice"><div class="section-head"><span class="kicker">11 / WORKED EXAMPLES &amp; COMMON TRAPS</span><h2>兩個小算例，把 moment、pole 與投影串起來</h2><p>以下為依本講公式設計的教學延伸，數值已另外核對。靜態算例可直接列印、離線閱讀。</p></div>
+<div class="card formula-card" id="two-pole-example"><h3>算例 A：有慢項與快項，但一階 Padé 不直接保留慢極點</h3><div class="equation"><div>H(s)=0.7/(1+s)+0.3/(1+0.01s)</div><div>　=(1+0.307s)/(1+1.01s+0.01s²)</div><div>m₀=1，m₁=−0.703</div><div>m₂=0.70003，m₃=−0.7000003</div><div>[0/1]：Ĥ₁=1/(1+0.703s)</div><div>p̂₁=−1/0.703≈−1.422475</div></div><p>原系統極點為 −1、−100；一階近似匹配 DC gain 和第一矩，卻不等於單純留下 −1。相對於講義的 impulse pole/residue 記號，殘量為 κ₁=0.7、κ₂=30。</p><div class="equation"><div>[1/2]：</div><div>−0.703a₁+a₂=−0.70003</div><div>0.70003a₁−0.703a₂=0.7000003</div><div>⇒ a₁=1.01，a₂=0.01</div><div>b₀=1，b₁=−0.703+1.01=0.307</div></div><p>q=2 恰好恢復此二階模型；這個算例可精確解，不表示高階 AWE 一般良態。零點為 −1/0.307≈−3.257329。</p></div>
+<div class="card lab pole-lab" id="pole-lab"><h3>互動：矩匹配保住低頻，波形會差多少？</h3><p>令慢時間常數固定 1 s，調整其權重 α 與快時間常數 τ_f。H=α/(1+s)+(1−α)/(1+τ_fs)；一階 τ̂=α+(1−α)τ_f。此處 α 是正權重，和 Lanczos 的 αⱼ 無關。</p>
+<div class="lab-controls"><label for="pole-alpha">慢項權重 α（0～1）<input type="number" id="pole-alpha" min="0" max="1" step="0.05" value="0.7"></label><label for="pole-tau">快時間常數 τ_f（0.001～0.5 s）<input type="number" id="pole-tau" min="0.001" max="0.5" step="0.001" value="0.01"></label></div>
+<div class="lab-presets"><button type="button" class="button" id="pole-reset">回到算例 A</button><button type="button" class="button" id="pole-fast">快項占 90%</button><button type="button" class="button" id="pole-pure">只有慢項</button></div>
+<p class="calc-error" id="pole-error" role="alert" hidden></p><p class="lab-result" id="pole-status" aria-live="polite">啟用 JavaScript 後可比較矩、極點與階躍響應。</p>
+<div class="table-wrap"><table class="moment-table"><caption>一階模型匹配 k=0、1；後面只在特殊情形相同</caption><thead><tr><th scope="col">k</th><th scope="col">完整 moment</th><th scope="col">一階 moment</th><th scope="col">差值 m̂ₖ−mₖ</th></tr></thead><tbody id="pole-moments"></tbody></table></div>
+<div class="plot-frame"><svg id="pole-plot" viewBox="0 -15 780 350" role="img" aria-label="兩極點模型與一階矩匹配模型的單位階躍響應"><g id="pole-grid"></g><path id="pole-full" class="full-line"></path><path id="pole-reduced" class="reduced-line"></path></svg></div><div class="plot-legend"><span class="full-text">━━ 完整模型</span><span class="reduced-text">┄┄ 一階近似</span><span>橫軸 t（s），縱軸 y；零初值、單位階躍</span></div>
+<noscript><p class="callout">無 JavaScript 時，直接使用上方算例 A 的數值與公式。</p></noscript>
+</div>
+<div class="card formula-card" id="arnoldi-static"><h3>算例 B：互動 RC 模型的 q=1 投影</h3><div class="equation"><div>v₁=b/‖b‖=(1,1,1,1)ᵀ/2</div><div>T₁=v₁ᵀ(−C)v₁=−0.3575</div><div>r̂=v₁ᵀb=2，d̂ᵀ=dᵀv₁=0.5</div><div>Ĥ=1/(1+0.3575s)</div><div>m₀=m̂₀=1</div><div>m₁=m̂₁=−0.3575</div><div>m₂=0.275225</div><div>m̂₂=0.12780625</div></div><p>雖然只取一個向量，此對稱相配例能匹配前 2 個矩；q=4 包含全部空間，則輸入輸出響應一致。一般非對稱單側不能類推。</p></div>
+<div class="table-wrap"><table class="comparison"><thead><tr><th scope="col">容易背錯</th><th scope="col">應記住的判斷</th></tr></thead><tbody><tr><td>m₁＝正延遲</td><td>本講 m₁=H′(0)；τ_E=−m₁/m₀。</td></tr><tr><td>λ(A) 就是物理極點</td><td>(I−sA) 記號下，p=1/λ。</td></tr><tr><td>q 維一定 2q 矩</td><td>要分一側、兩側、對稱與 block。</td></tr><tr><td>WᵀV=I 是各自正交</td><td>雙正交只指交叉內積。</td></tr><tr><td>小模型較高階必定更準</td><td>病態、round-off、頻帶與投影會影響。</td></tr><tr><td>被動等於穩定</td><td>兩種性質；還需區分嚴格穩定與無耗損模態。</td></tr><tr><td>換展開點一定保穩定</td><td>局部精度改善不是結構性保證。</td></tr><tr><td>BT 就是刪快極點</td><td>平衡可控／可觀後按 σ 截斷。</td></tr></tbody></table></div>
+<div class="callout"><p><b>閉卷最後一分鐘：</b>H=dᵀ(G+sC)⁻¹b → Gu₀=b、Guₖ=−Cuₖ₋₁ → [q−1/q] 匹配 2q 矩 → 四個投影矩陣 → Arnoldi 正交／PVL 雙正交 → 分開驗收準確度、穩定性、被動性。</p></div>
+<div class="prior-links"><a href="unit11_lec11_review.html">← Unit 11：Quasi-Newton</a><a href="unit06_lec06_review.html">複習 Unit 6 的 Krylov 解法</a><a href="#must">↑ 回必背清單</a></div>
+</section>
+
+<section id="quiz"><div class="section-head"><span class="kicker">12 / CLOSED-BOOK CHECK</span><h2>32 題閉卷自測</h2><p>先試著默寫，再展開答案。能解釋每個公式的前提，才算記牢。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收合全部答案</button></div><details class="quiz"><summary><span class="q-number">01</span>MOR 降低的是什麼維度？</summary><div class="answer"><p>內部狀態 n→q；輸入與輸出端口維度保持。目標是保留指定頻帶／激勵的輸入輸出行為。<span class="source"> P1 p.35–38</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">02</span>為何稀疏不代表必定可低階準確近似？</summary><div class="answer"><p>稀疏有利計算，但是否可降階取決於輸入輸出可見的有效動態與容許誤差；仍可能需要很多重要模態。<span class="source"> P1 p.31–32；條件補充</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">03</span>零初始條件下，如何從 DAE 得 H(s)？</summary><div class="answer"><p>(G+sC)X=bU；Y=dᵀX，所以 H=dᵀ(G+sC)⁻¹b。<span class="source"> P2 p.6–7</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">04</span>若 x₀≠0，Y=HU 還完整嗎？</summary><div class="answer"><p>不完整。Y=HU+dᵀ(G+sC)⁻¹Cx₀；額外項是初始狀態的響應。<span class="source"> P2 p.6–7</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">05</span>A=−G⁻¹C 的 λ=−0.01，候選極點是多少？</summary><div class="answer"><p>p=1/λ=−100；不是 −0.01。這個 A 的單位與標準時域系統矩陣相反。<span class="source"> P2 p.10</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">06</span>m₁ 是 H′(0) 還是 −H′(0)？</summary><div class="answer"><p>本講 m₁=H′(0)=−∫t h(t)dt。正平均延遲為 −m₁/m₀。<span class="source"> P1 p.22</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">07</span>如何算前三個 moment 而不形成矩陣逆？</summary><div class="answer"><p>依序解 Gu₀=b、Gu₁=−Cu₀、Gu₂=−Cu₁，再取 m₀=dᵀu₀、m₁=dᵀu₁、m₂=dᵀu₂。<span class="source"> P2 p.17</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">08</span>單一 RC，m₀、m₁、m₂、t₅₀ 各是多少？</summary><div class="answer"><p>H=1/(1+RCs)：m₀=1、m₁=−RC、m₂=(RC)²；t₅₀=RC ln 2。<span class="source"> P1 p.21–22；延伸</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">09</span>RC 樹的旁支電容為何影響輸出延遲？</summary><div class="answer"><p>它的充電電流經過共享的上游電阻，所以貢獻 CⱼR_shared(k,j)。不是只加根到輸出路徑上的電容。<span class="source"> P1 p.24</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">10</span>[p/q] 的未知數為何是 p+q+1？</summary><div class="answer"><p>分子 p+1 個係數，分母的常數項固定 1，尚有 q 個係數。<span class="source"> P2 p.12</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">11</span>[q−1/q] 要匹配哪些 moment？</summary><div class="answer"><p>m₀…m₂q₋₁，共 2q 個。分子 q 個係數、分母 q 個係數。<span class="source"> P2 p.15</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">12</span>q=2 的分母系統怎麼寫？</summary><div class="answer"><p>[[m₁,m₀],[m₂,m₁]][a₁,a₂]ᵀ=−[m₂,m₃]ᵀ。分子 b₀=m₀、b₁=m₁+a₁m₀。<span class="source"> P2 p.18–20</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">13</span>m₀=2、m₁=−6 的一階 Padé 是什麼？</summary><div class="answer"><p>a₁=3、b₀=2；Ĥ=2/(1+3s)，極點 −1/3；平均延遲 3。<span class="source"> P2 p.18–20；算例</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">14</span>AWE 越算越高階為何可能更差？</summary><div class="answer"><p>矩向量方向逐漸近相依，使係數系統病態，round-off 受放大；新增 moment 不能補救已丟失的線性獨立資訊。<span class="source"> P2 p.21–23</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">15</span>MNA 投影四個矩陣，請閉卷默寫。</summary><div class="answer"><p>Ĉ=WᵀCV、Ĝ=WᵀGV、b̂=Wᵀb、d̂ᵀ=dᵀV；Ĥ=d̂ᵀ(Ĝ+sĈ)⁻¹b̂。<span class="source"> P2 p.29–30</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">16</span>WᵀV=I 能推出 WᵀGV=I 嗎？</summary><div class="answer"><p>不能。只有 G=I 等特殊情況才直接成立；descriptor 投影與正規化系統投影不能混用。<span class="source"> P2 p.27、29；澄清</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">17</span>何時小模型可以與原模型完全等價？</summary><div class="answer"><p>若 r∈span(V) 且 span(V) 對 A 不變，AV=VT，配合必要可逆條件，可保持整個指定傳遞函數；一般有限 Krylov 只匹配有限 moment。<span class="source"> P2 p.31–37</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">18</span>Arnoldi 為何不用先算完 r、Ar、A²r？</summary><div class="answer"><p>因為原始冪向量可能嚴重近相依。每次以已正規化的 vⱼ 產生 Avⱼ，再立刻正交化，保持可靠基底。<span class="source"> P2 p.38–40</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">19</span>Arnoldi 得到上 Hessenberg 還是三對角？</summary><div class="answer"><p>一般是上 Hessenberg；對稱矩陣的特殊情形可縮為三對角。一般雙側 Lanczos 產生三對角。<span class="source"> P2 p.40、43、47；標準式</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">20</span>正交化後範數為零時怎麼辦？</summary><div class="answer"><p>精確算術表示 Krylov 子空間封閉，可停止；浮點數則需檢查容差與是否數值退化，不能直接除以零。<span class="source"> P2 p.40</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">21</span>q 維 Arnoldi 一定匹配 2q 個 moment 嗎？</summary><div class="answer"><p>不一定；一般一側是 q 個。兩側 SISO Krylov 在合適條件下為 2q；對稱相配的特殊一側也可達 2q。<span class="source"> P1 p.45；P2 p.42–48</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">22</span>WᵀV=I 是否表示 WᵀW=VᵀV=I？</summary><div class="answer"><p>不表示；這是兩組基底交叉的雙正交。一般非對稱 Lanczos 的每一組不一定自身正交。<span class="source"> P2 p.42、45–46；核對</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">23</span>PVL 為何比較可靠？</summary><div class="answer"><p>直接以兩側 Krylov／Lanczos 建小矩陣，避免顯式形成與解病態的 moment 係數系統；仍須處理雙正交退化與有限精度。<span class="source"> P2 p.23、42–51</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">24</span>若 T₂=[[-2,1],[1,−3]]，PVL 候選 poles 與 zero 是什麼？</summary><div class="answer"><p>det(I−sT₂)=1+5s+5s²；候選 poles=(−5±√5)/10。T′=[−3]，候選 zero=−1/3。<span class="source"> P2 p.48、52；算例</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">25</span>「穩定」是否足夠作為電路端口模型？</summary><div class="answer"><p>不夠。穩定只控制模態增長；被動限制能量產生。非被動但穩定的模型互連後仍可能不穩定。<span class="source"> P2 p.41、54；PRIMA 核對</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">26</span>任意系統採 W=V 就一定被動嗎？</summary><div class="answer"><p>不。PRIMA 依賴原始被動 RLC 結構、正確端口表示與同餘投影；不是任意抽象模型的無條件保證。<span class="source"> P2 p.41；條件補充</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">27</span>Balanced truncation 保留的是慢極點嗎？</summary><div class="answer"><p>它按平衡後的 Hankel singular values 選狀態，重視同時可控與可觀的方向；不只是挑最慢極點。<span class="source"> P1 p.39–42</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">28</span>為何 BT 經典稠密作法比 Krylov 昂貴？</summary><div class="answer"><p>需解兩個 n 階 Lyapunov 方程並平衡／分解，經典方法約 O(n³)、儲存 O(n²)；Krylov 主要是少量稀疏解與基底運算。<span class="source"> P1 p.40–44</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">29</span>換 s₀ 後的矩遞迴是什麼？</summary><div class="answer"><p>G₀=G+s₀C；G₀u₀=b、G₀uₖ=−Cuₖ₋₁，H=Σ(dᵀuₖ)(s−s₀)ᵏ。G₀須可逆。<span class="source"> P2 p.53</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">30</span>z-moment 與 s=γ 的 Taylor 係數如何相連？</summary><div class="answer"><p>Mᵢ=(D⁻¹γC)ⁱD⁻¹F，D=G+γC；s=γ 的係數為 (−1)ⁱγ⁻ⁱMᵢ。相同 Krylov 空間，不是負次方展開。<span class="source"> P1 p.46–47；公式核對</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">31</span>名目參數降階為何仍需驗證擾動模型？</summary><div class="answer"><p>在 p₀ 建的基底可能漏掉參數變動後的重要動態；講義算例的 robustness 不代表任意變動皆準確。<span class="source"> P1 p.49–50</span></p></div></details>
+<details class="quiz"><summary><span class="q-number">32</span>選 q 或展開點後，驗收至少看哪四項？</summary><div class="answer"><p>指定頻帶頻響誤差、代表輸入的時域誤差、s 平面穩定性、適用端口模型的被動性；也要看降階成本是否可攤提。<span class="source"> P1 p.32、38；P2 p.54–55</span></p></div></details></section>
+</main></div>
+<footer><div class="wrap"><p>整理來源：<span  title="原始講義僅供本機查閱">Lec 12 Part 1 · Background（54 頁）</span>、<span  title="原始講義僅供本機查閱">Part 2 · Algorithms（56 頁）</span>。Guoyong Shi／上海交通大學／2010。頁碼以各份 PDF 為準，包含封面。</p><p>繁體中文複習頁 · 2026-10-09 · 公式已核對；原投影片簡寫、索引與符號問題已標示。兩個互動為教學延伸；列印時保留靜態算例與所有答案。離線可用，無外部程式或字型依賴。</p></div></footer>
+
+
+
+
+
+<script>
+    (() => {
+      'use strict';
+      const storageKey = 'circuit-sim-unit12-review-v1';
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
+      const checks = Array.from(document.querySelectorAll('.memory input'));
+      const status = document.getElementById('memory-status');
+      const progress = document.getElementById('memory-progress');
+      const themeButton = document.getElementById('theme-button');
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
+      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
+      function updateMemory() {
+        const count = checks.filter(c => c.checked).length;
+        status.textContent = `已掌握 ${count} / ${checks.length}`;
+        progress.value = count;
+        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
+      }
+      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
+      updateMemory();
+      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
+      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
+      updateTheme();
+      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
+      const quizzes = Array.from(document.querySelectorAll('.quiz'));
+      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
+      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
+      let printState = null;
+      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
+      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
+      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
+      const links = Array.from(document.querySelectorAll('nav a'));
+      const sections = Array.from(document.querySelectorAll('main section'));
+      function updateNav() {
+        let current = sections[0];
+        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
+        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
+      }
+      let navPending = false;
+      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
+      window.addEventListener('resize',updateNav);
+      updateNav();
+    })();
+  
+  
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-14)return '0';return Number(n.toPrecision(7)).toString().replace(/-/g,'−');};
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const mv=(A,v)=>A.map(r=>dot(r,v));
+const norm=v=>Math.hypot(...v);
+const line=(pts,x,y)=>pts.map((p,i)=>(i?'L':'M')+x(p).toFixed(3)+','+y(p).toFixed(3)).join(' ');
+function axes(target,xTicks,yTicks,x,y,label){
+ let s='';for(const [value,text] of xTicks){const at=x(value);s+='<line class="grid-line" x1="'+at+'" y1="20" x2="'+at+'" y2="255"></line><text x="'+at+'" y="281" text-anchor="middle">'+text+'</text>';}
+ for(const [value,text] of yTicks){const at=y(value);s+='<line class="grid-line" x1="72" y1="'+at+'" x2="735" y2="'+at+'"></line><text x="60" y="'+(at+5)+'" text-anchor="end">'+text+'</text>';}
+ s+='<text x="734" y="304" text-anchor="end">'+label+'</text>';$(target).innerHTML=s;
+}
+function simpleFreq(alpha,tau,w){
+ function term(t){const d=1+(w*t)**2;return [1/d,-w*t/d];}
+ const a=term(1),b=term(tau),hat=term(alpha+(1-alpha)*tau);
+ return {w,full:a.map((x,i)=>alpha*x+(1-alpha)*b[i]),reduced:hat};
+}
+function poleUpdate(){
+ const fields=[$('pole-alpha'),$('pole-tau')],limits=[[0,1],[.001,.5]],values=fields.map(e=>Number(e.value));
+ let invalid=false;fields.forEach((e,i)=>{const bad=e.value.trim()===''||!Number.isFinite(values[i])||values[i]<limits[i][0]||values[i]>limits[i][1];e.setAttribute('aria-invalid',String(bad));invalid=invalid||bad;});
+ const status=$('pole-status');for(const key of Object.keys(status.dataset))delete status.dataset[key];
+ if(invalid){
+  $('pole-error').hidden=false;$('pole-error').textContent='請輸入有效數值：α 在 0～1，τ_f 在 0.001～0.5 s。';
+  status.textContent='輸入不完整或超出範圍，先修正再計算。';$('pole-moments').innerHTML='';
+  $('pole-full').setAttribute('d','');$('pole-reduced').setAttribute('d','');return;
+ }
+ $('pole-error').hidden=true;const [alpha,tau]=values,tauhat=alpha+(1-alpha)*tau;
+ const moments=Array.from({length:4},(_,k)=>(-1)**k*(alpha+(1-alpha)*tau**k)),hat=Array.from({length:4},(_,k)=>(-tauhat)**k);
+ const samples=[];for(let i=0;i<=100;i++)samples.push(i*.001);for(let i=1;i<=490;i++)samples.push(.1+i*.01);
+ const steps=samples.map(t=>({t,full:1-alpha*Math.exp(-t)-(1-alpha)*Math.exp(-t/tau),reduced:1-Math.exp(-t/tauhat)}));
+ const maxError=Math.max(...steps.map(v=>Math.abs(v.full-v.reduced)));
+ const frequencies=[0,.1,1,10,100,1000].map(w=>simpleFreq(alpha,tau,w));
+ status.dataset.state='valid';status.dataset.model=JSON.stringify({alpha,tau,tauhat,moments,hat,steps,frequencies,maxError});
+ status.textContent='τ̂='+fmt(tauhat)+' s；一階極點 '+fmt(-1/tauhat)+' s⁻¹；0～5 s 取樣最大絕對波形誤差 '+fmt(maxError)+'。這是取樣值，非連續最大值保證。'+(alpha===0||alpha===1?' 只有一項有效，原模型實際為一階，曲線重合。':' 原始候選極點為 −1 與 '+fmt(-1/tau)+'；兩階模型可完整表示。');
+ $('pole-moments').innerHTML=moments.map((m,k)=>'<tr><td>'+k+'</td><td>'+fmt(m)+'</td><td>'+fmt(hat[k])+'</td><td>'+fmt(hat[k]-m)+'</td></tr>').join('');
+ const x=t=>72+663*t/5,y=v=>255-235*v;
+ axes('pole-grid',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],[[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']],x,y,'t (s)');
+ $('pole-full').setAttribute('d',line(steps,p=>x(p.t),p=>y(p.full)));$('pole-reduced').setAttribute('d',line(steps,p=>x(p.t),p=>y(p.reduced)));
+}
+$('pole-alpha').addEventListener('input',poleUpdate);$('pole-tau').addEventListener('input',poleUpdate);
+function preset(alpha,tau){$('pole-alpha').value=String(alpha);$('pole-tau').value=String(tau);poleUpdate();}
+$('pole-reset').addEventListener('click',()=>preset(.7,.01));$('pole-fast').addEventListener('click',()=>preset(.1,.01));$('pole-pure').addEventListener('click',()=>preset(1,.01));
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div=(a,b)=>{const z=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/z,(a[1]*b[0]-a[0]*b[1])/z];};
+function reducedFreq(T,r,d,w){
+ const n=T.length,M=T.map((row,i)=>row.map((t,j)=>[i===j?1:0,-w*t])),v=r.map(t=>[t,0]);
+ for(let k=0;k<n;k++){
+  let pivot=k;for(let i=k+1;i<n;i++)if(Math.hypot(...M[i][k])>Math.hypot(...M[pivot][k]))pivot=i;
+  [M[k],M[pivot]]=[M[pivot],M[k]];[v[k],v[pivot]]=[v[pivot],v[k]];
+  if(Math.hypot(...M[k][k])<1e-15)throw new Error('Small model solve failed.');
+  for(let i=k+1;i<n;i++){const f=div(M[i][k],M[k][k]);for(let j=k;j<n;j++)M[i][j]=sub(M[i][j],mul(f,M[k][j]));v[i]=sub(v[i],mul(f,v[k]));}
+ }
+ const solution=Array(n);for(let i=n-1;i>=0;i--){let total=v[i];for(let j=i+1;j<n;j++)total=sub(total,mul(M[i][j],solution[j]));solution[i]=div(total,M[i][i]);}
+ return solution.reduce((sum,a,i)=>add(sum,[d[i]*a[0],d[i]*a[1]]),[0,0]);
+}
+function arnoldiUpdate(){
+ const q=Number($('arnoldi-q').value),tau=[1,.3,.1,.03],A=tau.map((t,i)=>tau.map((_,j)=>i===j?-t:0)),b=[1,1,1,1],d=b.map(t=>t/4),V=[[.5,.5,.5,.5]];
+ for(let j=0;j<q-1;j++){
+  let w=mv(A,V[j]);for(let pass=0;pass<2;pass++)for(const v of V){const h=dot(v,w);w=w.map((e,i)=>e-h*v[i]);}
+  const h=norm(w);if(h<1e-13)break;V.push(w.map(e=>e/h));
+ }
+ const n=V.length,T=V.map(vi=>V.map(vj=>dot(vi,mv(A,vj)))),r=V.map(v=>dot(v,b)),dred=V.map(v=>dot(d,v));
+ let state=r.slice();const hat=[];for(let k=0;k<8;k++){hat.push(dot(dred,state));state=mv(T,state);}
+ const moments=Array.from({length:8},(_,k)=>(-1)**k*tau.reduce((s,t)=>s+t**k,0)/4);
+ let orth=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++)orth=Math.max(orth,Math.abs(dot(V[i],V[j])-(i===j?1:0)));
+ function full(w){return tau.reduce((sum,t)=>{const denom=1+(w*t)**2;return add(sum,[.25/denom,-.25*w*t/denom]);},[0,0]);}
+ const frequencies=[0,.1,1,3,10,30,100,1000].map(w=>({w,full:full(w),reduced:reducedFreq(T,r,dred,w)}));
+ const points=Array.from({length:201},(_,i)=>{const w=10**(-1+4*i/200),f=full(w),h=reducedFreq(T,r,dred,w);return {w,full:20*Math.log10(Math.hypot(...f)),reduced:20*Math.log10(Math.hypot(...h))};});
+ const status=$('arnoldi-status');status.dataset.state='valid';status.dataset.model=JSON.stringify({q:n,V,T,r,dred,moments,hat,orth,frequencies});
+ status.textContent='q='+n+'；max |VᵀV−I|='+fmt(orth)+'；此對稱例理論匹配前 '+Math.min(2*n,8)+' 個矩。'+(n===4?' 已含完整空間，頻率響應重合。':' 觀察較高頻帶仍存在的差異。');
+ $('arnoldi-moments').innerHTML=moments.map((m,k)=>'<tr><td>'+k+'</td><td>'+fmt(m)+'</td><td>'+fmt(hat[k])+'</td><td>'+fmt(Math.abs(hat[k]-m)/Math.abs(m))+'</td><td>'+(k<2*n?'是':'無一般保證')+'</td></tr>').join('');
+ $('arnoldi-matrix').innerHTML='<table><caption>小矩陣 T_q=Vᵀ(−C)V；Ĝ=I、Ĉ=−T_q</caption><tbody>'+T.map(row=>'<tr>'+row.map(t=>'<td>'+fmt(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const x=w=>72+663*(Math.log10(w)+1)/4,y=db=>255-235*(db+60)/60;
+ axes('arnoldi-grid',[[.1,'0.1'],[1,'1'],[10,'10'],[100,'100'],[1000,'1000']],[[-60,'−60'],[-40,'−40'],[-20,'−20'],[0,'0']],x,y,'ω (rad/s)');
+ $('arnoldi-full').setAttribute('d',line(points,p=>x(p.w),p=>y(p.full)));$('arnoldi-reduced').setAttribute('d',line(points,p=>x(p.w),p=>y(p.reduced)));
+}
+$('arnoldi-q').addEventListener('change',arnoldiUpdate);
+poleUpdate();arnoldiUpdate();
+})();
+
+
+</script></body></html>

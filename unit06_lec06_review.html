@@ -85,7 +85,7 @@ footer{display:flex;justify-content:space-between;gap:12px;font-size:15px;paddin
 </style>
 </head>
 <body id="top">
-<header><div class="wrap"><a class="logo" href="https://eezyl.github.io/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006e65"/><path d="M7 11H18L24 5M7 18H30M7 25H18L24 31" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL<span>電路模擬　/　06</span></a><div class="flex"><a href="https://eezyl.github.io/circuit-simulation/">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
+<header><div class="wrap"><a class="logo" href="https://eezyl.github.io/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006e65"/><path d="M7 11H18L24 5M7 18H30M7 25H18L24 31" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL<span>電路模擬　/　06</span></a><div class="flex"><a href="index.html">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
 <main class="wrap">
 <div class="hero">
 <div><div class="label">LECTURE 06　 /　迭代線性求解器</div>
@@ -290,7 +290,7 @@ s = rᵀr
 <div class="note"><strong>回到左、右兩個節點。</strong>你可以逐列修正電壓，也可以選一組搜尋方向，讓兩個電壓一起移動。求解器最後交回來的是一組電壓。把它代回 KCL，再問一次「電流差了多少」，才知道這輪求解是否完成。</div>
 <p class="source">依據《Principles of Circuit Simulation》Lecture 6, Iterative Linear Solvers — Classic and Modern Methods（2010-04-22，投影片 1–91）。兩節點電阻電路及互動圖為本頁另設的教學例子。第 66 頁的矩陣用於示範 GMRES。預條件與停止準則為實作補充。</p>
 </section>
-<footer><a href="https://eezyl.github.io/circuit-simulation/">← 回電路模擬目錄</a><a href="#top">回到開頭 ↑</a><a href="https://eezyl.github.io/circuit-simulation/unit07_lec07_review.html">第 7 講　多步法 →</a></footer>
+<footer><a href="index.html">← 回電路模擬目錄</a><a href="#top">回到開頭 ↑</a><a href="unit07_lec07_review.html">第 7 講　多步法 →</a></footer>
 </article></div></main>
 <script>
 const $=id=>document.getElementById(id), txt=(id,s)=>$(id).textContent=s
@@ -399,6 +399,16 @@ $('print').onclick=()=>window.print()
 let opened=[]
 addEventListener('beforeprint',()=>{opened=[...document.querySelectorAll('details:not([open])')];opened.forEach(el=>el.open=true)})
 addEventListener('afterprint',()=>opened.forEach(el=>el.open=false))
+</script>
+<script>
+if(location.protocol==='file:')document.querySelector('a.logo').href='../eezyl.github.io/index.html'
+try{
+ const id='c06',historyKey='eezyl.history'
+ localStorage.setItem('circuit-sim-index-last-unit','6')
+ localStorage.setItem('eezyl.lastCircuit','6')
+ const recent=JSON.parse(localStorage.getItem(historyKey)||'[]')
+ localStorage.setItem(historyKey,JSON.stringify([id,...recent.filter(item=>item!==id)].slice(0,26)))
+}catch{}
 </script>
 </body>
 </html>

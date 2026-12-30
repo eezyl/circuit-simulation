@@ -100,7 +100,7 @@ footer{justify-content:space-between;font-size:15px;padding:28px 0 46px}
 @media print{header,.toc,.menu,.actions,button,input,.hint,footer{display:none}.frame,.intro,.content{display:block;width:100%}article{width:100%;max-width:none}body{font-size:11pt;background:white}.scope{max-width:430px;margin:10px auto}*{print-color-adjust:exact}.eq,.note,.lab,figure,details,table{break-inside:avoid}h2,h3{break-after:avoid}section{padding:16px 0}.lab svg{max-height:240px}}
 </style></head>
 <body id="top">
-<header><div class="frame"><a class="brand" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" fill="none" stroke="#fff" stroke-width="3"/></svg>EEZYL<span>電路模擬　/　07</span></a><div class="actions"><a href="https://eezyl.github.io/circuit-simulation/">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
+<header><div class="frame"><a class="brand" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" fill="none" stroke="#fff" stroke-width="3"/></svg>EEZYL<span>電路模擬　/　07</span></a><div class="actions"><a href="index.html">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
 <main class="frame">
 <div class="intro">
 <div><div class="deck">LECTURE 07　 /　線性多步積分法</div>
@@ -287,7 +287,7 @@ footer{justify-content:space-between;font-size:15px;padding:28px 0 46px}
 <details><summary>④ Newton 已經收斂，為什麼還需要再跑一次較小步長？</summary><p>把第一節的線性電路當成反例。BE 在 h = 1 ms 時，0.5 V 完全滿足離散方程，但和真解 0.3679 V 仍有差距。改用兩個 0.5 ms 的步長，同一時間會得到 (2/3)² ≈ 0.4444 V。只有把終點固定再縮步，才能觀察時間離散造成的偏差。</p></details>
 <p class="ref">依據 Guoyong Shi，上海交通大學《Principles of Circuit Simulation》，Lecture 7, Linear Multi-Step Integration Method，2010 年春季，第 1–25 頁。RC 電路、數值實驗、變步長 BDF2 與非線性支路為本頁延伸示例。公式採講義的左側加號與 α₀ = 1 慣例。</p>
 </section>
-<footer><a href="https://eezyl.github.io/circuit-simulation/unit06_lec06_review.html">← 第 6 講　迭代求解</a><a href="#top">回到開頭 ↑</a><a href="https://eezyl.github.io/circuit-simulation/unit08_lec08_review.html">第 8 講　穩定性 →</a></footer>
+<footer><a href="unit06_lec06_review.html">← 第 6 講　迭代求解</a><a href="#top">回到開頭 ↑</a><a href="index.html">回課程目錄 →</a></footer>
 </article></div></main>
 <script>
 'use strict';
@@ -407,5 +407,15 @@ addEventListener('beforeprint',()=>{folded=all('details:not([open])');folded.for
 addEventListener('afterprint',()=>folded.forEach(x=>x.open=false));
 addEventListener('scroll',scrollUpdate,{passive:true});
 scope();test('TR');curves();newton();scrollUpdate();
+</script>
+<script>
+if(location.protocol==='file:')document.querySelector('a.brand').href='../eezyl.github.io/index.html'
+try{
+ const id='c07',historyKey='eezyl.history'
+ localStorage.setItem('circuit-sim-index-last-unit','7')
+ localStorage.setItem('eezyl.lastCircuit','7')
+ const recent=JSON.parse(localStorage.getItem(historyKey)||'[]')
+ localStorage.setItem(historyKey,JSON.stringify([id,...recent.filter(item=>item!==id)].slice(0,26)))
+}catch{}
 </script>
 </body></html>

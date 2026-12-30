@@ -1,473 +1,411 @@
-<!DOCTYPE html>
-<html lang="zh-Hant"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
-<meta name="description" content="Lec 7 / Unit 7 繁體中文複習：LMS 通式、FE／BE／TR、測試多項式、係數條件與階數、BDF／Adams、局部誤差、隱式 Newton，附32項必背、24題自測與係數檢查器。">
-<title>Unit 7 · Lec 7｜Linear Multi-Step Methods・重點與必背</title>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 講｜線性多步積分法：從 RC 放電推導下一個時間點</title>
+<meta name="description" content="從一顆電容的放電曲線，動手比較 FE、BE 和梯形法。用多項式推出 BDF 與 Adams 係數，觀察步長、誤差和 Newton 迭代。">
 <style>
-    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
-    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; scroll-padding-top:92px; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
-    a { color:var(--accent); text-underline-offset:4px; }
-    button,input { font:inherit; }
-    button { cursor:pointer; }
-    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
-    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
-    .skip:focus { top:10px; }
-    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
-    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
-    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
-    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
-    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
-    .actions { display:flex; gap:8px; flex-wrap:wrap; }
-    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
-    .button:hover { background:var(--soft); }
-    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
-    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
-    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
-    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
-    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
-    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
-    .hero-note p { margin:0 0 12px; }
-    .hero-note small { color:#d2e7df; font-size:13px; }
-    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
-    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
-    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
-    aside { position:sticky; top:24px; align-self:start; }
-    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
-    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
-    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
-    nav a.active { font-weight:700; }
-    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
-    main { min-width:0; }
-    section { margin-bottom:48px; }
-    .section-head { margin-bottom:22px; }
-    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
-    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
-    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
-    p { margin:0 0 14px; }
-    .muted { color:var(--muted); }
-    .section-head p { color:var(--muted); margin:0; }
-    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
-    .source:hover { text-decoration:underline; }
-    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
-    .card > :first-child { margin-top:0; }
-    .card > :last-child { margin-bottom:0; }
-    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
-    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
-    .callout p:last-child { margin-bottom:0; }
-    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
-    .tag.extra { color:var(--warm); background:var(--warm-soft); }
-    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
-    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
-    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
-    progress::-webkit-progress-bar { background:var(--line); }
-    progress::-webkit-progress-value { background:var(--accent); }
-    progress::-moz-progress-bar { background:var(--accent); }
-    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
-    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
-    .memory label { cursor:pointer; font-size:14px; }
-    .memory b { font-size:15px; display:block; margin-bottom:3px; }
-    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
-    .memory.is-known { background:var(--soft); border-color:var(--line); }
-    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
-    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
-    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
-    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
-    .flow-step b { display:block; font-size:16px; margin:4px 0; }
-    .flow-step span { display:block; font-size:13px; color:var(--muted); }
-    .ingredient-list { margin:0; padding:0; list-style:none; }
-    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
-    .ingredient-list li:last-child { border:0; }
-    .ingredient-list span { color:var(--muted); font-size:14px; }
-    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
-    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
-    th { background:var(--soft); font-weight:700; }
-    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
-    tr:last-child td { border-bottom:0; }
-    td:first-child { font-weight:700; }
-    table.analysis { min-width:560px; }
-    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
-    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
-    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
-    .frac > span:last-child { padding:3px 7px 0; }
-    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
-    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
-    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
-    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
-    .engine-steps li:last-child { border:0; }
-    .engine-steps small { display:block; color:var(--muted); }
-    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
-    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
-    .validation .arrow { font-size:12px; color:var(--muted); }
-    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
-    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
-    .mini-list { padding-left:20px; margin:0; }
-    .mini-list li { padding:3px 0; font-size:14px; }
-    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
-    .topic-row:first-child { padding-top:0; }
-    .topic-row:last-child { border:0; padding-bottom:0; }
-    .topic-row h3 { margin:0 0 8px; font-size:17px; }
-    .topic-row p { margin:0; font-size:14px; }
-    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
-    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
-    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
-    .derivation { padding-left:22px; font-size:14px; }
-    .derivation li { padding:4px 0; }
-    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
-    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    .rc-controls label { display:block; font-size:14px; }
-    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
-    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
-    .rc-result small { display:block; color:var(--muted); font-size:12px; }
-    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
-    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
-    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
-    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
-    details[open] summary { border-bottom:1px solid var(--line); }
-    .details-body { padding:18px; font-size:14px; }
-    .details-body p:last-child { margin-bottom:0; }
-    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
-    .quiz summary::-webkit-details-marker { display:none; }
-    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
-    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
-    .quiz[open] summary::after { content:"−"; }
-    .answer { padding:17px 20px 19px 52px; font-size:14px; }
-    .answer p { margin:0; }
-    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
-    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
-    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
-    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
-    [hidden] { display:none!important; }
-    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
-    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
-    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
-    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
-    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
-  
-
-.equation { font-family:"Cambria Math","Times New Roman",serif; font-size:21px; background:var(--soft); border-radius:8px; padding:16px 20px; margin:16px 0; overflow:auto; }
-.equation > div { white-space:nowrap; width:max-content; min-width:100%; }
-.equation small { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; color:var(--muted); }
-.matrix-equation { display:flex; align-items:center; justify-content:center; gap:14px; width:max-content; min-width:100%; padding:10px; font-family:"Cambria Math","Times New Roman",serif; font-size:20px; }
-.matrix { display:inline-grid; gap:9px 22px; padding:10px 14px; border-left:2px solid currentColor; border-right:2px solid currentColor; text-align:center; white-space:nowrap; }
-.matrix.three { grid-template-columns:repeat(3,auto); }
-.matrix.one { grid-template-columns:1fr; }
-.matrix-four { grid-template-columns:repeat(4,auto); }
-.matrix-scroll { overflow:auto; margin:16px 0; }
-.stamp { margin:16px 0 24px; }
-.stamp table { min-width:390px; font-variant-numeric:tabular-nums; }
-.stamp caption { text-align:left; padding:12px 16px; font-weight:700; background:var(--soft); font-size:13px; }
-.stamp td:not(:first-child),.stamp th:not(:first-child) { text-align:center; white-space:nowrap; }
-.stamp .rhs { border-left:2px solid var(--accent); }
-.stamp td { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
-.stamp td:first-child { font-family:inherit; font-size:13px; }
-.stamp th { font-size:13px; }
-.stamp td,.stamp th { padding:10px 14px; }
-.stamp.wide table { min-width:570px; }
-.stamp-note { font-size:13px; color:var(--muted); margin-top:-12px; }
-.notation { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
-.notation div { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:16px; }
-.notation b,.notation span { display:block; }
-.notation b { color:var(--accent); }
-.notation span { color:var(--muted); font-size:13px; }
-.comparison { min-width:630px; }
-.circuit-frame { padding:18px; background:var(--soft); border-radius:10px; margin:18px 0; }
-.circuit { max-width:560px; }
-.circuit .accent { stroke:var(--accent); fill:none; stroke-width:2; }
-.circuit .accent-text { fill:var(--accent); }
-.controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:18px 0; }
-.controls label { font-size:13px; display:block; }
-.controls input { display:block; width:100%; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; margin-top:5px; padding:9px 11px; }
-.controls .reset-cell { align-self:end; }
-.calc-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; background:var(--soft); border-radius:8px; padding:18px; }
-.calc-results small,.calc-results output { display:block; }
-.calc-results small { color:var(--muted); font-size:12px; }
-.calc-results output { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.calc-error { color:var(--warm); font-size:13px; margin:10px 0; }
-.time-flow { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
-.time-flow div { background:var(--soft); padding:14px; border-radius:8px; font-size:13px; }
-.time-flow b { display:block; color:var(--accent); margin-bottom:6px; }
-.signal { font-size:13px; color:var(--muted); }
-.source { white-space:normal; }
-main p,.answer,.memory label { overflow-wrap:anywhere; }
-.math-inline { white-space:normal; }
-@media (max-width:960px) { .notation { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr 1fr; } }
-@media (max-width:720px) { .memory-grid { grid-template-columns:1fr; } .equation { font-size:18px; padding:13px 14px; } .matrix-equation { justify-content:flex-start; font-size:18px; gap:10px; } .matrix { gap:8px 14px; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
-@media (max-width:400px) { .controls,.calc-results { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr; } .circuit-frame { padding:8px; } }
-@media screen and (max-width:720px) { .table-wrap::before { content:"← 左右滑動看完整表格 →"; display:block; padding:7px 12px; color:var(--muted); font-size:11px; } }
-@media print { :root,[data-theme="dark"] { color-scheme:light; } .equation { font-size:15px; padding:10px; overflow:visible; break-inside:avoid; } .matrix-scroll { overflow:visible; } .matrix-equation { font-size:14px; gap:9px; } .matrix { gap:6px 14px; } .stamp table,.stamp.wide table,.comparison { min-width:0; } .stamp td { font-size:13px; } .stamp td:first-child,.stamp th,.stamp caption { font-size:10px; } .stamp td,.stamp th { padding:7px 9px; } .stamp-note,.signal { font-size:10px; } .notation { grid-template-columns:repeat(3,1fr); } .notation span,.notation b,.time-flow div { font-size:10px; } .time-flow { grid-template-columns:repeat(4,1fr); } .calculator { display:none; } .circuit-frame { padding:10px; } .circuit { max-width:400px; } }
-
-.two-col > * { min-width:0; }
-.memory label b { display:inline; font-size:inherit; margin:0; }
-.memory label > b:first-child { display:block; font-size:15px; margin-bottom:3px; }
-.formula-card { margin-bottom:16px; }
-.formula-card .equation { font-size:20px; }
-.recipe { padding-left:24px; margin:14px 0; }
-.recipe li { padding:5px 0; }
-.coefficient-table { min-width:680px; font-variant-numeric:tabular-nums; }
-.companion-table { min-width:600px; }
-.lab-picker { display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin:18px 0; }
-.lab-picker label { font-size:13px; max-width:100%; }
-.lab-picker select { display:block; margin-top:5px; padding:9px 12px; max-width:100%; font:inherit; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
-select:focus-visible,input:focus-visible { outline:3px solid var(--warm); outline-offset:3px; }
-.coefficient-inputs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:18px 0; }
-.coefficient-inputs label { display:block; font-size:14px; color:var(--muted); }
-.coefficient-inputs input { display:block; width:100%; min-width:0; padding:9px 12px; margin-top:6px; font:inherit; font-variant-numeric:tabular-nums; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
-.coefficient-inputs input[aria-invalid="true"] { border-color:var(--warm); }
-.lab-result { padding:16px 18px; border-left:3px solid var(--accent); background:var(--soft); font-size:15px; }
-.moment-table { font-variant-numeric:tabular-nums; }
-.moment-table td:nth-child(2) { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
-.moment-pass { color:var(--accent); }
-.moment-fail { color:var(--warm); font-weight:700; }
-.moment-first { background:var(--warm-soft); }
-.loop { border:2px solid var(--accent); border-radius:12px; padding:22px; background:var(--paper); margin:18px 0; }
-.loop-inner { padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--soft); margin:14px 0; }
-.loop-inner .loop-inner { background:var(--paper); }
-.loop p { margin-top:8px; }
-.prior-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:14px; font-size:13px; }
-@media(max-width:960px) { .coefficient-inputs { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(max-width:720px) { .formula-card .equation { font-size:17px; } .lab-picker label,.lab-picker select { width:100%; } .loop { padding:16px; } .loop-inner { padding:14px; } .coefficient-inputs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media print { .coefficient-lab { display:none; } .memory label > b:first-child { font-size:11px; } .formula-card .equation { font-size:14px; } .coefficient-table,.companion-table { min-width:0; } .coefficient-table td,.coefficient-table th,.companion-table td,.companion-table th { padding:8px 10px; } .prior-links { font-size:10px; } .recipe,.loop { font-size:11px; } .loop { padding:15px; break-inside:avoid; } .loop-inner { padding:12px; } }
-</style></head><body><a class="skip" href="#content">跳到重點內容</a>
-<header class="topbar"><div class="wrap topbar-inner"><div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div><div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div></div></header>
-<div class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">UNIT 07 / LECTURE 07</p><h1>Linear Multi-Step Methods<br>從歷史樣本到時間積分</h1><p class="hero-lead">把 FE、BE、TR 放入同一個 LMS 通式，再用多項式精確性求係數、判階數。分清 BDF 與 Adams 的歷史資料，最後接回電路暫態中的 Newton 求解。</p><div class="hero-tags"><span>α / β 符號慣例</span><span>Polynomial exactness</span><span>Order conditions</span><span>BDF / Adams</span></div></div><div class="hero-note"><p><b>讀完要能做到：</b><br>默寫通式與係數條件，手算 FE／BE／TR 的階數，推導 AB2 與 BDF2，解釋隱式積分為何接上 Newton。</p><small>依 Guoyong Shi《Linear Multi-Step Integration Method》（2010-5-6）25 頁講義整理。「必背」表示複習優先級，並非老師公布的考試範圍。自行推導與實作補充均另外標示。</small></div></div></div>
-<div class="wrap layout"><aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav><a href="#must" class="active">00　必須記牢</a><a href="#general">01　LMS 通式與符號</a><a href="#euler">02　FE／BE／TR</a><a href="#conditions">03　多項式與係數條件</a><a href="#order">04　階數、誤差與互動</a><a href="#families">05　BDF／AB／AM</a><a href="#implicit">06　隱式積分與電路</a><a href="#practice">07　例題與易錯點</a><a href="#quiz">08　閉卷自測</a></nav><div class="aside-note">p.3–9：基本方法與 LMS。<br>p.10–16：推導係數條件。<br>p.17–21：階數與設計。<br>p.22–25：BDF、Adams、摘要。<br><br><a href="unit06_lec06_review.html">← Unit 6：迭代線性求解</a><br><a href="unit04_lec04_review.html">← Unit 4：Newton 與暫態</a><br><span  title="原始講義僅供本機查閱">開啟本講原始 PDF</span></div></aside>
-<main id="content">
-<section id="must"><div class="section-head"><span class="kicker">00 / MUST REMEMBER</span><h2>32 個必須記牢的知識點</h2><p>先背左側 β 的負號慣例、C₀／C₁／Cℓ、FE／BE／TR 階數，以及三種方法家族的資料來源。</p></div><div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 32</p><button type="button" class="button" id="reset-memory">重設勾選</button></div><progress id="memory-progress" value="0" max="32" aria-label="必背清單掌握進度"></progress><div class="memory-grid"><div class="memory"><input id="m01" type="checkbox"><label for="m01"><b>Linear 指離散樣本的線性組合</b>LMS 的 <b>linear</b> 指 y 與 y′ 樣本以線性組合形成公式；<b>f(y,t) 可以非線性</b>。<small>p.5–8</small></label></div>
-<div class="memory"><input id="m02" type="checkbox"><label for="m02"><b>LMS 一般式</b><b>Σᵢ₌₀ᵏ αᵢyₙ₋ᵢ + hₙΣⱼ₌₀ᵐ βⱼfₙ₋ⱼ = 0</b>，其中 fⱼ = f(yⱼ,tⱼ)、α₀ = 1。<small>p.6</small></label></div>
-<div class="memory"><input id="m03" type="checkbox"><label for="m03"><b>本講把導數項放左側</b>右側更新式中的導數權重等於 <b>−βⱼ</b>；不能直接把其他教材的右側正權重當作本講 β。<small>p.8–9</small></label></div>
-<div class="memory"><input id="m04" type="checkbox"><label for="m04"><b>α₀ = 1 是正規化</b>原始公式若當前解的係數非零，可以整式除以它；正規化不改變方法，但會改變所有係數的數值。<small>p.6、9；公式解讀</small></label></div>
-<div class="memory"><input id="m05" type="checkbox"><label for="m05"><b>數值解與精確解不同</b><b>yₙ ≈ y(tₙ)</b>；fₙ = f(yₙ,tₙ) 由數值狀態計算，不要把近似樣本當作已知的精確解。<small>p.3、6</small></label></div>
-<div class="memory"><input id="m06" type="checkbox"><label for="m06"><b>顯式的判準</b>對 y′ = f(y,t)、α₀ = 1 的 LMS，<b>β₀ = 0</b>，可直接由歷史資料求 yₙ。<small>p.7–8</small></label></div>
-<div class="memory"><input id="m07" type="checkbox"><label for="m07"><b>隱式的判準</b><b>β₀ ≠ 0</b>，公式含 f(yₙ,tₙ)，須解目前方程；只有非線性時才需要 Newton 等非線性求解。<small>p.7–8</small></label></div>
-<div class="memory"><input id="m08" type="checkbox"><label for="m08"><b>Forward Euler：讀舊斜率</b><b>yₙ = yₙ₋₁ + hfₙ₋₁</b>；α = [1,−1]，β = [0,−1]；顯式。<small>p.3、9</small></label></div>
-<div class="memory"><input id="m09" type="checkbox"><label for="m09"><b>Backward Euler：讀新斜率</b><b>yₙ = yₙ₋₁ + hfₙ</b>；α = [1,−1]，β = [−1,0]；隱式。<small>p.3、9</small></label></div>
-<div class="memory"><input id="m10" type="checkbox"><label for="m10"><b>Trapezoidal Rule：平均兩端斜率</b><b>yₙ = yₙ₋₁ + (h/2)(fₙ + fₙ₋₁)</b>；α = [1,−1]，β = [−1/2,−1/2]；隱式。<small>p.4、9</small></label></div>
-<div class="memory"><input id="m11" type="checkbox"><label for="m11"><b>三種基本方法的階數</b><b>FE：1 階；BE：1 階；TR：2 階</b>。隱式不代表一定比較高階。<small>p.18–20</small></label></div>
-<div class="memory"><input id="m12" type="checkbox"><label for="m12"><b>固定步長的前提</b>係數推導使用 <b>tₙ₋ᵢ = tₙ − ih</b>；非等距歷史點不能直接以 i 表示距離。<small>p.6、10、13</small></label></div>
-<div class="memory"><input id="m13" type="checkbox"><label for="m13"><b>用多項式匹配低階誤差</b>平滑解可局部 Taylor 展開；LMS 對樣本的線性作用讓「對基底精確」推出對其線性組合精確。<small>p.10–12</small></label></div>
-<div class="memory"><input id="m14" type="checkbox"><label for="m14"><b>選方便的測試基底</b><b>q<sub>ℓ</sub>(t) = [(tₙ − t)/h]<sup>ℓ</sup></b>；ℓ = 0 時取常數 1，ℓ ≥ 1 時 q<sub>ℓ</sub>(tₙ₋ᵢ) = i<sup>ℓ</sup>。<small>p.13–14</small></label></div>
-<div class="memory"><input id="m15" type="checkbox"><label for="m15"><b>測試基底的導數有負號</b><b>q′<sub>ℓ</sub>(tₙ₋ⱼ) = −(ℓ/h)j<sup>ℓ−1</sup></b>（ℓ ≥ 1）；這個負號決定係數條件中的減號。<small>p.14</small></label></div>
-<div class="memory"><input id="m16" type="checkbox"><label for="m16"><b>常數精確條件</b><b>C₀ = Σᵢ₌₀ᵏ αᵢ = 0</b>；常數導數為零，不涉及 β。<small>p.14、16</small></label></div>
-<div class="memory"><input id="m17" type="checkbox"><label for="m17"><b>線性精確條件</b><b>C₁ = Σᵢ₌₀ᵏ iαᵢ − Σⱼ₌₀ᵐ βⱼ = 0</b>；β₀ 在這一式不可漏掉。<small>p.16</small></label></div>
-<div class="memory"><input id="m18" type="checkbox"><label for="m18"><b>高次精確條件</b><b>C<sub>ℓ</sub> = Σᵢ₌₀ᵏ i<sup>ℓ</sup>αᵢ − ℓΣⱼ₌₀ᵐ j<sup>ℓ−1</sup>βⱼ = 0</b>（ℓ ≥ 1）。ℓ = 0 另寫，避免負次冪。<small>p.14、16</small></label></div>
-<div class="memory"><input id="m19" type="checkbox"><label for="m19"><b>恰為 p 階的定義</b>對所有次數 ≤ p 的多項式精確，<b>但對至少一個 p+1 次多項式不精確</b>。<small>p.17</small></label></div>
-<div class="memory"><input id="m20" type="checkbox"><label for="m20"><b>證明階數要找第一個失敗條件</b><b>C₀ = ⋯ = Cₚ = 0，Cₚ₊₁ ≠ 0</b> 才能說恰為 p 階；只驗到 Cₚ 只能說至少 p 階。<small>p.17–20</small></label></div>
-<div class="memory"><input id="m21" type="checkbox"><label for="m21"><b>一般自由係數數量</b>固定 α₀ = 1 後，α₁…αₖ 共 k 個、β₀…βₘ 共 m+1 個，合計 <b>k+m+1</b>。<small>p.15；漏項澄清</small></label></div>
-<div class="memory"><input id="m22" type="checkbox"><label for="m22"><b>設計 p 階需要 p+1 個條件</b>由 ℓ = 0…p 建立條件；若仍有自由度，再加入 BDF／Adams 等結構限制。方程數不能替代可解性檢查。<small>p.16、21</small></label></div>
-<div class="memory"><input id="m23" type="checkbox"><label for="m23"><b>步數 k 與階數 p 不同</b><b>TR 只跨一個時間區間，卻是二階</b>；名稱中的「二階」不能直接解讀成需要兩個過去解值。<small>p.20–21</small></label></div>
-<div class="memory"><input id="m24" type="checkbox"><label for="m24"><b>BDF 只保留當前導數</b><b>β₁ = ⋯ = βₖ = 0、β₀ ≠ 0</b>，再由精確性條件決定 α 與 β₀；為隱式方法。<small>p.22</small></label></div>
-<div class="memory"><input id="m25" type="checkbox"><label for="m25"><b>BDF1 就是 BE</b>k = 1 的 BDF 精確性條件得到 α₁ = −1、β₀ = −1，因此回到 Backward Euler。<small>p.9、22；自行推導</small></label></div>
-<div class="memory"><input id="m26" type="checkbox"><label for="m26"><b>Adams 的解值部分固定</b><b>α₀ = 1、α₁ = −1、αᵢ = 0（i ≥ 2）</b>；較高階由更多導數樣本建立。<small>p.23–24</small></label></div>
-<div class="memory"><input id="m27" type="checkbox"><label for="m27"><b>Adams–Bashforth：只讀過去導數</b><b>β₀ = 0</b>；固定步長，使用 k 個過去導數、按最高多項式精確性選係數時為 k 階。<small>p.23</small></label></div>
-<div class="memory"><input id="m28" type="checkbox"><label for="m28"><b>AB2 的權重與左側 β</b><b>yₙ = yₙ₋₁ + h[(3/2)fₙ₋₁ − (1/2)fₙ₋₂]</b>；本講 β = [0,−3/2,+1/2]。<small>p.23</small></label></div>
-<div class="memory"><input id="m29" type="checkbox"><label for="m29"><b>Adams–Moulton：含當前導數</b><b>β₀ ≠ 0</b>；固定步長，使用當前加 k 個過去導數、按最高精確性選係數時為 k+1 階。<small>p.24；此處 k 指過去導數樣本數</small></label></div>
-<div class="memory"><input id="m30" type="checkbox"><label for="m30"><b>AM1 與 AM2 的基本對應</b><b>AM1 = BE，AM2 = TR</b>。AM2 的兩個斜率是相加；p.24 的減號是誤植。<small>p.4、9、20、24</small></label></div>
-<div class="memory"><input id="m31" type="checkbox"><label for="m31"><b>p 階與局部誤差的關係</b>講義採未除以 h 的尺度：代入精確歷史資料後的局部公式殘差為 <b>O(hᵖ⁺¹)</b>；良定求解時單步解誤差同階。<small>p.25；尺度／條件澄清</small></label></div>
-<div class="memory"><input id="m32" type="checkbox"><label for="m32"><b>階數不能單獨保證收斂</b>多項式精確性、數值穩定與全域收斂是不同問題。全域 O(hᵖ) 還需穩定性、適當起始誤差及平滑性等條件。<small>p.17、25；延伸提醒，穩定性見 Lec 8</small></label></div></div><div class="callout"><p><b>複習路線：</b>離散樣本與通式 → 顯式／隱式 → 基本三法 → 測試多項式 → 精確性條件 → 第一個失敗條件 → BDF／Adams → 暫態求解。勾選進度保存在目前瀏覽器；換瀏覽器或移動檔案後可能不共用。</p></div></section>
-
-<section id="general"><div class="section-head"><span class="kicker">01 / GENERAL LMS FORMULA</span><h2>同一個通式，組合現在與過去的解值、斜率</h2><p>LMS = Linear Multi-Step。linear 描述公式的樣本組合，不限制微分方程為線性。 <span  class="source" title="原始講義僅供本機查閱">講義 p.5–8</span></p></div>
-<div class="notation"><div><b>yₙ</b><span>數值解 ≈ y(tₙ)<br>目前時間點的未知狀態。</span></div><div><b>fₙ = f(yₙ,tₙ)</b><span>由目前數值狀態算出的導數。<br>可為純量或向量。</span></div><div><b>hₙ = tₙ − tₙ₋₁</b><span>本次步長。<br>固定步長時簡寫 h。</span></div></div>
-<div class="equation" id="general-formula"><div>Σ<sub>i=0</sub><sup>k</sup> α<sub>i</sub>y<sub>n−i</sub></div><div>　+ h<sub>n</sub>Σ<sub>j=0</sub><sup>m</sup> β<sub>j</sub>f<sub>n−j</sub> = 0，α₀ = 1</div></div><p>k 是解值項的最遠歷史索引，m 是導數項的最遠歷史索引；必要時可補零係數使索引長度一致。把目前項留下、其餘移到右側：</p>
-<div class="equation"><div>c<sub>n</sub> = −Σ<sub>i=1</sub><sup>k</sup> α<sub>i</sub>y<sub>n−i</sub></div><div>　　 − h<sub>n</sub>Σ<sub>j=1</sub><sup>m</sup> β<sub>j</sub>f<sub>n−j</sub></div><div>y<sub>n</sub> + h<sub>n</sub>β₀f(y<sub>n</sub>,t<sub>n</sub>) = c<sub>n</sub></div></div>
-<div class="two-col"><div class="card"><span class="tag">EXPLICIT</span><h3>β₀ = 0：直接算目前解</h3><div class="equation"><div>y<sub>n</sub> = c<sub>n</sub></div></div><p>對顯式 ODE y′ = f(y,t)，歷史資料都已知，不必解含目前 f 的方程。</p></div><div class="card"><span class="tag">IMPLICIT</span><h3>β₀ ≠ 0：目前斜率也未知</h3><p>需要解 y + hₙβ₀f(y,tₙ) = cₙ。若 f 線性，是線性方程；若 f 非線性，可用 Newton–Raphson。</p></div></div>
-<div class="callout warn"><p><b>全頁採講義的左側導數慣例。</b>例如 BE 的 β₀ = <b>−1</b>；移到右側後才是 +hfₙ。看其他教材時先看導數項在哪一側，再對照係數；α₀ = 1 也只是本頁正規化。</p></div><p class="signal">電路原始方程可能是 DAE，而不是已解出 y′ 的 ODE。上述 β₀ 分類先針對講義的 ODE 通式；電路實作還需處理代數約束，不能直接對奇異的動態矩陣取反矩陣。</p>
+*{box-sizing:border-box}
+:root{--page:#faf9f4;--ink:#15343b;--sub:#48636a;--teal:#006f64;--rule:#d4dfda;--rust:#a3421b;--navy:#29529b;--tint:#e3f3ed;--mono:Consolas,ui-monospace,monospace}
+html{scroll-padding-top:82px}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.86 system-ui,"Microsoft JhengHei",sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,ul,figure,ol{margin:0}
+a{color:var(--teal);text-underline-offset:.25em}
+button,input,select{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select{cursor:pointer;background:white;font-weight:650;font-size:15px;line-height:1.45;border:1px solid #afc4bf;border-radius:8px;padding:9px 15px}
+button:hover,button[aria-pressed=true],.go{background:var(--teal);color:white;border-color:var(--teal)}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #ee9253;outline-offset:3px}
+svg{display:block;max-width:100%;font-family:var(--mono)}
+.frame{width:min(1160px,92%);margin:auto}
+header{position:sticky;top:0;z-index:10;background:var(--page);border-bottom:1px solid var(--rule)}
+header .frame,.brand,.actions,.pair,.slide,.legend,footer,.menu{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .frame{justify-content:space-between;height:64px;font-size:14px}
+header a,.toc a,footer a{text-decoration:none}
+header a:hover,footer a:hover{text-decoration:underline}
+.brand{color:var(--ink);font:800 18px var(--mono);letter-spacing:.06em}
+.brand span{font:600 14px system-ui;letter-spacing:0;border-left:1px solid #adc2bc;padding-left:14px}
+#progress{height:3px;position:absolute;bottom:-2px;width:0;background:var(--teal)}
+.intro{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:clamp(24px,4vw,60px);padding:44px 0 40px}
+.deck,.over,.ref,.toc small,.cap{font:600 13px/1.65 var(--mono);letter-spacing:.04em;color:var(--teal)}
+.deck{display:flex;align-items:center;gap:12px}
+.deck:before{content:"";width:30px;height:3px;background:var(--teal)}
+h1{font-size:clamp(35px,3.83vw,52px);line-height:1.26;letter-spacing:-.04em;margin:14px 0 20px}
+h1 em{display:block;font-style:normal;color:var(--teal)}
+p+p,p+ol,p+ul,ul+p,ol+p{margin-top:14px}
+.intro p+p{color:var(--sub);font-size:16px}
+.menu{margin:19px 0 12px;gap:7px}
+.hint{font-size:15px;color:var(--sub);min-height:3.75em}
+.scope{background:#0b343c;color:#f8ffff;border:1px solid #144650;box-shadow:0 10px 28px #17393813;border-radius:18px;padding:19px 23px 17px}
+.scope figcaption,.readout{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.scope figcaption{font:600 13px var(--mono);letter-spacing:.04em;color:#b5dedb}
+.scope svg{width:100%;height:auto}
+.readout{border-top:1px solid #3a5c62;padding-top:12px;gap:7px}
+.readout div{display:grid;font-size:13px;color:#bfdfdc;line-height:1.7}
+.readout b{font:600 clamp(16px,1.52vw,22px)/1.6 var(--mono);color:#fff;white-space:nowrap}
+#estimate{color:#ffcb89}#exact{color:#74ead3}
+.slide{margin-top:13px;gap:12px;font-size:15px;font-weight:600}
+.slide input{width:90px;flex:1;min-width:60px}
+.scope input{accent-color:#7be6cc}
+output{color:var(--teal);font:600 16px/1.5 var(--mono)}
+.scope output{color:#8bf5d9}
+.content{border-top:1px solid var(--rule);display:grid;grid-template-columns:216px minmax(0,808px);gap:clamp(32px,6vw,92px);align-items:start}
+.toc{position:sticky;top:88px;padding-top:22px}
+.toc small{color:var(--sub);display:block;margin-bottom:12px}
+.toc a{display:flex;align-items:center;gap:11px;font-size:15px;padding:9px 11px;color:var(--sub);border-left:2px solid var(--rule)}
+.toc a span{font:13px var(--mono)}
+.toc a.active,.toc a:hover{color:var(--teal);border-color:var(--teal);background:linear-gradient(to right,var(--tint),transparent);font-weight:700}
+.toc p{margin:20px 10px;color:var(--sub);font-size:13px}
+article{min-width:0}
+section{border-bottom:1px solid var(--rule);padding:44px 0}
+h2{font-size:clamp(25px,2.7vw,34px);line-height:1.4;letter-spacing:-.025em;margin:6px 0 19px}
+h3{font-size:21px;line-height:1.55;margin:30px 0 10px}
+.eq{margin:18px 0;background:#eff2ec;padding:17px 13px;border-radius:9px;text-align:center;font:21px/1.8 "Cambria Math",Georgia,"Times New Roman",serif;overflow-wrap:normal}
+.eq>span{display:inline-block;padding:0 4px}
+.eq .why{display:block;font:14px/1.6 system-ui;color:var(--sub);margin-top:7px}
+sup,sub{font-size:.72em;line-height:0}
+.teal,.note strong{color:var(--teal)}.rust,.warn strong{color:var(--rust)}.navy{color:var(--navy)}
+.note{background:var(--tint);border-left:4px solid var(--teal);margin-top:20px;padding:14px 20px;font-size:16px}
+.warn{background:#fff0db;border-color:#bd5220}
+.lab{background:white;border:1px solid #c3d6cf;border-radius:15px;margin:25px 0;padding:22px 25px}
+.lab h3{margin:3px 0 9px}
+.lab p,.lab label,details p,li{font-size:16px}
+.lab svg{width:100%;height:auto;margin:12px auto 5px}
+.lab svg text{font-size:14px;fill:var(--sub)}
+.legend{font-size:14px;font-weight:660;margin:18px 0 0;gap:6px 18px}
+.legend span:before{display:inline-block;content:"";width:19px;border-top:3px solid;margin:0 6px 4px 0}
+.legend .dashed:before{border-top-style:dashed}
+.box{background:#edf6f3;padding:13px 16px;margin-top:14px;font-size:15px;border-radius:8px;color:#25484e}
+.box b{color:var(--teal)}
+table{border-collapse:collapse;width:100%;margin:17px 0;font-size:15px;text-align:left;line-height:1.65;font-variant-numeric:tabular-nums}
+td,th{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:#edf1ed;color:var(--sub);font-weight:650}
+tr:last-child td{border-bottom:0}
+tr.pick{background:#e2f4ed}
+.num :is(td,th):not(:first-child){font-family:var(--mono);text-align:right}
+details{margin-top:16px;padding:14px 18px;border:1px solid var(--rule);border-radius:9px;background:white}
+summary{font-weight:650;color:var(--teal);cursor:pointer;line-height:1.6}
+details[open] summary{margin-bottom:12px}
+ol,ul{padding-left:1.4em}li+li{margin-top:9px}
+.ref{color:var(--sub);font-weight:400;letter-spacing:0;margin-top:28px}
+footer{justify-content:space-between;font-size:15px;padding:28px 0 46px}
+#coef{font-size:16px;line-height:1.8;margin:12px 0;font-variant-numeric:tabular-nums}
+#tests tr.fail{background:#fff0db;color:#873410}
+#tests tr.pass td:last-child{color:var(--teal)}
+#newton{font-size:15px}
+@media(max-width:990px){.frame{width:93%}.content{grid-template-columns:1fr;gap:0}.toc{position:static;display:flex;flex-wrap:wrap;gap:5px;padding-top:16px}.toc p,.toc small{display:none}.toc a{font-size:14px;border:none;padding:5px;gap:6px}article{margin:auto;width:min(100%,810px)}.scope{padding:15px}.intro p{font-size:16px}.menu button{padding:8px 10px}}
+@media(max-width:790px){.intro{grid-template-columns:minmax(0,1fr);gap:16px;padding:26px 0}.intro h1{font-size:clamp(34px,7vw,42px);margin:10px 0 13px}.scope{width:100%;max-width:580px;margin:auto}.frame{width:91%}header .frame{height:55px}.brand span,header button{display:none}body{font-size:16px}.deck,.over,.cap{font-size:12px}.hint{min-height:0}.scope figcaption{font-size:12px}.readout b{font-size:16px}button,select{padding:8px 10px;font-size:14px}h3{font-size:19px}.eq{font-size:18px;padding:13px 8px}.lab{padding:16px 12px}.lab svg text{font-size:21px}.scope svg text{font-size:18px}.lab svg[aria-label^="一微"] text{font-size:23px!important}section{padding:31px 0}.note,details{padding:12px 14px}td,th{padding:8px 4px;font-size:13px}.num td{white-space:nowrap}.slide{gap:8px}.actions{gap:8px}footer{font-size:13px}.menu{gap:6px}.scope{padding:14px 12px}.scope .slide{font-size:14px}}
+@media(max-width:400px){.frame{width:92%}.readout b{font-size:14px}.readout div{font-size:12px}.lab .num td,.lab .num th{font-size:12px;padding:7px 3px}.menu button{font-size:13px;padding:8px}.eq{font-size:17px}.intro h1{font-size:32px}}
+@media print{header,.toc,.menu,.actions,button,input,.hint,footer{display:none}.frame,.intro,.content{display:block;width:100%}article{width:100%;max-width:none}body{font-size:11pt;background:white}.scope{max-width:430px;margin:10px auto}*{print-color-adjust:exact}.eq,.note,.lab,figure,details,table{break-inside:avoid}h2,h3{break-after:avoid}section{padding:16px 0}.lab svg{max-height:240px}}
+</style></head>
+<body id="top">
+<header><div class="frame"><a class="brand" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" fill="none" stroke="#fff" stroke-width="3"/></svg>EEZYL<span>電路模擬　/　07</span></a><div class="actions"><a href="https://eezyl.github.io/circuit-simulation/">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
+<main class="frame">
+<div class="intro">
+<div><div class="deck">LECTURE 07　 /　線性多步積分法</div>
+<h1>一顆 1 V 的電容，<em>1 ms 後還剩幾伏？</em></h1>
+<p>把充到 1 V 的 1 μF 電容接上 1 kΩ 電阻。剛接通時，電流是 1 mA，電壓以每毫秒 1 V 的速度下降。照這個速度算，過了 1 ms 就會放光。</p>
+<p>可是電壓一降，電流也會變小。到底該拿哪一刻的下降速度，代表這整段時間？試著換個算法，看同一顆電容會得到什麼答案。</p>
+<div id="method" class="menu" role="group" aria-label="選擇第一步積分法"><button data-m="0" aria-pressed="true">起點 FE</button><button data-m="1" aria-pressed="false">終點 BE</button><button data-m="2" aria-pressed="false">兩端平均 TR</button></div>
+<div class="hint" id="lead" aria-live="polite">前向 Euler 把最初的斜率用滿一整步，估計值降到 0 V。真實電壓還有 0.3679 V。</div></div>
+<figure class="scope">
+<figcaption><span>RC 放電　/　第一步</span><span>τ = 1 ms</span></figcaption>
+<svg id="scope" viewBox="0 -4 520 292" role="img" aria-label="電容電壓隨時間的解析曲線與單步積分估計值"></svg>
+<div class="readout"><div>解析解<b id="exact">0.3679 V</b></div><div id="methodName"><span>FE 估計</span><b id="estimate">0.0000 V</b></div><div>絕對誤差<b id="gap">0.3679 V</b></div></div>
+<div class="slide"><label for="h">步長 h</label><input type="range" min="0.1" max="1.5" step="0.05" value="1" id="h"><output id="htext" for="h">1.00 ms</output></div>
+</figure></div>
+<div class="content">
+<nav class="toc" aria-label="本講導覽"><small>第 07 講　/　閱讀路線</small>
+<a href="#rc"><span>01</span>哪個斜率代表這一步</a>
+<a href="#lms"><span>02</span>讀懂多步法的係數</a>
+<a href="#order"><span>03</span>用多項式測試精度</a>
+<a href="#families"><span>04</span>推導 BDF 與 Adams</a>
+<a href="#accuracy"><span>05</span>把步長減半</a>
+<a href="#nonlinear"><span>06</span>解出隱式電路方程</a>
+<a href="#apply"><span>07</span>換個電路試試</a>
+<p>圖形和數值由瀏覽器即時計算。頁碼對應原講義投影片。</p>
+</nav>
+<article>
+<section id="rc">
+<div class="over">01　/　ONE TIME STEP　 ·　pp. 3–5</div>
+<h2>把一段時間的電流，換成電壓的變化</h2>
+<p>電阻電流從上方節點流向地。把電容電流的正方向也取為向下，KCL 就是 C dv/dt + v/R = 0。電容放電時 dv/dt &lt; 0，表示它正把電流送回節點。</p>
+<figure class="lab">
+<svg viewBox="0 0 610 195" role="img" aria-label="一微法拉電容和一千歐姆電阻並聯，初始電壓一伏，電流經電阻向下流">
+<g stroke="#173c45" stroke-width="3" fill="none" stroke-linejoin="round">
+<path d="M165 83V35H431V55l-10 6 20 10 -20 10 20 10 -20 10 20 10 -20 10 10 6V155H165V105M137 83H193M137 105H193M298 155v15M279 170H317M285 178H311M291 186H305"/>
+<circle cx="298" cy="35" r="4" fill="#173c45"/><circle cx="298" cy="155" r="4" fill="#173c45"/>
+<path d="M470 64v55m-7-10 7 10 7-10" stroke="#b04c20"/><path d="M121 64v55m-7-10 7 10 7-10" stroke="#00766a"/></g>
+<g style="font-size:19px;text-anchor:middle"><text x="298" y="22" style="font-size:19px">v(t)</text><text x="69" y="96" style="fill:#00766a;font-size:20px">i<tspan baseline-shift="sub" font-size="75%">C</tspan></text><text x="539" y="96" style="fill:#a3421b;font-size:20px">i<tspan baseline-shift="sub" font-size="75%">R</tspan></text><text x="229" y="98" style="font-size:19px">1 μF</text><text x="366" y="98" style="font-size:19px">1 kΩ</text></g></svg>
+<p>時間常數 τ = RC = 1 ms。用毫秒量時間，斜率以 V/ms 表示時，數值恰好等於電壓值的相反數。當電壓從 1 V 降到 0.5 V，下降速度也只剩一半。</p>
+</figure>
+<div class="eq"><span>dv/dt = −v/τ</span>　<span>v(t) = v(0) e<sup>−t/τ</sup></span></div>
+<p>這個電路有解析解，可以當作尺。大型電路通常沒有這麼簡單的答案。模擬器只知道上一個時間點的狀態，得想辦法算出下一點。</p>
+<h3>先寫出完全正確的關係</h3>
+<p>設 t<sub>n−1</sub> 是已完成的時間點，t<sub>n</sub> 是現在要求的點，h = t<sub>n</sub> − t<sub>n−1</sub>。兩點間電壓的改變，等於斜率曲線下的帶符號面積。</p>
+<div class="eq">v(t<sub>n</sub>) − v(t<sub>n−1</sub>) = ∫<sub>tₙ₋₁</sub><sup>tₙ</sup> v′(t) dt</div>
+<p>已知的數值電壓寫作 v<sub>n−1</sub>，下一個估計值寫作 v<sub>n</sub>。為了簡化符號，令 z = h/τ，並把各點斜率寫成 f<sub>j</sub> = −v<sub>j</sub>/τ。</p>
+<h3>前向 Euler（FE）沿著起點切線走</h3>
+<p>把整段斜率固定為 f<sub>n−1</sub>，就能直接算出終點。放電初期下降最快，所以這一步會把下降量估得太多。</p>
+<div class="eq"><span>v<sub>n</sub> = v<sub>n−1</sub> + h f<sub>n−1</sub></span><span>= (1 − z) v<sub>n−1</sub></span></div>
+<h3>後向 Euler（BE）讓終點與斜率相符</h3>
+<p>用終點斜率時，右邊也出現未知電壓。把它移到左邊，就能求出同時滿足電路和積分公式的 v<sub>n</sub>。這裡的終點斜率來自<b>算出的電壓</b>，不需要預先知道解析解。</p>
+<div class="eq"><span>v<sub>n</sub> = v<sub>n−1</sub> − z v<sub>n</sub></span><span>⇒　v<sub>n</sub> = v<sub>n−1</sub> / (1 + z)</span></div>
+<h3>梯形法（TR）取兩端斜率的平均</h3>
+<p>若斜率在一個步長內恰好線性變化，兩端平均就能精確算出面積。RC 放電時的斜率是指數函數，仍有誤差。</p>
+<div class="eq"><span>v<sub>n</sub> = v<sub>n−1</sub> + ½h (f<sub>n−1</sub> + f<sub>n</sub>)</span><br><span>⇒　v<sub>n</sub> = [(1 − z/2) / (1 + z/2)] v<sub>n−1</sub></span></div>
+<div class="note"><strong>代回開頭的 1 ms。</strong>　z = 1 時，三種方法分別得到 0、1/2 和 1/3 V。對照 e⁻¹ ≈ 0.3679 V，這次 TR 最接近。下一個問題是，換了步長還會如此嗎？</div>
 </section>
-
-<section id="euler"><div class="section-head"><span class="kicker">02 / FORWARD · BACKWARD · TRAPEZOIDAL</span><h2>三種基本方法，差在取哪個時間點的斜率</h2><p>同一個時間區間 [tₙ₋₁,tₙ]；名稱中的 forward／backward 描述斜率取樣與差分的安排。 <span  class="source" title="原始講義僅供本機查閱">p.3–5、9</span></p></div>
-<div class="card formula-card"><h3>Forward Euler（FE）</h3><div class="equation"><div>y<sub>n</sub> = y<sub>n−1</sub> + hf<sub>n−1</sub></div><div>y<sub>n</sub> − y<sub>n−1</sub> − hf<sub>n−1</sub> = 0</div></div><p>用<b>舊斜率</b>外推新值。α = [1,−1]，β = [0,−1]，顯式，<b>一階</b>。</p></div>
-<div class="card formula-card"><h3>Backward Euler（BE）</h3><div class="equation"><div>y<sub>n</sub> = y<sub>n−1</sub> + hf<sub>n</sub></div><div>y<sub>n</sub> − y<sub>n−1</sub> − hf<sub>n</sub> = 0</div></div><p>要求<b>新斜率</b>符合目前狀態，須解目前方程。α = [1,−1]，β = [−1,0]，隱式，<b>一階</b>。</p></div>
-<div class="card formula-card"><h3>Trapezoidal Rule（TR，梯形法）</h3><div class="equation"><div>y<sub>n</sub> = y<sub>n−1</sub> + (h/2)(f<sub>n</sub> + f<sub>n−1</sub>)</div><div>y<sub>n</sub> − y<sub>n−1</sub></div><div>　− (h/2)(f<sub>n</sub> + f<sub>n−1</sub>) = 0</div></div><p>用<b>兩端斜率的平均</b>。α = [1,−1]，β = [−1/2,−1/2]，隱式，<b>二階</b>。</p></div>
-<div class="table-wrap"><table id="basic-table"><thead><tr><th scope="col">方法</th><th scope="col">β₀</th><th scope="col">β₁</th><th scope="col">斜率</th><th scope="col">階數</th></tr></thead><tbody><tr><td>FE</td><td>0</td><td>−1</td><td>前一步</td><td>1</td></tr><tr><td>BE</td><td>−1</td><td>0</td><td>目前</td><td>1</td></tr><tr><td>TR</td><td>−1/2</td><td>−1/2</td><td>兩端平均</td><td>2</td></tr></tbody></table></div>
-<div class="callout"><p><b>必須分開記：</b>顯式／隱式由 β₀ 決定；階數由多項式精確性決定；穩定性另有判準。BE 是隱式卻仍只有一階，TR 是單步卻能達到二階。</p></div>
+<section id="lms">
+<div class="over">02　/　LINEAR MULTISTEP METHODS　 ·　pp. 5–9</div>
+<h2>哪些資料已知，哪些必須一起求？</h2>
+<p>現在把電壓 v 換成通用狀態 y。用 y<sub>j</sub> 表示 t<sub>j</sub> 的數值解，f<sub>j</sub> = f(t<sub>j</sub>, y<sub>j</sub>) 表示該點的斜率。以下約定 h 為目前步長。講義把所有項移到左側，並固定最新狀態的係數 α₀ = 1。</p>
+<div class="eq"><span>∑<sub>i=0</sub><sup>k</sup> α<sub>i</sub> y<sub>n−i</sub></span> + <span>h ∑<sub>j=0</sub><sup>m</sup> β<sub>j</sub> f<sub>n−j</sub> = 0</span><span class="why">α 乘狀態，β 乘斜率。斜率要先乘時間 h，單位才與狀態一致。</span></div>
+<p>先讀下標。0 代表目前正在求的點，1 代表往回一格，2 代表往回兩格。只要把已知歷史搬到右邊，就看得出下一步要解什麼。</p>
+<div class="eq"><span class="teal">y<sub>n</sub> + hβ₀ f(t<sub>n</sub>, y<sub>n</sub>)</span> = <span>−∑<sub>i=1</sub><sup>k</sup> α<sub>i</sub>y<sub>n−i</sub></span> <span>− h∑<sub>j=1</sub><sup>m</sup> β<sub>j</sub> f<sub>n−j</sub></span></div>
+<ul><li><b>β₀ = 0，顯式。</b>所有斜率都能從歷史資料取得，直接計算新值。</li><li><b>β₀ ≠ 0，隱式。</b>公式使用終點斜率。它若依賴未知的 y<sub>n</sub>，就要解方程。線性 RC 可以移項，非線性元件則可能要做 Newton 迭代。</li></ul>
+<table><thead><tr><th>方法</th><th>α₀, α₁</th><th>β₀, β₁</th><th>使用的斜率</th></tr></thead>
+<tbody><tr><td>FE</td><td>1, −1</td><td>0, −1</td><td>上一點</td></tr><tr><td>BE</td><td>1, −1</td><td>−1, 0</td><td>目前點</td></tr><tr><td>TR</td><td>1, −1</td><td>−1/2, −1/2</td><td>目前點與上一點</td></tr></tbody></table>
+<p>「線性多步」中的線性，指公式把數值與斜率按權重相加。即使 f(y) = −y³，仍然可以套用這個框架。FE、BE 和 TR 都只回看一個時間間隔，是多步法框架中的單步特例。</p>
+<div class="note warn"><strong>用一條直線核對符號。</strong>　講義第 24 頁把二階 Adams–Moulton 的兩個半權重寫成相減。令 y(t) = t，兩端斜率都是 1，相減會得到零增量，顯然走不到下一點。依第 4、9 頁，移到右側後應為 +h(f<sub>n</sub> + f<sub>n−1</sub>)/2。</div>
 </section>
-
-<section id="conditions"><div class="section-head"><span class="kicker">03 / POLYNOMIAL EXACTNESS</span><h2>係數不是憑記憶湊出來，而是讓低次多項式完全通過</h2><p>這裡先假設<b>固定步長</b>，tₙ₋ᵢ = tₙ − ih。 <span  class="source" title="原始講義僅供本機查閱">p.10–16</span></p></div>
-<p>平滑解可以 Taylor 展開成低次多項式加餘項。LMS 對函數樣本與導數樣本是線性運算，因此只要對一組多項式基底精確，就對這些基底的所有線性組合精確。</p>
-<div class="flow"><div class="flow-step"><small>CHOOSE A BASIS</small><b>qℓ(t)</b><span>常數到 p 次的方便基底。</span></div><div class="flow-step"><small>SUBSTITUTE</small><b>歷史解與導數</b><span>在 tₙ₋ᵢ 代入通式。</span></div><div class="flow-step"><small>MATCH</small><b>Cℓ = 0</b><span>要求殘差恰好消失。</span></div></div>
-<div class="equation"><div>q₀(t) = 1</div><div>q<sub>ℓ</sub>(t) = [(t<sub>n</sub> − t)/h]<sup>ℓ</sup>　(ℓ ≥ 1)</div><div>q<sub>ℓ</sub>(t<sub>n−i</sub>) = i<sup>ℓ</sup></div><div>q′<sub>ℓ</sub>(t<sub>n−j</sub>) = −(ℓ/h)j<sup>ℓ−1</sup></div></div><p>導數的負號來自 d(tₙ − t)/dt = −1。<b>h 與導數中的 1/h 抵消</b>，留下純粹由索引及係數形成的條件。</p>
-<div class="card formula-card" id="moment-formula"><h3>精確性條件：必須會寫</h3><div class="equation"><div>C₀ = Σ<sub>i=0</sub><sup>k</sup> α<sub>i</sub> = 0</div><div>C₁ = Σ<sub>i=0</sub><sup>k</sup> iα<sub>i</sub> − Σ<sub>j=0</sub><sup>m</sup> β<sub>j</sub> = 0</div><div>C<sub>ℓ</sub> = Σ<sub>i=0</sub><sup>k</sup> i<sup>ℓ</sup>α<sub>i</sub></div><div>　 − ℓΣ<sub>j=0</sub><sup>m</sup> j<sup>ℓ−1</sup>β<sub>j</sub> = 0</div><div><small>適用 ℓ ≥ 1；ℓ = 0 另列。</small></div></div><p>ℓ = 1 時 j⁰ = 1，<b>包含 j = 0 的 β₀</b>；ℓ ≥ 2 時當前導數在高次基底上的導數值為 0。ℓ = 0 用常數條件另寫，不把它代入含負次冪的通式。</p></div>
-<h3>算一次就知道每項從哪裡來</h3><div class="table-wrap"><table id="condition-table"><thead><tr><th scope="col">測試</th><th scope="col">係數條件</th><th scope="col">代表什麼</th></tr></thead><tbody><tr><td>常數</td><td>Σαᵢ = 0</td><td>常數解不應無故改變。</td></tr><tr><td>一次</td><td>Σiαᵢ − Σβⱼ = 0</td><td>能準確追蹤恆定斜率。</td></tr><tr><td>二次</td><td>Σi²αᵢ − 2Σjβⱼ = 0</td><td>再匹配一次變化的斜率。</td></tr><tr><td>三次</td><td>Σi³αᵢ − 3Σj²βⱼ = 0</td><td>檢驗二階法的下一項。</td></tr></tbody></table></div>
-<h3>未知數數量與設計步驟</h3><p>α₀ = 1 固定後，α₁…αₖ 有 k 個，β₀…βₘ 有 m+1 個，總共 <b>k+m+1 個</b>。對 0…p 次精確會給出 p+1 個條件；剩餘自由度可用其他結構限制決定。</p><ol class="recipe"><li>選目標階數 p，以及使用哪些歷史樣本。</li><li>設定 α₀ = 1，指定 BDF／Adams／顯式等限制。</li><li>列 C₀ = ⋯ = Cₚ = 0，解剩餘係數。</li><li>驗證下一條件是否失敗，再分析方法穩定性。</li></ol>
-<div class="callout warn"><p><span class="tag extra">漏項澄清 · p.15–16</span> 講義總數 k+m+1 已包含 <b>β₀</b>，但下方 β 的索引清單從 1 開始而漏列 β₀。正確未知數清單應為 α₁…αₖ、<b>β₀…βₘ</b>。</p></div>
-<details><summary>p.21 的 k ≥ p/2，應如何理解？</summary><div class="details-body"><p>講義此處令導數與解值皆補到 k。隱式時自由未知數有 2k+1 個；顯式再固定 β₀ = 0，剩 2k 個。只按自由係數與 p+1 個獨立精確性條件計數，隱式需要 p ≤ 2k，顯式則需要 <b>p ≤ 2k−1</b>。這是設計自由度的計數提醒，<b>不是存在、唯一或穩定性的保證</b>；結構限制會再減少自由度。</p></div></details>
-<details><summary>不等步長時，為何不能照抄 i<sup>ℓ</sup>？</summary><div class="details-body"><p><span class="tag extra">自行延伸</span> 定義 sᵢ = (tₙ − tₙ₋ᵢ)/hₙ。實際歷史點的樣本是 sᵢ<sup>ℓ</sup>、導數是 −(ℓ/hₙ)sᵢ<sup>ℓ−1</sup>，所以條件改為 Σαᵢsᵢ<sup>ℓ</sup> − ℓΣβⱼsⱼ<sup>ℓ−1</sup> = 0。一般多步係數會依步長比改變。FE、BE、TR 只用單區間兩端，可使用本次 hₙ；多步 AB2／BDF2 的固定係數不能直接套任意非等距歷史。</p></div></details>
+<section id="order">
+<div class="over">03　/　POLYNOMIAL TESTS　 ·　pp. 10–20</div>
+<h2>梯形法為什麼恰好是二階？</h2>
+<p>把起點和終點的斜率混在一起，先不指定各占多少。若終點占 θ、起點占 1 − θ，就得到下面這一族公式。</p>
+<div class="eq">y<sub>n</sub> − y<sub>n−1</sub> = h [(1 − θ) f<sub>n−1</sub> + θ f<sub>n</sub>]</div>
+<p>讓它走過 0 到 h 這段時間。為了單獨測試公式，這次把<b>真正的函數值和導數</b>代進去，檢查等號是否成立。</p>
+<table><thead><tr><th>測試函數</th><th>真正的增量</th><th>右邊算出的增量</th><th>要怎樣才相等？</th></tr></thead><tbody>
+<tr><td>y = 1</td><td>0</td><td>0</td><td>任何 θ</td></tr>
+<tr><td>y = t</td><td>h</td><td>h</td><td>任何 θ</td></tr>
+<tr><td>y = t²</td><td>h²</td><td>2θh²</td><td>θ = 1/2</td></tr>
+<tr><td>y = t³</td><td>h³</td><td>3θh³</td><td>θ = 1/3</td></tr></tbody></table>
+<p>通過二次測試需要 θ = 1/2。把它帶進三次測試，右邊變成 1.5h³，和 h³ 不相等。所以 TR 能精確處理所有二次以下的多項式，卻過不了三次，稱為<b>二階</b>。FE 和 BE 都卡在二次這一關，因此是一階。</p>
+<div class="note"><strong>為什麼可以用多項式代替電路波形？</strong>　光滑波形在一個短時間區間內可用 Taylor 展開表示。公式對 1、t、…、t<sup>p</sup> 都精確，就會消去展開式中這些項的貢獻。第一個沒消掉的次方會決定局部誤差的主要尺度。</div>
+<h3>讓多步法也能做同一個測試</h3>
+<p>直接代入 t<sup>ℓ</sup> 會出現 (n − i)h。講義改把原點放在目前的 t<sub>n</sub>，往過去數格子。以下先假設等步長，定義 s = (t<sub>n</sub> − t)/h。目前點是 s = 0，往回一格是 1，再一格是 2。</p>
+<div class="eq"><span>y(t) = s<sup>ℓ</sup></span>　<span>y(t<sub>n−i</sub>) = i<sup>ℓ</sup></span>　<span>h y′(t<sub>n−i</sub>) = −ℓ i<sup>ℓ−1</sup></span></div>
+<p>負號來自 ds/dt = −1/h。把測試值代回左側的多步公式，所得的數叫作 D<sub>ℓ</sub>。它若為零，就通過這一項測試。</p>
+<div class="eq"><span>D₀ = ∑ α<sub>i</sub></span><br><span>D<sub>ℓ</sub> = ∑ α<sub>i</sub> i<sup>ℓ</sup> − ℓ ∑ β<sub>j</sub> j<sup>ℓ−1</sup>　(ℓ ≥ 1)</span></div>
+<p>測常數時導數就是零，所以獨立寫 D₀。測一次項時，所有點的斜率都是 −1/h，包含 j = 0 的點。後面會用到這個細節。</p>
+<div class="lab">
+<div class="cap">實驗 A　/　係數檢驗器</div><h3>找出第一個沒有消掉的次方</h3>
+<p>拖曳 θ，把終點斜率的權重從 0 調到 1。再選下方的多步公式，比較它們動用了幾筆資料、能通過幾次測試。</p>
+<div class="slide"><label for="theta">終點權重 θ</label><input id="theta" type="range" min="0" max="1" step=".05" value=".5"><output id="thetaVal">0.50</output></div>
+<div class="menu" role="group" aria-label="多項式測試方法">
+<button data-test="FE">FE</button><button data-test="TR" aria-pressed="true">TR</button><button data-test="BE">BE</button><button data-test="AB2">AB2</button><button data-test="BDF2">BDF2</button><button data-test="AM3">AM3</button>
+</div>
+<div id="coef"></div>
+<table class="num"><thead><tr><th>測試項</th><th>∑ αᵢ i<sup>ℓ</sup></th><th>ℓ ∑ βⱼ j<sup>ℓ−1</sup></th><th>D<sub>ℓ</sub></th><th>判定</th></tr></thead><tbody id="tests"></tbody></table>
+<div id="grade" class="box" aria-live="polite"></div>
+</div>
+<details><summary>怎麼從要求的階數，反推要留幾個係數？</summary>
+<p>要達到至少 p 階，需要 D₀ 到 D<sub>p</sub> 共 p + 1 個條件。若狀態與斜率都回看至 k 格，固定 α₀ = 1 後，還有 k 個歷史 α 和 k + 1 個 β 可以選。顯式法再固定 β₀ = 0，便少一個自由度。</p>
+<p>這個計數幫你判斷可以加哪些限制。方程是否相容、做出來的方法能否穩定傳遞歷史誤差，仍要另外檢查。下一節就用兩組不同限制做出二階法。</p></details>
 </section>
-
-<section id="order"><div class="section-head"><span class="kicker">04 / ORDER &amp; LOCAL ERROR</span><h2>找到第一個失敗條件，就找到多項式精確階數</h2><p>對所有 ≤ p 次多項式精確，但對某個 p+1 次多項式不精確，稱恰為 p 階。 <span  class="source" title="原始講義僅供本機查閱">p.17–20、25</span></p></div>
-<div class="equation"><div>C₀ = C₁ = ⋯ = C<sub>p</sub> = 0</div><div>C<sub>p+1</sub> ≠ 0　⇒　恰為 p 階</div></div><div class="table-wrap"><table id="order-table"><thead><tr><th scope="col">方法</th><th scope="col">C₀</th><th scope="col">C₁</th><th scope="col">C₂</th><th scope="col">C₃</th><th scope="col">結論</th></tr></thead><tbody><tr><td>FE</td><td>0</td><td>0</td><td><b>1</b></td><td>2</td><td>1 階</td></tr><tr><td>BE</td><td>0</td><td>0</td><td><b>−1</b></td><td>−1</td><td>1 階</td></tr><tr><td>TR</td><td>0</td><td>0</td><td>0</td><td><b>1/2</b></td><td>2 階</td></tr></tbody></table></div><p>TR 的 C₂ = −1 − 2(−1/2) = 0，C₃ = −1 − 3(−1/2) = 1/2。只測常數與一次不能辨別這三法，必須繼續測二次、三次。</p>
-<h3>局部截斷誤差：先問有沒有除以 h</h3><p>把<b>精確解及精確導數</b>代入離散公式，定義未除以步長的局部公式殘差 dₙ：</p><div class="equation"><div>d<sub>n</sub> = Σα<sub>i</sub>y(t<sub>n−i</sub>)</div><div>　　 + hΣβ<sub>j</sub>y′(t<sub>n−j</sub>)</div><div>p 階　⇒　d<sub>n</sub> = O(h<sup>p+1</sup>)</div><div>若定義 τ<sub>n</sub> = d<sub>n</sub>/h，則 τ<sub>n</sub> = O(h<sup>p</sup>)</div></div><p>前者對應講義 p.25 的尺度。若歷史精確、解夠平滑，且目前方程的求解良定，單步解誤差也為 O(hᵖ⁺¹)。它與整段模擬累積的<b>全域誤差</b>不同；在適當穩定性、起始精度與正則性條件下，才談全域 O(hᵖ)。</p>
-<div class="callout"><p><span class="tag extra">尺度澄清</span> 有些教材直接把 dₙ/h 稱 LTE，所以其 p 階 LTE 寫 O(hᵖ)。符號相同不代表尺度相同。 <a class="source" href="https://fncbook.com/python/multistep/#truncation-and-global-error" target="_blank" rel="noopener">Driscoll／Braun §6.6.2 ↗</a></p></div>
-<details><summary>Taylor 展開如何把 Cℓ 接回真正的誤差？</summary><div class="details-body"><p><span class="tag extra">自行推導</span> 在 tₙ 展開，y(tₙ − ih) = Σ<sub>ℓ</sub> [(-ih)<sup>ℓ</sup>/ℓ!]y<sup>(ℓ)</sup>(tₙ)。導數項同樣展開後，可合併為：</p><div class="equation"><div>d<sub>n</sub> = C₀y(t<sub>n</sub>)</div><div>　+ Σ<sub>ℓ≥1</sub> [(-1)<sup>ℓ</sup>C<sub>ℓ</sub>/ℓ!]h<sup>ℓ</sup>y<sup>(ℓ)</sup>(t<sub>n</sub>)</div></div><p>這是足夠平滑時的漸近展開。若 C₀…Cₚ 都為零，首項就是 hᵖ⁺¹；例如 TR 的首項為 <b>−h³y‴(tₙ)/12</b>。Cℓ 本身是無因次精確性殘差，不是某次電路模擬的實際誤差。</p></div></details>
-
-<div class="card coefficient-lab" id="coefficient-lab"><span class="tag extra">互動練習</span><h3>改一個 β，立即看見哪個條件失敗</h3><p>以下補零到索引 2、固定 α₀ = 1，檢查 C₀…C₆。選預設，再試把 TR 的 <b>β₁ 改成 +1/2</b>，重現 p.24 誤植的影響。</p><div class="lab-picker"><label for="coefficient-preset">公式預設<select id="coefficient-preset"><option value="tr">TR／AM2</option><option value="fe">Forward Euler</option><option value="be">Backward Euler／AM1</option><option value="ab2">Adams–Bashforth 2</option><option value="bdf2">BDF2</option><option value="am3">Adams–Moulton 3</option></select></label><button type="button" class="button" id="coefficient-reset">還原預設係數</button></div><div class="coefficient-inputs"><label for="coef-a1">α₁<input id="coef-a1" type="text" inputmode="text" value="-1" maxlength="32" autocomplete="off"></label><label for="coef-a2">α₂<input id="coef-a2" type="text" inputmode="text" value="0" maxlength="32" autocomplete="off"></label><label for="coef-b0">β₀<input id="coef-b0" type="text" inputmode="text" value="-1/2" maxlength="32" autocomplete="off"></label><label for="coef-b1">β₁<input id="coef-b1" type="text" inputmode="text" value="-1/2" maxlength="32" autocomplete="off"></label><label for="coef-b2">β₂<input id="coef-b2" type="text" inputmode="text" value="0" maxlength="32" autocomplete="off"></label></div><p class="signal">可輸入整數、小數或分數，如 −4/3；係數絕對值 ≤ 1000。所有 β 都是導數在左側的係數。</p><p id="coefficient-error" class="calc-error" role="alert" hidden></p><p id="coefficient-result" class="lab-result" aria-live="polite">預設 TR：C₀、C₁、C₂ 為零，C₃ = 1/2，恰為二階。</p><div class="table-wrap"><table class="moment-table"><thead><tr><th scope="col">測試次數 ℓ</th><th scope="col">Cℓ 數值</th><th scope="col">通過？</th></tr></thead><tbody id="coefficient-moments"></tbody></table></div><p class="signal">數值判零使用相對尺度容差；只檢查多項式精確性，<b>未檢驗零穩定性、絕對穩定性或步長限制</b>。高階通過也不等於實用方法。</p><noscript><p class="muted">互動功能需要 JavaScript；本頁靜態係數表、推導與自測仍可閱讀。</p></noscript></div>
+<section id="families">
+<div class="over">04　/　DESIGNING A FORMULA　 ·　pp. 21–24</div>
+<h2>想再用一筆歷史，該保存電壓還是斜率？</h2>
+<p>現在已經知道 y<sub>n−1</sub> 和 y<sub>n−2</sub>。保存過去兩點的狀態，可以估計目前的導數；保存過去兩點的導數，則可以外推接下來的面積。先分別用這兩種思路做出二階公式，再試著把新斜率加進來。</p>
+<h3>路線一　BDF2 用三個狀態估算終點斜率</h3>
+<p>後向微分公式（BDF）只保留最新斜率，所有歷史 β 都設成零。回看一格就是 BE。改成回看兩格後，公式剩下三個未知係數。</p>
+<div class="eq">y<sub>n</sub> + α₁ y<sub>n−1</sub> + α₂ y<sub>n−2</sub> + hβ₀ f<sub>n</sub> = 0</div>
+<table><thead><tr><th>條件</th><th>代入結果</th><th>下一步</th></tr></thead><tbody>
+<tr><td>D₀ = 0</td><td>1 + α₁ + α₂ = 0</td><td>狀態係數之和為零</td></tr>
+<tr><td>D₁ = 0</td><td>α₁ + 2α₂ − β₀ = 0</td><td>由狀態係數決定 β₀</td></tr>
+<tr><td>D₂ = 0</td><td>α₁ + 4α₂ = 0</td><td>先取 α₁ = −4α₂</td></tr></tbody></table>
+<p>第三式代回第一式，得到 1 − 3α₂ = 0。因此 α₂ = 1/3、α₁ = −4/3，再由第二式得到 β₀ = −2/3。把式子整理成導數的形式，就能認出常見的係數 3、−4、1。</p>
+<div class="eq"><span>f<sub>n</sub> = (3y<sub>n</sub> − 4y<sub>n−1</sub> + y<sub>n−2</sub>) / (2h)</span></div>
+<p>再測一次，D₃ = −4/3 + 8/3 = 4/3，確定它是二階。在放電電路中，f<sub>n</sub> = −v<sub>n</sub>/τ，把它代回去，下一步就是 (4v<sub>n−1</sub> − v<sub>n−2</sub>) / (3 + 2z)。</p>
+<h3>路線二　Adams–Bashforth 用兩個舊斜率外推</h3>
+<p>Adams–Bashforth 若只取上一點的斜率，就是 FE。現在保留相鄰兩個狀態的差，加入更早的斜率，但仍要求顯式，所以 β₀ = 0。代入 D₁ 和 D₂，得到 −1 − β₁ − β₂ = 0 和 −1 − 2β₁ − 4β₂ = 0。解得 β₁ = −3/2、β₂ = 1/2。</p>
+<div class="eq">AB2　 y<sub>n</sub> = y<sub>n−1</sub> + h (3 f<sub>n−1</sub> − f<sub>n−2</sub>) / 2</div>
+<p>為什麼要扣掉較舊的斜率？把括號改寫成 f<sub>n−1</sub> + (f<sub>n−1</sub> − f<sub>n−2</sub>)/2。先拿最近的斜率，再依過去的變化趨勢往前預測半步，正好估出區間中點的斜率。</p>
+<h3>路線三　Adams–Moulton 讓新斜率也參與</h3>
+<p>保留相鄰狀態的差，再把 f<sub>n</sub> 加進來。只用終點斜率得到 BE，兩端平均得到 TR。若還有前一格的斜率，就能做出三階的 Adams–Moulton 公式。本頁 AM3 的 3 表示精度階數。</p>
+<div class="eq">AM3　 y<sub>n</sub> = y<sub>n−1</sub> + (h/12) (5f<sub>n</sub> + 8f<sub>n−1</sub> − f<sub>n−2</sub>)</div>
+<details><summary>動手算同一步，看看起始資料有多重要</summary>
+<p>回到 τ = 1 ms 的放電電路。先用解析值提供歷史，取 h = 0.5 ms，v₀ = 1、v₁ = e<sup>−0.5</sup> ≈ 0.60653 V。現在要算 t₂ = 1 ms。</p>
+<table><tr><th>方法</th><th>代入歷史電壓</th><th>v₂</th></tr>
+<tr><td>AB2</td><td>0.25v₁ + 0.25v₀</td><td>0.40163 V</td></tr>
+<tr><td>BDF2</td><td>(4v₁ − v₀)/4</td><td>0.35653 V</td></tr>
+<tr><td>AM3</td><td>(16v₁ + v₀)/29</td><td>0.36912 V</td></tr></table>
+<p>真值是 0.36788 V。若第一步改用 BE，得到 v₁ = 2/3 V，BDF2 的第二步便變成 5/12 ≈ 0.41667 V。這次差異來自起始值。實務上可先用合適的單步法建立歷史，再切換到多步法。</p></details>
+<details><summary>步長突然改變，BDF2 還能套 3、−4、1 嗎？</summary>
+<p>等步長時，往回兩點的 s 座標為 1 和 2。若目前步長是 h、上一步是 h<sub>old</sub>，令 r = h/h<sub>old</sub>，第二個座標就變成 1 + 1/r。用新的座標重新做多項式測試，可得下式。</p>
+<div class="eq">h f<sub>n</sub> = [(1+2r)/(1+r)] y<sub>n</sub> − (1+r)y<sub>n−1</sub> + [r²/(1+r)] y<sub>n−2</sub></div>
+<p>把 r 設回 1，三個權重正好是 3/2、−2、1/2。講義第 6 頁的一般形式可容納可變步長，第 10 頁開始的係數推導則假設等距。這裡的變步長公式是延伸例子。</p></details>
 </section>
-
-<section id="families"><div class="section-head"><span class="kicker">05 / BDF · ADAMS–BASHFORTH · ADAMS–MOULTON</span><h2>三個家族：多用解值，或多用斜率</h2><p>把不需要的係數設為零，再解多項式條件，就得到各種方法。 <span  class="source" title="原始講義僅供本機查閱">p.22–24</span></p></div>
-<div class="table-wrap"><table id="family-table"><thead><tr><th scope="col">家族</th><th scope="col">解值部分</th><th scope="col">導數部分</th><th scope="col">顯式／隱式</th></tr></thead><tbody><tr><td>BDF</td><td>多個歷史解值</td><td>只保留 fₙ</td><td>隱式</td></tr><tr><td>Adams–Bashforth（AB）</td><td>yₙ − yₙ₋₁</td><td>只用過去導數</td><td>顯式</td></tr><tr><td>Adams–Moulton（AM）</td><td>yₙ − yₙ₋₁</td><td>當前與過去導數</td><td>隱式</td></tr></tbody></table></div>
-<div class="card formula-card"><h3>Backward Differentiation Formula（BDF）</h3><div class="equation"><div>β₁ = β₂ = ⋯ = β<sub>k</sub> = 0，β₀ ≠ 0</div><div>Σ<sub>i=0</sub><sup>k</sup> α<sub>i</sub>y<sub>n−i</sub> + hβ₀f<sub>n</sub> = 0</div><div>f<sub>n</sub> = −[Σ<sub>i=0</sub><sup>k</sup> α<sub>i</sub>y<sub>n−i</sub>] / (hβ₀)</div></div><p>k 步 BDF 的固定步長係數按多項式精確性選定，形式階數為 k。<b>「形式階數」不是任意 k 都可穩定使用的保證。</b>本講重點是結構與係數，不在此背高階 BDF 的穩定範圍。</p></div>
-<details open id="bdf-example"><summary>自行推導 BDF2：三個條件解三個未知數</summary><div class="details-body"><p>固定 α₀ = 1、β₁ = β₂ = 0，未知 α₁、α₂、β₀。要求 C₀ = C₁ = C₂ = 0：</p><div class="equation"><div>1 + α₁ + α₂ = 0</div><div>α₁ + 2α₂ − β₀ = 0</div><div>α₁ + 4α₂ = 0</div></div><p>得到 <b>α₁ = −4/3、α₂ = 1/3、β₀ = −2/3</b>，因此：</p><div class="equation"><div>y<sub>n</sub> − (4/3)y<sub>n−1</sub></div><div>　+ (1/3)y<sub>n−2</sub> − (2h/3)f<sub>n</sub> = 0</div><div>(3y<sub>n</sub> − 4y<sub>n−1</sub> + y<sub>n−2</sub>)/(2h) = f<sub>n</sub></div></div><p>C₃ = −4/3 + 8/3 = <b>4/3 ≠ 0</b>，所以恰為二階。後一式的 yₙ 係數是 3/2；需要先除以它，才能與 α₀ = 1 的表格比較。</p></div></details>
-<div class="card formula-card"><h3>Adams–Bashforth：過去導數外推</h3><p>α₀ = 1、α₁ = −1、αᵢ = 0（i ≥ 2），β₀ = 0。使用 k 個過去導數、採最高多項式精確性係數時，為 k 階。</p><div class="equation"><div>AB1：y<sub>n</sub> = y<sub>n−1</sub> + hf<sub>n−1</sub>　= FE</div><div>AB2：y<sub>n</sub> = y<sub>n−1</sub></div><div>　　 + h[(3/2)f<sub>n−1</sub> − (1/2)f<sub>n−2</sub>]</div></div></div>
-<details id="ab-example"><summary>自行推導 AB2 的 3/2 與 −1/2</summary><div class="details-body"><p>固定 α = [1,−1,0]、β₀ = 0，只需求 β₁、β₂。C₀ 已成立；要求 C₁ = C₂ = 0：</p><div class="equation"><div>−1 − (β₁ + β₂) = 0</div><div>−1 − 2(β₁ + 2β₂) = 0</div></div><p>得到本講左側 <b>β₁ = −3/2、β₂ = +1/2</b>，移到右側才得到 +3/2、−1/2。C₃ = −1 − 3(−3/2 + 4/2) = <b>−5/2</b>，確認恰為二階。</p></div></details>
-<div class="card formula-card"><h3>Adams–Moulton：含當前導數的平均／積分</h3><p>同樣固定 α₀ = 1、α₁ = −1、其餘 α 為 0，但 β₀ ≠ 0。當前加 k 個過去導數、採最高多項式精確性係數時，為 k+1 階。以下名稱中的數字都表示<b>階數</b>：</p><div class="equation"><div>AM1：y<sub>n</sub> = y<sub>n−1</sub> + hf<sub>n</sub>　= BE</div><div>AM2：y<sub>n</sub> = y<sub>n−1</sub></div><div>　　 + (h/2)(f<sub>n</sub> + f<sub>n−1</sub>)　= TR</div><div>AM3：y<sub>n</sub> = y<sub>n−1</sub></div><div>　　 + (h/12)(5f<sub>n</sub> + 8f<sub>n−1</sub> − f<sub>n−2</sub>)</div></div><p class="signal">AM3 數值權重是本頁自行推導：C₁…C₃ 解得 β = [−5/12,−2/3,+1/12]；C₄ = −1 ≠ 0。不要把不同教材的「AM 幾步」命名與此處「AM 幾階」混用。</p></div>
-<div class="callout warn"><p><span class="tag extra">加號澄清 · p.24</span> 講義二階 AM 例寫成 (fₙ <b>−</b> fₙ₋₁)/2，又標為 TR；正確應是 <b>(fₙ + fₙ₋₁)/2</b>，與 p.4、9、20 一致。用 y′ = 1 檢查：兩個斜率相減會給零增量，連線性精確性都不通過。 <a class="source" href="https://fncbook.com/python/multistep/#derivation-of-the-formulas" target="_blank" rel="noopener">FNC 梯形權重推導 ↗</a></p></div>
-<h3>固定步長係數總表：全部採左側 β、α₀ = 1</h3><div class="table-wrap"><table class="coefficient-table" id="coefficient-table"><thead><tr><th scope="col">方法／階數</th><th scope="col">α₁</th><th scope="col">α₂</th><th scope="col">β₀</th><th scope="col">β₁</th><th scope="col">β₂</th></tr></thead><tbody><tr><td>FE／AB1 · 1</td><td>−1</td><td>0</td><td>0</td><td>−1</td><td>0</td></tr><tr><td>BE／AM1／BDF1 · 1</td><td>−1</td><td>0</td><td>−1</td><td>0</td><td>0</td></tr><tr><td>TR／AM2 · 2</td><td>−1</td><td>0</td><td>−1/2</td><td>−1/2</td><td>0</td></tr><tr><td>AB2 · 2</td><td>−1</td><td>0</td><td>0</td><td>−3/2</td><td>+1/2</td></tr><tr><td>BDF2 · 2</td><td>−4/3</td><td>1/3</td><td>−2/3</td><td>0</td><td>0</td></tr><tr><td>AM3 · 3</td><td>−1</td><td>0</td><td>−5/12</td><td>−2/3</td><td>+1/12</td></tr></tbody></table></div><p class="signal">BDF2、AM3 的具體係數為上述自行推導；講義 p.22、24 主要介紹其結構。多步方法尚需起始歷史資料。</p>
+<section id="accuracy">
+<div class="over">05　/　ORDER & ERROR　 ·　pp. 17–20, 25</div>
+<h2>步長減半，誤差會剩下多少？</h2>
+<p>檢驗積分法有兩種問法。第一種給它完全正確的起點，問它走<b>一步</b>錯多少。第二種要求它一路算到<b>同一個終點</b>，問前面累積的偏差最後還剩多少。</p>
+<p>以 FE 為例，精確的放電倍率是 e<sup>−z</sup> = 1 − z + z²/2 − …，FE 只留下 1 − z。第一個缺少的項是 z²/2，所以從精確初值走一步的誤差是 O(h²)。走到固定時間卻要做約 T/h 步，通常只留下 O(h) 的全域精度。</p>
+<div class="lab">
+<div class="cap">實驗 B　/　固定終點比較</div><h3>同樣放電 1 ms，改用更多步</h3>
+<p>先選 4 步，再按「步數加倍」。比較表格最後一欄，看步長減半後，哪一種方法的誤差下降得更快。</p>
+<div class="actions" style="margin-top:14px"><label for="count">步數 N</label><select id="count"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option></select><button class="go" id="twice">步數加倍</button><output id="dt"></output></div>
+<div class="legend"><span class="dashed">解析解</span><span class="rust">FE</span><span class="navy">BE</span><span class="teal">TR</span></div>
+<svg id="curves" viewBox="0 -8 605 298" role="img" aria-label="從 0 到 1 毫秒的放電曲線，實線連接各方法算出的取樣點"></svg>
+<table class="num"><thead><tr><th>方法</th><th>終點 V</th><th>絕對誤差 V</th><th>誤差倍率</th></tr></thead><tbody id="errors"></tbody></table>
+<div class="box" id="ratio" aria-live="polite"></div>
+</div>
+<p>對 p 階方法，講義第 25 頁把未除以 h 的局部截斷誤差記作 O(h<sup>p+1</sup>)。若採用除以 h 的定義，看到的就會是 O(h<sup>p</sup>)。當解足夠光滑、方法零穩定、起始值精度足夠，固定終點的全域誤差通常是 O(h<sup>p</sup>)。所以步長夠小時，一階法的誤差約減半，二階法約剩四分之一。</p>
+<div class="note warn"><strong>高階和穩定性要分開看。</strong>　假設改成每步走 3τ，FE、BE、TR 的電壓倍率分別為 −2、1/4、−1/5。FE 交替放大，TR 雖然衰減卻會正負交替，BE 仍保持正值。這個放電電路的真解始終為正。若看到負電壓，先縮小步長再判斷波形。</div>
 </section>
-
-<section id="implicit"><div class="section-head"><span class="kicker">06 / IMPLICIT INTEGRATION → NEWTON → LINEAR SOLVE</span><h2>時間離散先建立方程，Newton 再處理非線性</h2><p>本講 p.8 提到以 Newton 解非線性隱式方法；以下連結 Lec 3／4 的電路 stamp，屬自行推導與實作補充。 <span  class="source" title="原始講義僅供本機查閱">p.8</span></p></div>
-<div class="equation"><div>F<sub>n</sub>(y) = y + hβ₀f(y,t<sub>n</sub>) − c<sub>n</sub></div><div>J<sub>F</sub>(y) = I + hβ₀J<sub>f</sub>(y,t<sub>n</sub>)</div><div>J<sub>F</sub>(y<sup>(r)</sup>)Δy = −F<sub>n</sub>(y<sup>(r)</sup>)</div><div>y<sup>(r+1)</sup> = y<sup>(r)</sup> + Δy</div></div><p>時間索引用 n，Newton 索引用 r，兩者別混在一起。<b>cₙ 只由已接受的歷史樣本建立</b>，在同一個時間步的 Newton 迭代中固定；目前斜率隨候選 y 更新。</p>
-<details open id="newton-example"><summary>新增非線性例：BE 解 y′ = −y²，yₙ₋₁ = 1、h = 0.1</summary><div class="details-body"><p>BE 不是直接用舊值算 1 − 0.1，而是解 <b>y − 1 + 0.1y² = 0</b>。以舊狀態附近的正根為當前解：</p><div class="equation"><div>F(y) = y − 1 + 0.1y²，F′(y) = 1 + 0.2y</div><div>y<sup>(r+1)</sup> = y<sup>(r)</sup> − F(y<sup>(r)</sup>)/F′(y<sup>(r)</sup>)</div><div>y<sup>(0)</sup> = 1　→　y<sup>(1)</sup> = 11/12</div><div>y<sub>n</sub> = (√1.4 − 1)/0.2 ≈ 0.916079783</div></div><p>另一代數根約 −10.916，遠離此步的舊狀態；隱式公式可能有多個根，仍需依連續解分支選擇。精確 ODE 解此步為 1/1.1 ≈ 0.909090909，Newton 把<b>離散方程</b>解準，並不消除時間離散誤差。</p></div></details>
-<h3>電容 companion：導數公式變成導納與歷史源</h3><p>線性電容 i<sub>C</sub> = C dv/dt，電流與電壓採同一被動符號方向。以下 C 是電容量，步長固定：</p><div class="table-wrap"><table class="companion-table" id="companion-table"><thead><tr><th scope="col">方法</th><th scope="col">本次等效導納 Gₑq</th><th scope="col">歷史項 Iₕist，iₙ = Gₑq vₙ + Iₕist</th></tr></thead><tbody><tr><td>BE</td><td>C/h</td><td>−(C/h)vₙ₋₁</td></tr><tr><td>TR</td><td>2C/h</td><td>−(2C/h)vₙ₋₁ − iₙ₋₁</td></tr><tr><td>BDF2</td><td>3C/(2h)</td><td>−(2C/h)vₙ₋₁ + (C/2h)vₙ₋₂</td></tr></tbody></table></div><p>TR 由 vₙ − vₙ₋₁ = (h/2C)(iₙ + iₙ₋₁) 移項；所以需要保留前一步<b>電容電流</b>。BDF2 使用前兩個電壓樣本，而非兩個過去電流。</p>
-<details><summary>線性 MNA：不用把動態矩陣取反，也能做 BE／BDF2</summary><div class="details-body"><p>對常數矩陣的電路方程 Gx + Mx′ = b(t)，以 M 表動態矩陣，避免與上表的電容量 C 混淆。M 可為奇異；直接代入離散導數即可：</p><div class="equation"><div>BE：(G + M/h)x<sub>n</sub></div><div>　= b<sub>n</sub> + (M/h)x<sub>n−1</sub></div><div>BDF2：(G + 3M/2h)x<sub>n</sub></div><div>　= b<sub>n</sub> + (2M/h)x<sub>n−1</sub></div><div>　　 − (M/2h)x<sub>n−2</sub></div></div><p>仍需目前離散系統可解，並與電路約束相容；不必先形成 M⁻¹。非線性器件的電荷／電流會再進入 Newton 線性化。</p></div></details>
-<div class="loop"><b>① 時間步 n：選積分公式、步長與已接受歷史</b><div class="loop-inner"><b>② Newton r：更新目前狀態、殘差與 Jacobian</b><div class="loop-inner"><b>③ 線性求解：LU／迭代法求 Δy</b><p>線性方程解回 Newton，直到非線性殘差與更新量達標。</p></div><p>目前步未通過時，不把候選狀態當作已接受歷史。</p></div><p>若還有步長／誤差接受條件，也須通過後才前進到下一時間點。</p></div>
-<div class="prior-links"><a href="unit03_lec03_review.html#dynamic">回看電容 stamp</a><a href="unit04_lec04_review.html#transient">回看暫態與 Newton 迴圈</a><a href="unit06_lec06_review.html#practice">回看線性殘差與停止條件</a></div>
+<section id="nonlinear">
+<div class="over">06　/　IMPLICIT CIRCUIT SOLVE　 ·　pp. 7–8 延伸</div>
+<h2>隱式法如何變成模擬器裡的一列方程？</h2>
+<p>現在用 BE 近似電容電流。規定從節點流向地為正，代入前一點電壓，就能把這一步的電容寫成「電導乘電壓，加上一個已知電流」。</p>
+<div class="eq"><span>i<sub>C,n</sub> ≈ C (v<sub>n</sub> − v<sub>n−1</sub>) / h</span><br><span>= (C/h) v<sub>n</sub> − (C/h) v<sub>n−1</sub></span></div>
+<p>這就是電容的 BE 伴隨模型。對地電容在節點矩陣的對角加上 C/h，將歷史項移到右邊，就得到注入量 (C/h)v<sub>n−1</sub>。若 h = 0.5 ms，C/h = 2 mS，上一點為 1 V，右側就是 2 mA。加上原電阻的 1 mS，得到 3 mS × v<sub>n</sub> = 2 mA，所以 v<sub>n</sub> = 2/3 V。</p>
+<h3>換成非線性支路，電壓就沒辦法直接移項</h3>
+<p>保留 1 μF 電容，把電阻換成示範用的非線性元件。令 u 為以 1 V 正規化的電壓，支路電流為 (u + u³) mA。從 u<sub>n−1</sub> = 1 開始，令 z = h/(1 ms)，BE 要解的是下面這條方程。</p>
+<div class="eq"><span>F(u) = u − 1 + z(u + u³) = 0</span><br><span>F′(u) = 1 + z(1 + 3u²)</span></div>
+<p>在猜測值 u<sup>(j)</sup> 畫一條切線，用切線和水平軸的交點作為下一個猜測。這就是 Newton 法。每按一次下方按鈕，改善的是<b>同一個終點</b>的電壓。</p>
+<div class="eq">u<sup>(j+1)</sup> = u<sup>(j)</sup> − F(u<sup>(j)</sup>) / F′(u<sup>(j)</sup>)</div>
+<div class="lab"><div class="cap">實驗 C　/　一步時間，多次 Newton</div>
+<h3>固定 h = 0.5 ms，讓切線逼近零點</h3>
+<p>起始猜測沿用舊電壓 1 V。此時 F(1) = 1、F′(1) = 3，所以第一個新猜測應是 2/3 V。再按一次，觀察殘差縮小多少。</p>
+<div class="legend"><span class="teal">F(u)</span><span class="rust dashed">目前切線</span><span class="navy">下一個猜測</span></div>
+<svg id="tangent" viewBox="0 -6 560 304" role="img" aria-label="Newton 法在非線性函數上作切線，切線與水平軸的交點是下一次猜測"></svg>
+<div class="actions"><button id="startOver">重新開始</button><button class="go" id="iterate">做一次 Newton</button><output id="clock">t = 0.5 ms</output></div>
+<table class="num" id="newton"><thead><tr><th>輪次 j</th><th>估計電壓 V</th><th>F(u)</th><th>F′(u)</th></tr></thead><tbody id="history"></tbody></table>
+<div class="box" id="conclusion" aria-live="polite"></div>
+</div>
+<div class="note"><strong>把第 6 講和這一講接起來。</strong>　時間積分決定要在哪個 t<sub>n</sub> 滿足哪條離散方程。若元件非線性，Newton 在這個時間點反覆解 JΔx = −F。第 6 講的線性求解器處理其中的 Δx。Newton 殘差很小，只代表這一步的離散方程解準了，時間步長本身仍可能太大。</div>
 </section>
-
-<section id="practice"><div class="section-head"><span class="kicker">07 / WORKED EXAMPLE &amp; ERROR CHECK</span><h2>用小例題把公式、起始資料與誤差分開</h2><p>以下是新增手算例與實作提醒，不是講義中的原題。</p></div>
-<h3>y′ = −y，y₀ = 1，h = 0.1，求到 t₂ = 0.2</h3><div class="equation"><div>FE：y<sub>n</sub> = (1 − h)y<sub>n−1</sub></div><div>BE：y<sub>n</sub> = y<sub>n−1</sub>/(1 + h)</div><div>TR：y<sub>n</sub> = [(1 − h/2)/(1 + h/2)]y<sub>n−1</sub></div><div>AB2：y<sub>n</sub> = (1 − 3h/2)y<sub>n−1</sub></div><div>　　　+ (h/2)y<sub>n−2</sub></div><div>BDF2：y<sub>n</sub> = (4y<sub>n−1</sub> − y<sub>n−2</sub>)/(3 + 2h)</div></div><p>FE／BE／TR 各自從 y₀ 起步。AB2 與 BDF2 需要兩個歷史點，這裡共同用 <b>TR 生成 y₁ = 19/21</b>，再用各自公式求 y₂。</p>
-<div class="table-wrap"><table id="decay-example"><thead><tr><th scope="col">方法</th><th scope="col">y₁</th><th scope="col">y₂</th><th scope="col">y₂ − e⁻⁰·²</th></tr></thead><tbody><tr><td>FE</td><td>9/10</td><td>81/100 = 0.810000000</td><td>−0.008730753</td></tr><tr><td>BE</td><td>10/11</td><td>100/121 = 0.826446281</td><td>+0.007715528</td></tr><tr><td>TR</td><td>19/21</td><td>361/441 = 0.818594104</td><td>−0.000136649</td></tr><tr><td>AB2（TR 起始）</td><td>19/21</td><td>86/105 = 0.819047619</td><td>+0.000316866</td></tr><tr><td>BDF2（TR 起始）</td><td>19/21</td><td>275/336 = 0.818452381</td><td>−0.000278372</td></tr></tbody></table></div><p>精確值 e⁻⁰·² ≈ 0.818730753。這個例子檢查代入與符號，<b>單一 h、單一終點的誤差排序不能證明方法階數，也不能當作通用優劣排名</b>。</p>
-<h3>實作前需牢記的三個條件</h3><div class="two-col"><div class="card"><h3>先補齊歷史資料</h3><p>多步法不能憑一個初值直接開始。用適當的起始方法取得歷史，並控制起始精度；AB 還要存對應斜率。</p></div><div class="card"><h3>換步長要看係數前提</h3><p>固定步長多步係數以等距點推導。重做當步時，重新依步長與歷史計算所需係數／歷史項，保留最後已接受狀態。</p></div></div><div class="callout"><p><b>精確性、收斂性與穩定性要分開。</b>在適當 ODE 條件下，LMS 的收斂需要一致性與零穩定性；這是本頁的延伸提醒，詳細穩定性留給 Lec 8。 <a class="source" href="https://www.math.ntnu.no/emner/TMA4215/2008h/lecture6.pdf#page=4" target="_blank" rel="noopener">NTNU 線性多步法 §6.3 ↗</a></p></div>
-<h3>常見錯誤速查</h3><div class="table-wrap"><table><thead><tr><th scope="col">容易記錯</th><th scope="col">正確記法</th></tr></thead><tbody><tr><td>LMS 的 f 必須線性</td><td>離散樣本組合線性，f 本身可非線性。</td></tr><tr><td>BE 的 β₀ = +1</td><td>本講導數項在左側，所以 β₀ = −1。</td></tr><tr><td>隱式一定比顯式高階</td><td>BE 與 FE 都是一階。</td></tr><tr><td>qℓ 的導數沒有負號</td><td>採 (tₙ − t)/h，微分必有 − 號。</td></tr><tr><td>C₁ 中 β₀ 不作用</td><td>一次測試的當前導數非零；C₁ 含 β₀。</td></tr><tr><td>通過二次就說恰為二階</td><td>還要檢驗三次是否失敗。</td></tr><tr><td>二階法必需兩個過去解值</td><td>TR 是二階單步法。</td></tr><tr><td>AM2 把兩端斜率相減</td><td>應相加；相減會連恆定斜率都失敗。</td></tr><tr><td>BDF 保存多個過去導數</td><td>BDF 多用歷史解值，僅保留目前導數。</td></tr><tr><td>Newton 解準就等於精確 ODE 解</td><td>Newton 解準的是離散方程，時間積分仍有誤差。</td></tr><tr><td>O(hᵖ⁺¹) 就是全域誤差</td><td>講義這裡是局部未縮放尺度。</td></tr><tr><td>高階保證任意步長穩定</td><td>必須另做穩定性分析。</td></tr></tbody></table></div>
+<section id="apply">
+<div class="over">07　/　TRANSFER　 ·　練習</div>
+<h2>把放電改成充電，你還能預測下一點嗎？</h2>
+<p>一個 1 V 電源經 1 kΩ 電阻，替起始電壓為零的 1 μF 電容充電。這次斜率是 (1 V − v)/τ。仍然只走 1 ms，先預測哪一種方法會把電壓估得最高。</p>
+<details><summary>① 算出三個答案，看看誤差方向為什麼反過來</summary>
+<p>FE 直接用起點斜率，得到 1 V。BE 解 v₁ = 1 − v₁，得到 0.5 V。TR 解 v₁ = [1 + (1 − v₁)]/2，得到 2/3 V。解析解是 1 − e⁻¹ ≈ 0.6321 V。</p><p>充電斜率為正且越來越小。拿最初的斜率走完整步會高估上升量。也可以把三個放電答案分別從 1 V 扣掉，交叉核對。</p></details>
+<details><summary>② 一條公式用了兩個斜率，就是兩步法嗎？</summary><p>看它最遠回到哪個時間點。TR 用 f<sub>n</sub> 和 f<sub>n−1</sub>，只跨一個間隔，是單步二階法。AB2 用 f<sub>n−1</sub> 和 f<sub>n−2</sub>，要回看兩格，是兩步二階法。步數描述歷史長度，階數描述多項式精度。</p></details>
+<details><summary>③ 手上只有初始電壓，可以直接使用 BDF2 嗎？</summary><p>第一步會缺少更早的狀態。先用單步法求出第一個新值，之後才有兩筆歷史。若中途遇到開關切換而導致斜率不連續，也要考慮在切換點重建歷史，避免跨越不連續點做平滑外推。</p></details>
+<details><summary>④ Newton 已經收斂，為什麼還需要再跑一次較小步長？</summary><p>把第一節的線性電路當成反例。BE 在 h = 1 ms 時，0.5 V 完全滿足離散方程，但和真解 0.3679 V 仍有差距。改用兩個 0.5 ms 的步長，同一時間會得到 (2/3)² ≈ 0.4444 V。只有把終點固定再縮步，才能觀察時間離散造成的偏差。</p></details>
+<p class="ref">依據 Guoyong Shi，上海交通大學《Principles of Circuit Simulation》，Lecture 7, Linear Multi-Step Integration Method，2010 年春季，第 1–25 頁。RC 電路、數值實驗、變步長 BDF2 與非線性支路為本頁延伸示例。公式採講義的左側加號與 α₀ = 1 慣例。</p>
 </section>
-
-<section id="quiz"><div class="section-head"><span class="kicker">08 / ACTIVE RECALL</span><h2>24 題閉卷自測</h2><p>先說符號與前提，再寫公式；用第一個非零 Cℓ 檢查你的答案。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收起全部答案</button></div><noscript><p class="muted">未啟用 JavaScript 也可逐題展開答案。</p></noscript><details class="quiz"><summary><span class="q-number">01</span>LMS 的 linear 是否要求 f(y,t) 線性？</summary><div class="answer"><p>不要求；它描述離散樣本與導數樣本的線性組合。隱式 LMS 遇到非線性 f，仍產生非線性代數方程。<span class="source"> p.5–8</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">02</span>默寫本講 LMS 通式，說出 β 的符號慣例。</summary><div class="answer"><p>Σᵢ₌₀ᵏ αᵢyₙ₋ᵢ + hₙΣⱼ₌₀ᵐ βⱼfₙ₋ⱼ = 0，α₀ = 1；導數在左側，所以右側更新式的導數權重是 −βⱼ。<span class="source"> p.6、8–9</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">03</span>如何由 β₀ 分出顯式與隱式？</summary><div class="answer"><p>對顯式 ODE y′ = f(y,t)，β₀ = 0 為顯式；β₀ ≠ 0 為隱式，因為需要解含 f(yₙ,tₙ) 的方程。<span class="source"> p.7–8</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">04</span>隱式方法是不是每一步都一定要 Newton？</summary><div class="answer"><p>不是。若當前方程是線性的，可直接解線性系統；當 f 非線性時才需 Newton 等非線性求解器。<span class="source"> p.8</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">05</span>FE、BE、TR 分別用哪些斜率？</summary><div class="answer"><p>FE 用 fₙ₋₁；BE 用 fₙ；TR 用 (fₙ + fₙ₋₁)/2。<span class="source"> p.3–5</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">06</span>把 TR 寫成 α、β 係數。</summary><div class="answer"><p>α = [1,−1]，β = [−1/2,−1/2]，其餘係數為 0；左側為 yₙ − yₙ₋₁ − (h/2)(fₙ + fₙ₋₁)。<span class="source"> p.9</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">07</span>為什麼選 q<sub>ℓ</sub>(t) = [(tₙ − t)/h]<sup>ℓ</sup>？</summary><div class="answer"><p>固定步長時歷史樣本變成 i<sup>ℓ</sup>，導數為 −(ℓ/h)i<sup>ℓ−1</sup>；係數條件不再含繁複的 tₙ 與 h 冪次。<span class="source"> p.13–14</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">08</span>常數測試和線性測試的係數條件是什麼？</summary><div class="answer"><p>C₀ = Σαᵢ = 0；C₁ = Σiαᵢ − Σβⱼ = 0。線性條件包含 β₀，常數條件不含 β。<span class="source"> p.16</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">09</span>對 ℓ ≥ 1，默寫一般精確性條件。</summary><div class="answer"><p>C<sub>ℓ</sub> = Σi<sup>ℓ</sup>αᵢ − ℓΣj<sup>ℓ−1</sup>βⱼ = 0；第一個加總 i = 0…k，第二個 j = 0…m。ℓ = 1 時 j⁰ 取 1，含 j = 0。<span class="source"> p.14、16</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">10</span>C₀ 到 C₂ 都是零，足以說「恰為二階」嗎？</summary><div class="answer"><p>只能說至少二階；還要證明 C₃ ≠ 0，才是恰為二階。<span class="source"> p.17</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">11</span>FE 的 C₂、BE 的 C₂ 各是多少？</summary><div class="answer"><p>FE：−1 − 2(−1) = 1；BE：−1。兩者都通過 C₀、C₁，於 C₂ 失敗，因此都是一階。<span class="source"> p.18–19；數值代入</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">12</span>TR 為什麼二階？第一個失敗條件是多少？</summary><div class="answer"><p>α = [1,−1]、β = [−1/2,−1/2]，C₀ = C₁ = C₂ = 0；C₃ = −1 − 3(−1/2) = 1/2 ≠ 0。<span class="source"> p.20</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">13</span>α₀ = 1，k = 2、m = 2，其餘係數自由，幾個未知數？</summary><div class="answer"><p>5 個：α₁、α₂、β₀、β₁、β₂。若再指定 β₀ = 0，則剩 4 個。<span class="source"> p.15、21</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">14</span>為何「p+1 個條件、p+1 個未知數」還不夠？</summary><div class="answer"><p>還須檢查條件是否獨立、方程有無解，並驗證下一條件以確定階數；精確性也不替代穩定性分析。<span class="source"> p.16–21；設計解讀</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">15</span>固定步長的係數可否直接用於任意不等步長歷史點？</summary><div class="answer"><p>一般不可以。以 sᵢ = (tₙ − tₙ₋ᵢ)/hₙ 取代 i，依實際時間點重算條件／係數；單區間 FE、BE、TR 可使用當步 hₙ。<span class="source"> p.6、10、13；自行延伸</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">16</span>BDF 與 Adams 的歷史資料差異？</summary><div class="answer"><p>BDF 用多個歷史解值，只保留目前導數；Adams 保持 yₙ − yₙ₋₁ 的解值部分，以多個導數樣本建立高階公式。<span class="source"> p.22–24</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">17</span>BDF2 正規化後的 α₁、α₂、β₀ 是什麼？</summary><div class="answer"><p>α₁ = −4/3、α₂ = 1/3、β₀ = −2/3，其餘 β 為 0。等價於 (3yₙ − 4yₙ₋₁ + yₙ₋₂)/(2h) = fₙ。<span class="source"> p.22；本頁自行推導</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">18</span>AB2 的本講 β₁、β₂ 是多少？</summary><div class="answer"><p>β₁ = −3/2、β₂ = +1/2。右側導數權重則是 +3/2、−1/2，兩者互為負號。<span class="source"> p.23</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">19</span>AM2 的過去斜率前究竟是加號還是減號？</summary><div class="answer"><p>加號：yₙ = yₙ₋₁ + (h/2)(fₙ + fₙ₋₁)。這與 p.4、9、20 的 TR 一致；p.24 的減號誤植。<span class="source"> p.4、9、20、24</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">20</span>AM3 使用哪些樣本？公式是什麼？</summary><div class="answer"><p>使用 fₙ、fₙ₋₁、fₙ₋₂：yₙ = yₙ₋₁ + (h/12)(5fₙ + 8fₙ₋₁ − fₙ₋₂)。本頁由精確性條件自行推導。<span class="source"> p.24；自行推導</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">21</span>p 階方法的 O(hᵖ⁺¹) 和教材的 O(hᵖ) LTE 為何不矛盾？</summary><div class="answer"><p>前者為未除以 h 的局部公式殘差；後者將它除以 h。先核對定義與尺度，不能直接用局部階數取代全域誤差。<span class="source"> p.25；尺度澄清</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">22</span>Fₙ(y) = y + hβ₀f(y,tₙ) − cₙ 的 Newton 矩陣是什麼？</summary><div class="answer"><p>I + hβ₀Jf。解 (I + hβ₀Jf)Δy = −Fₙ(y)，再更新 y ← y + Δy；歷史 cₙ 在該次時間步的 Newton 迭代中固定。<span class="source"> p.8；連結 Lec 4 的自行推導</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">23</span>AB2／BDF2 的第一步，只有 y₀ 時如何處理？</summary><div class="answer"><p>先用合適的起始方法生成 y₁，再進入多步公式；需控制起始誤差。本頁數值例先用 TR 生成 y₁。<span class="source"> 實作補充</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">24</span>階數較高，就保證任意步長都穩定嗎？</summary><div class="answer"><p>不保證。階數描述局部多項式精確性；穩定性和步長限制須另外分析。Lec 8 接續討論這一點。<span class="source"> p.17、25；延伸提醒</span></p></div></details><div class="closing"><b>把第七講串起來：</b><p style="margin-top:8px">LMS 用目前與歷史的解值、導數樣本建立離散方程；β₀ 決定是否隱式。用方便的多項式基底推得 Cℓ 條件，通過到 p 次、在 p+1 次失敗便決定階數。BDF 多用解值，Adams 多用斜率；非線性隱式方程接上 Newton，再交給線性 solver。階數與局部誤差先看清定義，穩定性則須另外判斷。</p></div></section>
-</main></div><footer><div class="wrap"><span>來源：<span  title="原始講義僅供本機查閱">lect07_multistep_methods.pdf</span> · Guoyong Shi · 2010-5-6 · 25 頁</span><span>繁體中文整理 · 2026-10-07 · 可離線使用</span></div></footer>
-
+<footer><a href="https://eezyl.github.io/circuit-simulation/unit06_lec06_review.html">← 第 6 講　迭代求解</a><a href="#top">回到開頭 ↑</a><a href="https://eezyl.github.io/circuit-simulation/unit08_lec08_review.html">第 8 講　穩定性 →</a></footer>
+</article></div></main>
 <script>
-    (() => {
-      'use strict';
-      const storageKey = 'circuit-sim-unit07-review-v1';
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
-      const checks = Array.from(document.querySelectorAll('.memory input'));
-      const status = document.getElementById('memory-status');
-      const progress = document.getElementById('memory-progress');
-      const themeButton = document.getElementById('theme-button');
-      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
-      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
-      function updateMemory() {
-        const count = checks.filter(c => c.checked).length;
-        status.textContent = `已掌握 ${count} / ${checks.length}`;
-        progress.value = count;
-        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
-      }
-      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
-      updateMemory();
-      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
-      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
-      updateTheme();
-      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
-      const quizzes = Array.from(document.querySelectorAll('.quiz'));
-      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
-      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
-      let printState = null;
-      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
-      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
-      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
-      const links = Array.from(document.querySelectorAll('nav a'));
-      const sections = Array.from(document.querySelectorAll('main section'));
-      function updateNav() {
-        let current = sections[0];
-        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
-        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
-      }
-      let navPending = false;
-      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
-      window.addEventListener('resize',updateNav);
-      updateNav();
-    })();
-  
-  
-(() => {
-  'use strict';
-  const presets={
-    tr:['-1','0','-1/2','-1/2','0'],
-    fe:['-1','0','0','-1','0'],
-    be:['-1','0','-1','0','0'],
-    ab2:['-1','0','0','-3/2','1/2'],
-    bdf2:['-4/3','1/3','-2/3','0','0'],
-    am3:['-1','0','-5/12','-2/3','1/12']
-  };
-  const fields=['a1','a2','b0','b1','b2'].map(name=>document.getElementById('coef-'+name));
-  const preset=document.getElementById('coefficient-preset');
-  const result=document.getElementById('coefficient-result');
-  const error=document.getElementById('coefficient-error');
-  const tbody=document.getElementById('coefficient-moments');
-  const number='[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)';
-  const syntax=new RegExp('^'+number+'(?:/'+number+')?$');
-  function parse(text) {
-    const value=text.trim().replace(/−/g,'-').replace(/／/g,'/').replace(/\s*\/\s*/g,'/');
-    if(!syntax.test(value))return null;
-    const parts=value.split('/').map(Number);
-    if(parts.length===2&&parts[1]===0)return null;
-    const n=parts.length===1?parts[0]:parts[0]/parts[1];
-    return Number.isFinite(n)&&Math.abs(n)<=1000?n:null;
-  }
-  function format(n) {return n===0?'0':Number(n.toPrecision(10)).toString().replace(/-/g,'−');}
-  function update() {
-    const values=fields.map(field=>parse(field.value));
-    fields.forEach((field,i)=>field.setAttribute('aria-invalid',String(values[i]===null)));
-    tbody.replaceChildren();
-    if(values.some(v=>v===null)) {
-      error.hidden=false;error.textContent='請輸入有效整數、小數或分數，分母不能為 0，係數絕對值須 ≤ 1000。';
-      result.textContent='係數尚未完整有效，暫不判斷階數。';return;
-    }
-    error.hidden=true;error.textContent='';
-    const a=[1,values[0],values[1]],b=values.slice(2);
-    let first=-1;
-    for(let degree=0;degree<=6;degree++) {
-      const terms=a.map((v,i)=>v*(degree===0?1:i**degree));
-      if(degree>0)b.forEach((v,j)=>terms.push(-degree*v*(degree===1?1:j**(degree-1))));
-      const value=terms.reduce((sum,v)=>sum+v,0),scale=terms.reduce((sum,v)=>sum+Math.abs(v),0);
-      const pass=Math.abs(value)<=1e-10*Math.max(1,scale);
-      if(!pass&&first===-1)first=degree;
-      const row=document.createElement('tr');
-      if(degree===first)row.classList.add('moment-first');
-      const degreeCell=document.createElement('td');degreeCell.textContent=String(degree);
-      const valueCell=document.createElement('td');valueCell.textContent=format(pass?0:value);valueCell.dataset.raw=String(value);
-      const passCell=document.createElement('td');passCell.className=pass?'moment-pass':'moment-fail';passCell.textContent=pass?'✓ 通過':'✕ 不通過';
-      row.append(degreeCell,valueCell,passCell);tbody.append(row);
-    }
-    const kind=b[0]===0?'顯式（β₀ = 0）':'隱式（β₀ ≠ 0）';
-    let order;
-    if(first===0)order='C₀ 不為零，連常數多項式都不精確。';
-    else if(first===1)order='只通過常數測試；C₁ 不為零，不是一致的 ODE 積分公式。';
-    else if(first>1)order=`C₀ 到 C${first-1} 通過，C${first} 首次失敗：多項式精確階數為 ${first-1}。`;
-    else order='已通過 C₀ 到 C₆，階數至少為 6；仍需繼續檢驗下一條件。';
-    result.textContent=kind+'。'+order;
-  }
-  function reset() {presets[preset.value].forEach((value,i)=>fields[i].value=value);update();}
-  fields.forEach(field=>field.addEventListener('input',update));
-  preset.addEventListener('change',reset);
-  document.getElementById('coefficient-reset').addEventListener('click',reset);
-  reset();
-})();
-</script></body></html>
+'use strict';
+const el=id=>document.getElementById(id),text=(id,s)=>el(id).textContent=s,all=q=>Array.from(document.querySelectorAll(q));
+const colors=['#ad471e','#29529b','#007769'],names=['FE','BE','TR'];
+const line=(x,y,u,v,color='#d4e1df',width=1,dash='none')=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+color+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+const dot=(x,y,color,r=4,border='#fff')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'" stroke="'+border+'" stroke-width="1.5"/>';
+const label=(x,y,t,a='middle',color='#4d686d',size=15)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" fill="'+color+'" font-size="'+size+'">'+t+'</text>';
+const series=(points,color,width=3,dash='none')=>'<polyline fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+dash+'" stroke="'+color+'" stroke-width="'+width+'" points="'+points.map(p=>p.join(',')).join(' ')+'"/>';
+const sample=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+const val=(v,d=4)=>Number(v.toFixed(d)).toString().replace('-','−');
+const sci=v=>v===0?'0':v.toExponential(2).replace('e-','e−');
+const factors=z=>[1-z,1/(1+z),(1-z/2)/(1+z/2)];
+let method=0;
+function scope(){
+ const h=Number(el('h').value),u=factors(h)[method],exact=Math.exp(-h);
+ const X=t=>52+273*t,Y=v=>187-141*v;
+ let s='',g='#315961',ink='#b5d3d4',mint='#74ead3',gold='#ffcb89';
+ for(const t of [0,.5,1,1.5])s+=line(X(t),32,X(t),261,g)+label(X(t),278,t,'middle',ink,14);
+ for(const v of [-.5,0,.5,1])s+=line(52,Y(v),484,Y(v),v?g:'#669097')+label(41,Y(v)+5,v,'end',ink);
+ s+=label(6,18,'V','start',ink)+label(515,278,'ms','end',ink);
+ s+=line(218,12,242,12,mint,3)+label(250,18,'解析解','start',ink,15)+line(338,12,362,12,gold,3,'6 4')+label(372,18,names[method]+' 單步估計','start',ink,15);
+ s+=series(sample(140,t=>[X(t*1.55),Y(Math.exp(-t*1.55))]),mint,3.3);
+ s+=line(X(h),32,X(h),260,'#8bb1b5',1.5,'3 5')+line(X(0),Y(1),X(h),Y(u),gold,3,'8 6');
+ s+=line(X(h),Y(exact),X(h),Y(u),gold,2)+dot(X(0),Y(1),'white',4,'#0b343c')+dot(X(h),Y(exact),mint,5,'#0b343c')+dot(X(h),Y(u),gold,5,'#0b343c');
+ el('scope').innerHTML=s;
+ text('htext',h.toFixed(2)+' ms');text('exact',exact.toFixed(4)+' V');text('estimate',u.toFixed(4)+' V');text('gap',Math.abs(exact-u).toFixed(4)+' V');
+ el('methodName').querySelector('span').textContent=names[method]+' 估計';
+ text('lead',[
+ u<0?'FE 算出負電壓，但這個放電電路不會反向充電。試著縮短步長，看哪裡開始失真。':'用起點斜率 −1 V/ms，電壓一次減掉 '+val(h)+' V。實際下降速度越來越慢，FE 因此低估終點電壓。',
+ 'BE 用算出的終點斜率 −'+u.toFixed(4)+' V/ms 代表全程，下降量偏小，所以終點電壓偏高。',
+ 'TR 把起點與終點斜率平均，得到 −'+((1+u)/2).toFixed(4)+' V/ms。把它乘上步長，就得到這一步的電壓變化。'
+ ][method]);
+ all('[data-m]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.m)===method));
+}
+all('[data-m]').forEach(b=>b.onclick=()=>{method=Number(b.dataset.m);scope()});el('h').oninput=scope;
+const rules={FE:[[1,-1],[0,-1]],BE:[[1,-1],[-1,0]],TR:[[1,-1],[-.5,-.5]],AB2:[[1,-1,0],[0,-1.5,.5]],BDF2:[[1,-4/3,1/3],[-2/3,0,0]],AM3:[[1,-1,0],[-5/12,-8/12,1/12]]};
+function fraction(x){
+ if(Math.abs(x)<1e-10)return '0';
+ for(let d=1;d<=120;d++)if(Math.abs(x*d-Math.round(x*d))<1e-9)return val(Math.round(x*d))+(d===1?'':'/'+d);
+ return val(x);
+}
+function moment(a,b,l){
+ const left=a.reduce((s,v,i)=>s+v*Math.pow(i,l),0);
+ const right=l===0?0:l*b.reduce((s,v,j)=>s+v*Math.pow(j,l-1),0);
+ return [left,right,left-right];
+}
+function test(name){
+ const t=Number(el('theta').value);
+ const [a,b]=rules[name]||[[1,-1],[-t,t-1]];
+ const thetaMode=['FE','BE','TR','θ'].includes(name);
+ text('thetaVal',thetaMode?t.toFixed(2):'未套用');
+ text('coef',name+'　α = ('+a.map(fraction).join(', ')+')　 β = ('+b.map(fraction).join(', ')+')');
+ all('[data-test]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.test===name));
+ const terms=['1','s','s²','s³','s⁴'];let rows='',order=-1;
+ for(let l=0;l<=4;l++){
+  const [a1,b1,d]=moment(a,b,l),ok=Math.abs(d)<1e-10;
+  rows+='<tr class="'+(ok?'pass':'fail')+'"><td>'+terms[l]+'</td><td>'+fraction(a1)+'</td><td>'+fraction(b1)+'</td><td>'+fraction(d)+'</td><td>'+(ok?'通過':'未過')+'</td></tr>';
+  if(!ok){order=l-1;break}
+ }
+ el('tests').innerHTML=rows;
+ el('grade').innerHTML='<b>'+name+' 為'+(b[0]===0?'顯式':'隱式')+'、'+order+' 階。</b>　第一個非零項出現在 ℓ = '+(order+1)+'。'+(thetaMode?'在這一族中，只有 θ = 1/2 能讓 D₂ = 0。':'回看兩格也能得到不同的精度。移動滑桿可切回兩端加權公式。');
+}
+el('theta').oninput=()=>{const x=Number(el('theta').value);test(x===0?'FE':x===1?'BE':x===.5?'TR':'θ')};
+all('[data-test]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.test;if(['FE','BE','TR'].includes(name))el('theta').value=-rules[name][1][0];test(name)});
+function finish(n){return factors(1/n).map(g=>Math.pow(g,n))}
+function curves(){
+ const n=Number(el('count').value),e=Math.exp(-1),end=finish(n),coarse=n>1?finish(n/2):null;
+ const X=t=>57+508*t,Y=v=>244-212*v;
+ let s='',rows='';
+ for(const t of [0,.25,.5,.75,1]){
+  s+=line(X(t),32,X(t),244)+label(X(t),270,t)+line(57,Y(t),565,Y(t))+label(47,Y(t)+5,t,'end');
+ }
+ s+=label(14,16,'V')+label(599,270,'ms','end');
+ for(let m=0;m<3;m++){
+  const g=factors(1/n)[m],coords=sample(n,t=>[X(t),Y(Math.pow(g,Math.round(t*n)))]);
+  s+=series(coords,colors[m],m===2?4:2.6);
+  for(let j=0;j<=n;j++)if(n<=16||j===n)s+=dot(...coords[j],colors[m],4);
+  const err=Math.abs(end[m]-e);
+  rows+='<tr><td style="color:'+colors[m]+'"><b>'+names[m]+'</b></td><td>'+end[m].toFixed(7)+'</td><td>'+sci(err)+'</td><td>'+(coarse?(Math.abs(coarse[m]-e)/err).toFixed(3):'—')+'</td></tr>';
+ }
+ s+=series(sample(150,t=>[X(t),Y(Math.exp(-t))]),'#18323b',2,'5 6');
+ el('curves').innerHTML=s;el('errors').innerHTML=rows;text('dt','h = '+val(1/n,7)+' ms');
+ el('twice').disabled=n===128;
+ el('ratio').innerHTML=n===1?'第一輪只走一步，尚無更粗的結果可比較。按「步數加倍」取得誤差倍率。':'<b>倍率 = '+n/2+' 步的終點誤差 ÷ '+n+' 步的終點誤差。</b>　步長越小，FE、BE 的倍率越接近 2，TR 越接近 4。曲線重疊時，請看表中的科學記號。';
+}
+el('twice').onclick=()=>{if(Number(el('count').value)<128)el('count').value=Number(el('count').value)*2;curves()};
+el('count').onchange=curves;
+const F=u=>1.5*u+.5*u*u*u-1,dF=u=>1.5+1.5*u*u;
+let historyU=[1];
+function newton(){
+ const u=historyU.at(-1),f=F(u),d=dF(u),v=u-f/d,done=Math.abs(f)<1e-10;
+ const X=x=>53+455*x,Y=y=>150-112*y;
+ let s='';
+ for(const x of [0,.25,.5,.75,1])s+=line(X(x),24,X(x),264)+label(X(x),284,x);
+ for(const y of [-1,-.5,0,.5,1])s+=line(53,Y(y),520,Y(y),y?'#d4e1df':'#70878c',y?1:1.6)+label(44,Y(y)+6,y,'end');
+ s+=label(13,18,'F(u)','start')+label(549,156,'u');
+ s+=series(sample(140,t=>[X(t),Y(F(t))]),colors[2],3.2);
+ const lo=Math.max(0,v-1/d),hi=Math.min(1,v+1/d);
+ s+=line(X(lo),Y((lo-v)*d),X(hi),Y((hi-v)*d),colors[0],2.6,'7 5')+line(X(u),Y(0),X(u),Y(f),colors[0],1.4,'3 3')+dot(X(u),Y(f),colors[0],6)+dot(X(v),Y(0),colors[1],5.5);
+ el('tangent').innerHTML=s;
+ el('history').innerHTML=historyU.map((x,j)=>'<tr class="'+(j===historyU.length-1?'pick':'')+'"><td>'+j+'</td><td>'+x.toFixed(8)+'</td><td>'+sci(F(x))+'</td><td>'+dF(x).toFixed(5)+'</td></tr>').join('');
+ el('iterate').disabled=done;
+ el('conclusion').innerHTML=done?'<b>這一步已收斂，電壓為 '+u.toFixed(8)+' V。</b>　|F| &lt; 10⁻¹⁰。時間仍是 0.5 ms，現在才可以接受這個電壓並準備下一個時間點。':'<b>下一個猜測</b>　'+val(u,8)+' − ('+sci(f)+') / '+val(d,5)+' ≈ '+v.toFixed(8)+' V。';
+}
+el('iterate').onclick=()=>{const u=historyU.at(-1);if(Math.abs(F(u))>=1e-10)historyU.push(u-F(u)/dF(u));newton()};
+el('startOver').onclick=()=>{historyU=[1];newton()};
+function scrollUpdate(){
+ const h=document.documentElement.scrollHeight-innerHeight;
+ el('progress').style.width=(h>0?100*scrollY/h:0)+'%';
+ let active='rc';all('article section').forEach(sec=>{if(sec.getBoundingClientRect().top<145)active=sec.id});
+ all('.toc a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active));
+}
+el('print').onclick=()=>window.print();
+let folded=[];
+addEventListener('beforeprint',()=>{folded=all('details:not([open])');folded.forEach(x=>x.open=true)});
+addEventListener('afterprint',()=>folded.forEach(x=>x.open=false));
+addEventListener('scroll',scrollUpdate,{passive:true});
+scope();test('TR');curves();newton();scrollUpdate();
+</script>
+</body></html>

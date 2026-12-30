@@ -1,542 +1,404 @@
-<!DOCTYPE html>
-<html lang="zh-Hant"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
-<meta name="description" content="Lec 6 / Unit 6 繁體中文複習：Jacobi、Gauss–Seidel、SOR、譜半徑、SPD、SD、Krylov、CG、BiCG、MINRES、Arnoldi、GMRES 與 QR，附40項必背、28題自測及 SD／CG 路徑互動。">
-<title>Unit 6 · Lec 6｜Iterative Linear Solvers・重點與必背</title>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 6 講｜迭代線性求解器：從節點電流到 Krylov 子空間</title>
+<meta name="description" content="從一個兩節點電阻電路推導 Jacobi、Gauss–Seidel、SOR、最陡下降、CG 與 GMRES，逐步觀察殘差、搜尋方向與收斂。">
 <style>
-    :root { color-scheme:light; --bg:#f5f3ee; --paper:#fffefa; --ink:#172f34; --muted:#5c6f72; --line:#d7dfdb; --accent:#176b61; --soft:#e6f2eb; --warm:#a64c27; --warm-soft:#fff1e6; --hero:#173f43; --hero-ink:#f4f9f6; --shadow:0 8px 30px #163b3510; }
-    [data-theme="dark"] { color-scheme:dark; --bg:#142124; --paper:#1c2d30; --ink:#e5eeea; --muted:#a8bcba; --line:#3b5051; --accent:#8ed7be; --soft:#253f38; --warm:#f2b691; --warm-soft:#40332c; --hero:#213e43; --hero-ink:#f4f9f6; --shadow:none; }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; scroll-padding-top:92px; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.8; font-size:16px; }
-    a { color:var(--accent); text-underline-offset:4px; }
-    button,input { font:inherit; }
-    button { cursor:pointer; }
-    button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
-    .skip { position:absolute; left:20px; top:-80px; padding:12px; background:var(--paper); z-index:100; }
-    .skip:focus { top:10px; }
-    .wrap { max-width:1180px; padding:0 28px; margin:auto; }
-    .topbar { border-bottom:1px solid var(--line); background:var(--paper); }
-    .topbar-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
-    .brand { font-size:14px; font-weight:700; letter-spacing:.07em; }
-    .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--muted); font-size:12px; }
-    .actions { display:flex; gap:8px; flex-wrap:wrap; }
-    .button { border:1px solid var(--line); color:var(--ink); background:var(--paper); border-radius:8px; padding:8px 13px; min-height:44px; text-decoration:none; font-size:14px; }
-    .button:hover { background:var(--soft); }
-    .hero { background:var(--hero); color:var(--hero-ink); padding:54px 0 46px; }
-    .hero-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:50px; align-items:end; }
-    .eyebrow { font-size:12px; font-weight:700; letter-spacing:.16em; margin:0 0 16px; }
-    h1 { font-size:clamp(30px,4vw,48px); line-height:1.3; margin:0 0 16px; letter-spacing:.01em; }
-    .hero-lead { font-size:18px; max-width:640px; margin:0; color:#d2e7df; }
-    .hero-note { border-left:2px solid #81baa7; padding-left:22px; }
-    .hero-note p { margin:0 0 12px; }
-    .hero-note small { color:#d2e7df; font-size:13px; }
-    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
-    .hero-tags span { font-size:12px; padding:3px 10px; border:1px solid #70958f; border-radius:20px; }
-    .layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; padding-top:40px; padding-bottom:48px; }
-    aside { position:sticky; top:24px; align-self:start; }
-    .nav-label { text-transform:uppercase; font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:700; margin:0 0 12px; }
-    nav a { display:block; font-size:14px; padding:8px 11px; margin:2px 0; color:var(--muted); text-decoration:none; border-radius:6px; }
-    nav a:hover,nav a.active { background:var(--soft); color:var(--accent); }
-    nav a.active { font-weight:700; }
-    .aside-note { border-top:1px solid var(--line); padding-top:18px; margin-top:22px; font-size:12px; color:var(--muted); }
-    main { min-width:0; }
-    section { margin-bottom:48px; }
-    .section-head { margin-bottom:22px; }
-    .kicker { color:var(--accent); font-weight:700; font-size:12px; letter-spacing:.13em; }
-    h2 { font-size:27px; line-height:1.4; margin:4px 0 10px; }
-    h3 { font-size:19px; line-height:1.5; margin:26px 0 12px; }
-    p { margin:0 0 14px; }
-    .muted { color:var(--muted); }
-    .section-head p { color:var(--muted); margin:0; }
-    .source { color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
-    .source:hover { text-decoration:underline; }
-    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:24px; box-shadow:var(--shadow); }
-    .card > :first-child { margin-top:0; }
-    .card > :last-child { margin-bottom:0; }
-    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-    .callout { border-left:3px solid var(--accent); background:var(--soft); padding:16px 20px; margin:20px 0; border-radius:0 8px 8px 0; }
-    .callout.warn { border-color:var(--warm); background:var(--warm-soft); }
-    .callout p:last-child { margin-bottom:0; }
-    .tag { color:var(--accent); background:var(--soft); border-radius:5px; font-size:11px; font-weight:700; padding:3px 7px; display:inline-block; }
-    .tag.extra { color:var(--warm); background:var(--warm-soft); }
-    .review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
-    .review-toolbar p { margin:0; color:var(--muted); font-size:14px; }
-    progress { appearance:none; width:100%; height:6px; border:0; display:block; margin:0 0 20px; border-radius:8px; overflow:hidden; background:var(--line); }
-    progress::-webkit-progress-bar { background:var(--line); }
-    progress::-webkit-progress-value { background:var(--accent); }
-    progress::-moz-progress-bar { background:var(--accent); }
-    .memory-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-    .memory { padding:17px 18px; border:1px solid var(--line); background:var(--paper); border-radius:9px; display:flex; align-items:flex-start; gap:12px; }
-    .memory input { flex:none; width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); }
-    .memory label { cursor:pointer; font-size:14px; }
-    .memory b { font-size:15px; display:block; margin-bottom:3px; }
-    .memory small { display:block; color:var(--muted); font-size:12px; margin-top:7px; }
-    .memory.is-known { background:var(--soft); border-color:var(--line); }
-    .flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:20px 0; }
-    .flow-step { background:var(--soft); padding:18px 16px; border-radius:8px; position:relative; }
-    .flow-step:not(:last-child)::after { content:"→"; position:absolute; top:calc(50% - 16px); right:-20px; color:var(--accent); font-size:22px; }
-    .flow-step small { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.07em; display:block; }
-    .flow-step b { display:block; font-size:16px; margin:4px 0; }
-    .flow-step span { display:block; font-size:13px; color:var(--muted); }
-    .ingredient-list { margin:0; padding:0; list-style:none; }
-    .ingredient-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:120px 1fr; gap:18px; }
-    .ingredient-list li:last-child { border:0; }
-    .ingredient-list span { color:var(--muted); font-size:14px; }
-    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
-    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
-    th { background:var(--soft); font-weight:700; }
-    th,td { padding:14px 16px; vertical-align:top; border-bottom:1px solid var(--line); }
-    tr:last-child td { border-bottom:0; }
-    td:first-child { font-weight:700; }
-    table.analysis { min-width:560px; }
-    .formula { font-family:"Cambria Math","Times New Roman",serif; font-size:25px; text-align:center; padding:20px 10px; line-height:1.9; overflow-wrap:anywhere; }
-    .formula .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.35; margin:0 5px; }
-    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 7px 3px; }
-    .frac > span:last-child { padding:3px 7px 0; }
-    .engine { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:start; }
-    .engine-steps { list-style:none; padding:0; margin:0; counter-reset:engine; }
-    .engine-steps li { padding:10px 0 10px 38px; position:relative; border-bottom:1px solid var(--line); font-size:14px; }
-    .engine-steps li::before { counter-increment:engine; content:counter(engine); position:absolute; left:0; top:12px; border-radius:50%; width:25px; height:25px; text-align:center; line-height:25px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:700; }
-    .engine-steps li:last-child { border:0; }
-    .engine-steps small { display:block; color:var(--muted); }
-    .validation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px 14px; align-items:center; text-align:center; margin:18px 0; }
-    .validation .node { background:var(--soft); border-radius:7px; padding:13px; font-size:14px; }
-    .validation .arrow { font-size:12px; color:var(--muted); }
-    .validation .compare { grid-column:3; color:var(--warm); font-weight:700; font-size:13px; }
-    .validation .model { grid-column:1; color:var(--muted); font-size:12px; }
-    .mini-list { padding-left:20px; margin:0; }
-    .mini-list li { padding:3px 0; font-size:14px; }
-    .topic-row { padding:20px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:160px 1fr; gap:22px; }
-    .topic-row:first-child { padding-top:0; }
-    .topic-row:last-child { border:0; padding-bottom:0; }
-    .topic-row h3 { margin:0 0 8px; font-size:17px; }
-    .topic-row p { margin:0; font-size:14px; }
-    .circuit { width:100%; height:auto; display:block; max-width:480px; margin:0 auto; color:var(--ink); }
-    .circuit text { fill:currentColor; font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:17px; }
-    .circuit .wire { stroke:currentColor; stroke-width:2; fill:none; }
-    .derivation { padding-left:22px; font-size:14px; }
-    .derivation li { padding:4px 0; }
-    .math-inline { font-family:"Cambria Math","Times New Roman",serif; font-size:1.1em; }
-    .rc-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    .rc-controls label { display:block; font-size:14px; }
-    .rc-controls input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--paper); margin-top:5px; }
-    .rc-result { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px; background:var(--soft); border-radius:7px; padding:16px; }
-    .rc-result small { display:block; color:var(--muted); font-size:12px; }
-    .rc-result strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
-    .rc-error { color:var(--warm); font-size:14px; margin-top:10px; }
-    details { background:var(--paper); border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
-    summary { cursor:pointer; padding:15px 18px; font-weight:600; font-size:15px; }
-    details[open] summary { border-bottom:1px solid var(--line); }
-    .details-body { padding:18px; font-size:14px; }
-    .details-body p:last-child { margin-bottom:0; }
-    .quiz summary { display:flex; gap:13px; align-items:baseline; list-style:none; }
-    .quiz summary::-webkit-details-marker { display:none; }
-    .q-number { color:var(--accent); font-size:12px; font-weight:700; flex:none; }
-    .quiz summary::after { content:"＋"; margin-left:auto; color:var(--muted); flex:none; }
-    .quiz[open] summary::after { content:"−"; }
-    .answer { padding:17px 20px 19px 52px; font-size:14px; }
-    .answer p { margin:0; }
-    .quiz-controls { display:flex; gap:8px; margin:18px 0; flex-wrap:wrap; }
-    .closing { font-size:15px; border-top:1px solid var(--line); padding-top:24px; }
-    footer { border-top:1px solid var(--line); padding:24px 0; font-size:12px; color:var(--muted); background:var(--paper); }
-    footer .wrap { display:flex; gap:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
-    [hidden] { display:none!important; }
-    @media (max-width:960px) { .layout { grid-template-columns:160px minmax(0,1fr); gap:24px; } .hero-grid { gap:30px; } .memory-grid,.engine { grid-template-columns:1fr; } }
-    @media (max-width:720px) { .wrap { padding:0 18px; } .topbar-inner { padding-top:12px; padding-bottom:12px; } .brand { font-size:12px; } .brand small { font-size:11px; } .actions .button { font-size:12px; padding:7px 10px; } .hero { padding:36px 0; } .hero-grid { grid-template-columns:1fr; gap:24px; } .hero-lead { font-size:16px; } .hero-note { font-size:14px; } .layout { display:block; padding-top:24px; } aside { position:static; margin-bottom:30px; } nav { display:flex; gap:5px; flex-wrap:wrap; } nav a { font-size:12px; padding:6px 9px; margin:0; border:1px solid var(--line); } .aside-note { display:none; } h2 { font-size:24px; } section { margin-bottom:38px; } .two-col { grid-template-columns:1fr; } .card { padding:20px; } .topic-row { grid-template-columns:1fr; gap:8px; } .topic-row h3 { margin:0; } .ingredient-list li { grid-template-columns:95px 1fr; gap:12px; } }
-    @media (max-width:400px) { .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } .rc-controls,.rc-result { grid-template-columns:1fr; } .topbar-inner { align-items:flex-start; } .actions { flex-direction:column; } .memory { padding:15px; } }
-    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
-    @media print { :root,[data-theme="dark"] { --bg:#fff; --paper:#fff; --ink:#111; --muted:#444; --line:#ccc; --accent:#255b4a; --soft:#eef3ef; --warm:#713817; --warm-soft:#fff7ef; --shadow:none; } @page { size:A4; margin:16mm; } body { font-size:11px; line-height:1.6; } .wrap { padding:0; max-width:none; } .topbar,aside,.actions,.review-toolbar button,.quiz-controls,.rc-demo { display:none; } .hero { background:none; color:#111; padding:0 0 18px; border-bottom:2px solid #255b4a; } .hero-grid { gap:20px; } h1 { font-size:27px; } .hero-lead,.hero-note small { color:#444; font-size:12px; } .hero-tags { margin-top:12px; } .layout { display:block; padding-top:20px; } h2 { font-size:20px; } h3 { font-size:15px; } .section-head { margin-bottom:12px; } .section-head p,.memory label,.memory b,table,.flow-step b,.topic-row p,.mini-list li,.details-body,.answer,summary { font-size:11px; } .card { padding:15px; } .memory { padding:11px; } .memory-grid { grid-template-columns:1fr 1fr; gap:8px; } .memory small,.source { font-size:9px; } .memory input { display:none; } .hero-note { border-color:#255b4a; } .hero-tags span { border-color:#999; color:#444; } .table-wrap { overflow:visible; } table.analysis { min-width:0; } .card,.memory,.quiz,.callout,.topic-row { break-inside:avoid; } h2,h3,.section-head { break-after:avoid; } section { margin-bottom:25px; } .quiz-controls+noscript { display:none; } .formula { font-size:21px; padding:12px; } footer { padding:12px 0; } a { text-decoration:none; } .closing { font-size:12px; } }
-  
-
-.equation { font-family:"Cambria Math","Times New Roman",serif; font-size:21px; background:var(--soft); border-radius:8px; padding:16px 20px; margin:16px 0; overflow:auto; }
-.equation > div { white-space:nowrap; width:max-content; min-width:100%; }
-.equation small { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; color:var(--muted); }
-.matrix-equation { display:flex; align-items:center; justify-content:center; gap:14px; width:max-content; min-width:100%; padding:10px; font-family:"Cambria Math","Times New Roman",serif; font-size:20px; }
-.matrix { display:inline-grid; gap:9px 22px; padding:10px 14px; border-left:2px solid currentColor; border-right:2px solid currentColor; text-align:center; white-space:nowrap; }
-.matrix.three { grid-template-columns:repeat(3,auto); }
-.matrix.one { grid-template-columns:1fr; }
-.matrix-four { grid-template-columns:repeat(4,auto); }
-.matrix-scroll { overflow:auto; margin:16px 0; }
-.stamp { margin:16px 0 24px; }
-.stamp table { min-width:390px; font-variant-numeric:tabular-nums; }
-.stamp caption { text-align:left; padding:12px 16px; font-weight:700; background:var(--soft); font-size:13px; }
-.stamp td:not(:first-child),.stamp th:not(:first-child) { text-align:center; white-space:nowrap; }
-.stamp .rhs { border-left:2px solid var(--accent); }
-.stamp td { font-family:"Cambria Math","Times New Roman",serif; font-size:18px; }
-.stamp td:first-child { font-family:inherit; font-size:13px; }
-.stamp th { font-size:13px; }
-.stamp td,.stamp th { padding:10px 14px; }
-.stamp.wide table { min-width:570px; }
-.stamp-note { font-size:13px; color:var(--muted); margin-top:-12px; }
-.notation { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
-.notation div { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:16px; }
-.notation b,.notation span { display:block; }
-.notation b { color:var(--accent); }
-.notation span { color:var(--muted); font-size:13px; }
-.comparison { min-width:630px; }
-.circuit-frame { padding:18px; background:var(--soft); border-radius:10px; margin:18px 0; }
-.circuit { max-width:560px; }
-.circuit .accent { stroke:var(--accent); fill:none; stroke-width:2; }
-.circuit .accent-text { fill:var(--accent); }
-.controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:18px 0; }
-.controls label { font-size:13px; display:block; }
-.controls input { display:block; width:100%; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; margin-top:5px; padding:9px 11px; }
-.controls .reset-cell { align-self:end; }
-.calc-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; background:var(--soft); border-radius:8px; padding:18px; }
-.calc-results small,.calc-results output { display:block; }
-.calc-results small { color:var(--muted); font-size:12px; }
-.calc-results output { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.calc-error { color:var(--warm); font-size:13px; margin:10px 0; }
-.time-flow { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
-.time-flow div { background:var(--soft); padding:14px; border-radius:8px; font-size:13px; }
-.time-flow b { display:block; color:var(--accent); margin-bottom:6px; }
-.signal { font-size:13px; color:var(--muted); }
-.source { white-space:normal; }
-main p,.answer,.memory label { overflow-wrap:anywhere; }
-.math-inline { white-space:normal; }
-@media (max-width:960px) { .notation { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr 1fr; } }
-@media (max-width:720px) { .memory-grid { grid-template-columns:1fr; } .equation { font-size:18px; padding:13px 14px; } .matrix-equation { justify-content:flex-start; font-size:18px; gap:10px; } .matrix { gap:8px 14px; } .flow { grid-template-columns:1fr; gap:21px; } .flow-step:not(:last-child)::after { content:"↓"; top:auto; bottom:-25px; right:calc(50% - 8px); } }
-@media (max-width:400px) { .controls,.calc-results { grid-template-columns:1fr; } .time-flow { grid-template-columns:1fr; } .circuit-frame { padding:8px; } }
-@media screen and (max-width:720px) { .table-wrap::before { content:"← 左右滑動看完整表格 →"; display:block; padding:7px 12px; color:var(--muted); font-size:11px; } }
-@media print { :root,[data-theme="dark"] { color-scheme:light; } .equation { font-size:15px; padding:10px; overflow:visible; break-inside:avoid; } .matrix-scroll { overflow:visible; } .matrix-equation { font-size:14px; gap:9px; } .matrix { gap:6px 14px; } .stamp table,.stamp.wide table,.comparison { min-width:0; } .stamp td { font-size:13px; } .stamp td:first-child,.stamp th,.stamp caption { font-size:10px; } .stamp td,.stamp th { padding:7px 9px; } .stamp-note,.signal { font-size:10px; } .notation { grid-template-columns:repeat(3,1fr); } .notation span,.notation b,.time-flow div { font-size:10px; } .time-flow { grid-template-columns:repeat(4,1fr); } .calculator { display:none; } .circuit-frame { padding:10px; } .circuit { max-width:400px; } }
-
-.matrix.two { grid-template-columns:repeat(2,auto); }
-.two-col > * { min-width:0; }
-.memory label b { display:inline; font-size:inherit; margin:0; }
-.memory label > b:first-child { display:block; font-size:15px; margin-bottom:3px; }
-.index-note { font-size:13px; color:var(--muted); padding:12px 16px; border:1px solid var(--line); border-radius:8px; margin:16px 0; }
-.formula-card { margin-bottom:16px; }
-.formula-card .equation { font-size:20px; }
-.recipe { padding-left:24px; margin:14px 0; }
-.recipe li { padding:5px 0; }
-.method-table { min-width:660px; }
-.hessenberg .subdiagonal { color:var(--warm); background:var(--warm-soft); border-radius:4px; padding:1px 7px; }
-.lab-controls { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:18px 0; }
-.lab-controls label { font-size:13px; max-width:100%; }
-.lab-controls select { display:block; margin-top:5px; padding:9px 12px; max-width:100%; font:inherit; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
-select:focus-visible { outline:3px solid var(--warm); outline-offset:4px; }
-.lab-status { font-size:14px; padding:13px 16px; border-left:3px solid var(--accent); background:var(--soft); }
-.lab-values { margin:18px 0; }
-.lab-values output { font-size:21px; }
-.button:disabled { cursor:default; opacity:.5; }
-.path-frame { background:var(--soft); border-radius:8px; margin:16px 0; padding:12px; }
-#solver-plot { display:block; width:100%; max-width:540px; margin:auto; color:var(--ink); }
-#solver-plot text { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; fill:var(--muted); font-size:11px; }
-#solver-plot .contour { stroke:var(--line); fill:none; stroke-width:1.2; }
-#solver-plot .axis-line { stroke:var(--muted); fill:none; stroke-width:.8; }
-#solver-plot .sd-line { stroke:var(--warm); fill:none; stroke-width:2.5; }
-#solver-plot .cg-line { stroke:var(--accent); fill:none; stroke-width:2.5; stroke-dasharray:7 4; }
-#solver-plot .sd-dot { fill:var(--warm); stroke:var(--paper); stroke-width:1; }
-#solver-plot .cg-dot { fill:var(--accent); stroke:var(--paper); stroke-width:1; }
-#solver-plot .solution { fill:var(--ink); font-size:20px; }
-.path-legend { display:flex; justify-content:center; gap:10px 24px; flex-wrap:wrap; font-size:12px; }
-.sd-text { color:var(--warm); }
-.cg-text { color:var(--accent); }
-.trace-table { min-width:650px; font-variant-numeric:tabular-nums; }
-.trace-table td,.trace-table th { padding:9px 12px; }
-.trace-table td:not(:first-child) { text-align:right; white-space:nowrap; }
-.loop { border:2px solid var(--accent); border-radius:12px; padding:22px; background:var(--paper); margin:18px 0; }
-.loop-inner { padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--soft); margin:14px 0; }
-.loop-inner .loop-inner { background:var(--paper); }
-.loop p { margin-top:8px; }
-.prior-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:14px; font-size:13px; }
-@media(max-width:720px) { .formula-card .equation { font-size:17px; } .lab-controls label,.lab-controls select { width:100%; } .loop { padding:16px; } .loop-inner { padding:14px; } .path-frame { padding:4px; } #solver-plot text { font-size:18px; } #solver-plot .solution { font-size:24px; } }
-@media print { .solver-lab { display:none; } .memory label > b:first-child { font-size:11px; } .formula-card .equation { font-size:14px; } .method-table { min-width:0; } .method-table td,.method-table th { padding:8px 10px; } .index-note,.prior-links { font-size:10px; } .recipe,.loop { font-size:11px; } .loop { padding:15px; break-inside:avoid; } .loop-inner { padding:12px; } }
-</style></head><body><a class="skip" href="#content">跳到重點內容</a>
-<header class="topbar"><div class="wrap topbar-inner"><div class="brand">CIRCUIT SIMULATION<small>Principles of Circuit Simulation · 上海交通大學</small></div><div class="actions"><button type="button" class="button" id="theme-button" aria-pressed="false">深色模式</button><button type="button" class="button" id="print-button">列印／存成 PDF</button></div></div></header>
-<div class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">UNIT 06 / LECTURE 06</p><h1>Iterative Linear Solvers<br>從固定迭代到 Krylov 子空間</h1><p class="hero-lead">先理解迭代矩陣怎麼控制誤差，再分清 Jacobi、GS、SOR 的更新方式。沿著二次函數、共軛方向、Arnoldi 與最小平方，把 CG 和 GMRES 串起來。</p><div class="hero-tags"><span>Jacobi / GS / SOR</span><span>Spectral radius</span><span>CG &amp; Krylov</span><span>Arnoldi &amp; GMRES</span></div></div><div class="hero-note"><p><b>讀完要能做到：</b><br>判斷固定線性迭代的收斂條件，手算一輪古典方法與兩步 CG，辨認各求解器適用矩陣，推回 GMRES 的小型最小平方問題。</p><small>依 Guoyong Shi《Iterative Linear Solvers: Classic and Modern Methods》（2010-4-22）91 頁講義整理。「必背」是學習優先級，並非老師公布的考試範圍。另標示公式／條件澄清及新增 SPD 例題。</small></div></div></div>
-<div class="wrap layout"><aside aria-label="章節導覽"><p class="nav-label">Review map / 複習地圖</p><nav><a href="#must" class="active">00　必須記牢</a><a href="#convergence">01　分裂與收斂判準</a><a href="#classic">02　Jacobi／GS／SOR</a><a href="#descent">03　SPD 與最速下降</a><a href="#cg">04　Krylov 與 CG</a><a href="#methods">05　方法適用條件</a><a href="#arnoldi">06　正交化與 Arnoldi</a><a href="#gmres">07　GMRES 與 QR</a><a href="#practice">08　停止、成本、易錯點</a><a href="#quiz">09　閉卷自測</a></nav><div class="aside-note">p.3–29：古典線性迭代。<br>p.31–67：最速下降、Krylov、CG。<br>p.68–73：BiCG、MINRES、GMRES。<br>p.75–89：Arnoldi、最小平方、QR。<br><br><a href="unit05_lec05_review.html">← Unit 5：LU 與稀疏矩陣</a><br><a href="unit04_lec04_review.html">← Unit 4：Newton 與非線性 stamp</a><br><span  title="原始講義僅供本機查閱">開啟本講原始 PDF</span></div></aside>
-<main id="content">
-<section id="must"><div class="section-head"><span class="kicker">00 / MUST REMEMBER</span><h2>40 個必須記牢的知識點</h2><p>第一輪先掌握：ρ(B)、新／舊值、SPD、CG 四組更新、Arnoldi 關係與 GMRES 最小平方。</p></div><div class="review-toolbar"><p id="memory-status" aria-live="polite">已掌握 0 / 40</p><button type="button" class="button" id="reset-memory">重設勾選</button></div><progress id="memory-progress" value="0" max="40" aria-label="必背清單掌握進度"></progress><div class="memory-grid"><div class="memory"><input id="m01" type="checkbox"><label for="m01"><b>矩陣分裂要保留原方程</b>A₁x⁽ᵏ⁺¹⁾ = A₂x⁽ᵏ⁾ + b 要對應 Ax = b，須有 <b>A = A₁ − A₂</b>；A₁ 可逆且容易求解。<small>p.4–5</small></label></div>
-<div class="memory"><input id="m02" type="checkbox"><label for="m02"><b>迭代矩陣決定固定線性迭代</b><b>B = A₁⁻¹A₂，c = A₁⁻¹b</b>，所以 x⁽ᵏ⁺¹⁾ = Bx⁽ᵏ⁾ + c。反矩陣是數學表示，實作可直接解 A₁ 系統。<small>p.5–7</small></label></div>
-<div class="memory"><input id="m03" type="checkbox"><label for="m03"><b>誤差每次被 B 作用</b>e⁽ᵏ⁾ = x⁽ᵏ⁾ − x* ⇒ <b>e⁽ᵏ⁺¹⁾ = Be⁽ᵏ⁾，e⁽ᵏ⁾ = Bᵏe⁽⁰⁾</b>。<small>p.7、11–12</small></label></div>
-<div class="memory"><input id="m04" type="checkbox"><label for="m04"><b>對任意初值收斂的完整判準</b><b>ρ(B) = maxᵢ |λᵢ(B)| &lt; 1</b>。取絕對值；不必假設 B 可對角化。<small>p.12–13；條件精確化</small></label></div>
-<div class="memory"><input id="m05" type="checkbox"><label for="m05"><b>範數小於 1 是充分條件</b><b>‖B‖ &lt; 1</b> 可保證收斂；‖B‖ ≥ 1 不能直接判發散。完整判準仍是 ρ(B) &lt; 1。<small>p.14–16</small></label></div>
-<div class="memory"><input id="m06" type="checkbox"><label for="m06"><b>1-norm 與 ∞-norm 別背反</b><b>1-norm：最大欄絕對值和；∞-norm：最大行絕對值和</b>。先逐項取絕對值。<small>p.15</small></label></div>
-<div class="memory"><input id="m07" type="checkbox"><label for="m07"><b>矩陣 2-norm 不等於 Frobenius</b><b>‖B‖₂ = σmax(B)</b>；‖B‖F = √Σᵢⱼ|bᵢⱼ|²。講義 p.15 把後者標成 2-norm。<small>p.15；標準記號澄清</small></label></div>
-<div class="memory"><input id="m08" type="checkbox"><label for="m08"><b>本講是加法分裂，不是 LU 因子</b><b>A = L + D + U</b>：L 嚴格下三角，D 對角，U 嚴格上三角；與 Lec 5 的 A = LU 不同。<small>p.18–21</small></label></div>
-<div class="memory"><input id="m09" type="checkbox"><label for="m09"><b>Jacobi 全部使用上一輪</b><b>xᵢ⁽ᵏ⁺¹⁾ = [bᵢ − Σⱼ≠ᵢ aᵢⱼxⱼ⁽ᵏ⁾]/aᵢᵢ</b>；所有分量都先讀舊向量，要求 aᵢᵢ ≠ 0。<small>p.20–22</small></label></div>
-<div class="memory"><input id="m10" type="checkbox"><label for="m10"><b>Jacobi 迭代矩陣有負號</b><b>BJ = −D⁻¹(L + U)</b>，常數項為 D⁻¹b。<small>p.21–23；p.23 元素式符號澄清</small></label></div>
-<div class="memory"><input id="m11" type="checkbox"><label for="m11"><b>嚴格行對角優勢的條件</b>每一行都滿足 <b>|aᵢᵢ| &gt; Σⱼ≠ᵢ |aᵢⱼ|</b>，可保證 Jacobi、GS 收斂；是充分而非必要條件。<small>p.22–26</small></label></div>
-<div class="memory"><input id="m12" type="checkbox"><label for="m12"><b>GS 立即使用本輪新值</b>算 xᵢ 時，<b>j &lt; i 用本輪新值，j &gt; i 用上一輪舊值</b>；順序會影響計算。<small>p.24</small></label></div>
-<div class="memory"><input id="m13" type="checkbox"><label for="m13"><b>Gauss–Seidel 的矩陣式</b><b>(D + L)x⁽ᵏ⁺¹⁾ = b − Ux⁽ᵏ⁾</b>，BGS = −(D + L)⁻¹U。<small>p.25；黃框負號澄清</small></label></div>
-<div class="memory"><input id="m14" type="checkbox"><label for="m14"><b>GS 另有 SPD 收斂保證</b><b>A 對稱正定</b>也可保證 GS 收斂；不能直接將此條件擴張成所有 SPD 的未加權 Jacobi 都收斂。<small>p.25；適用範圍澄清</small></label></div>
-<div class="memory"><input id="m15" type="checkbox"><label for="m15"><b>SOR 是逐分量鬆弛</b><b>xᵢ新 = (1−ω)xᵢ舊 + ωgᵢ</b>；gᵢ 使用本輪已鬆弛更新的前面分量，不是先做完整 GS 再整向量混合。<small>p.27</small></label></div>
-<div class="memory"><input id="m16" type="checkbox"><label for="m16"><b>SOR 矩陣式</b><b>(D + ωL)x⁽ᵏ⁺¹⁾ = [(1−ω)D − ωU]x⁽ᵏ⁾ + ωb</b>。<small>p.28</small></label></div>
-<div class="memory"><input id="m17" type="checkbox"><label for="m17"><b>ω = 1 回到 GS</b>0 &lt; ω &lt; 1 欠鬆弛；1 &lt; ω &lt; 2 超鬆弛。<b>ω &gt; 1 不保證每個問題都加速</b>；SPD 時 0 &lt; ω &lt; 2 保證 SOR 收斂。<small>p.29；SPD 範圍補充</small></label></div>
-<div class="memory"><input id="m18" type="checkbox"><label for="m18"><b>三種迭代在不同層</b><b>時間步 → Newton → 線性迭代</b>。一次線性求解內 A、b 固定；改 Newton 工作點後可重建 A、b。<small>p.31</small></label></div>
-<div class="memory"><input id="m19" type="checkbox"><label for="m19"><b>殘差與誤差不同</b>r = b − Ax；e = x − x* ⇒ <b>r = −Ae</b>。小殘差不代表病態問題中解誤差也同樣小。<small>p.36、39；關係補充</small></label></div>
-<div class="memory"><input id="m20" type="checkbox"><label for="m20"><b>SPD 把解方程變成最小化</b><b>φ(x) = ½xᵀAx − xᵀb，∇φ = Ax − b</b>。SPD 給出嚴格凸性與唯一最小點。<small>p.34–36</small></label></div>
-<div class="memory"><input id="m21" type="checkbox"><label for="m21"><b>最速下降：負梯度就是殘差</b>方向 rₖ = b − Axₖ；<b>αₖ = (rₖᵀrₖ)/(rₖᵀArₖ)</b>，xₖ₊₁ = xₖ + αₖrₖ。rₖ = 0 就停止。<small>p.36–39</small></label></div>
-<div class="memory"><input id="m22" type="checkbox"><label for="m22"><b>Krylov 從初始殘差生成</b><b>Kₘ(A,r₀) = span{r₀, Ar₀, …, Aᵐ⁻¹r₀}</b>；近似解在 x₀ + Kₘ。只有 x₀ = 0 時 r₀ = b。<small>p.48、50–51、83</small></label></div>
-<div class="memory"><input id="m23" type="checkbox"><label for="m23"><b>Cayley–Hamilton 的用途</b>p(A) = 0；A 非奇異時 A⁻¹ 可寫成最高 n−1 次的 A 多項式，<b>解的修正位於 Kₙ(A,r₀)</b>。<small>p.46–48、51</small></label></div>
-<div class="memory"><input id="m24" type="checkbox"><label for="m24"><b>Krylov 的原始冪向量不宜直接當數值基底</b>高次方向可能近線性相依；通常<b>邊生成邊正交化</b>。若空間不再增加，不可除以零正規化。<small>p.49、51、75–80</small></label></div>
-<div class="memory"><input id="m25" type="checkbox"><label for="m25"><b>標準線性 CG 的保證需要 SPD</b><b>Aᵀ = A，zᵀAz &gt; 0（所有 z ≠ 0）</b>。個別非 SPD 算例成功不代表通用保證。<small>p.62、64–67</small></label></div>
-<div class="memory"><input id="m26" type="checkbox"><label for="m26"><b>CG 方向是 A-共軛</b>i ≠ j 時 <b>dᵢᵀAdⱼ = 0</b>；不等於一般 Euclidean 垂直 dᵢᵀdⱼ = 0。<small>p.54、62</small></label></div>
-<div class="memory"><input id="m27" type="checkbox"><label for="m27"><b>CG 步長與解更新</b>d₀ = r₀；<b>αₖ = (rₖᵀrₖ)/(dₖᵀAdₖ)</b>，xₖ₊₁ = xₖ + αₖdₖ。<small>p.55、57–58；索引統一</small></label></div>
-<div class="memory"><input id="m28" type="checkbox"><label for="m28"><b>CG 殘差更新</b><b>rₖ₊₁ = rₖ − αₖAdₖ</b>；Adₖ 可與步長計算共用，避免重複乘法。<small>p.57–58</small></label></div>
-<div class="memory"><input id="m29" type="checkbox"><label for="m29"><b>CG 下一個方向保留舊方向資訊</b><b>βₖ = ‖rₖ₊₁‖₂²/‖rₖ‖₂²；dₖ₊₁ = rₖ₊₁ + βₖdₖ</b>。不要每次只取新殘差作方向。<small>p.56–58</small></label></div>
-<div class="memory"><input id="m30" type="checkbox"><label for="m30"><b>CG 短遞迴與有限步數</b>基本 CG 只需固定數量工作向量；<b>精確算術、SPD 下至多 n 步</b>，浮點實作依容許值停止。<small>p.44、62–63</small></label></div>
-<div class="memory"><input id="m31" type="checkbox"><label for="m31"><b>能量範數與條件數</b><b>‖e‖A = √(eᵀAe)</b>；SPD 時 κ₂(A) = λmax/λmin。講義 p.63 的範數定義漏了平方根。<small>p.63；記號澄清</small></label></div>
-<div class="memory"><input id="m32" type="checkbox"><label for="m32"><b>CG 與殘差最小法的目標不同</b>CG 在 x₀ + Kₖ 中<b>最小化 φ，等價最小化 A-能量誤差</b>；不保證逐步最小化殘差 2-norm。<small>p.62、71–72</small></label></div>
-<div class="memory"><input id="m33" type="checkbox"><label for="m33"><b>正規方程有條件與代價</b>A 滿欄秩才使 AᵀA 正定；<b>κ₂(AᵀA) = κ₂(A)²</b>。不能把對稱化當作沒有代價。<small>p.64、67；秩與條件數精確化</small></label></div>
-<div class="memory"><input id="m34" type="checkbox"><label for="m34"><b>BiCG 使用原序列與影子序列</b>原序列用 A，影子序列用 Aᵀ，建立雙正交；<b>殘差不保證單調下降</b>，也可能 breakdown。<small>p.69–70</small></label></div>
-<div class="memory"><input id="m35" type="checkbox"><label for="m35"><b>MINRES：對稱但可以不定</b>標準 MINRES 使用 Lanczos，<b>在子空間內最小化殘差 2-norm</b>；A 不必正定，但仍需對稱。<small>p.71–72；標準算法澄清</small></label></div>
-<div class="memory"><input id="m36" type="checkbox"><label for="m36"><b>GMRES：適用一般非對稱系統</b>以 Arnoldi 的 Krylov 基底，在 x₀ + Kₖ 中<b>最小化 ‖b − Ax‖₂</b>；不需 A 對稱正定。<small>p.73、82–85</small></label></div>
-<div class="memory"><input id="m37" type="checkbox"><label for="m37"><b>Arnoldi：生成、投影、正規化</b>w = Avⱼ；扣掉既有基底投影。<b>hᵢⱼ = vᵢᵀAvⱼ，hⱼ₊₁,ⱼ = ‖w餘‖₂</b>，再將餘向量正規化。<small>p.78–80</small></label></div>
-<div class="memory"><input id="m38" type="checkbox"><label for="m38"><b>Arnoldi 關係與維度</b><b>AVₖ = Vₖ₊₁H̄ₖ</b>；Vₖ 為 n×k，H̄ₖ 為 (k+1)×k，第一條次對角線以下為零。<small>p.81–82、85；尺寸澄清</small></label></div>
-<div class="memory"><input id="m39" type="checkbox"><label for="m39"><b>GMRES 的小型最小平方問題</b>β = ‖r₀‖₂，v₁ = r₀/β：<b>minᵧ ‖βe₁ − H̄ₖy‖₂</b>，xₖ = x₀ + Vₖy。QR 後用最後一個 RHS 分量監測最小殘差。<small>p.83–89</small></label></div>
-<div class="memory"><input id="m40" type="checkbox"><label for="m40"><b>預條件化與停止條件</b>良好預條件器改善譜性質；每步仍有成本。<b>依殘差容許值與步數限制停止</b>，別把「小更新量」或「n 步」當浮點精確解保證。<small>p.39、58、90；實作補充</small></label></div></div><div class="callout"><p><b>複習路線：</b>矩陣分裂 → 誤差與譜半徑 → 古典三法 → SPD 二次最小化 → Krylov／CG → 非對稱方法 → Arnoldi／GMRES。勾選進度保存在目前瀏覽器；換瀏覽器或移動檔案後可能不共用。</p></div></section>
-
-<section id="convergence"><div class="section-head"><span class="kicker">01 / SPLITTING &amp; CONVERGENCE</span><h2>每一步容易計算還不夠，誤差必須逐漸消失</h2><p>古典方法以固定矩陣 B 反覆更新；收斂分析就是研究 B 的冪次。 <span  class="source" title="原始講義僅供本機查閱">講義 p.3–16</span></p></div>
-<div class="index-note"><b>記號：</b>行 = row，欄 = column。真解 x*；近似值 x<sub>k</sub>；誤差 e<sub>k</sub> = x<sub>k</sub> − x*；殘差 r<sub>k</sub> = b − Ax<sub>k</sub>。本頁線性迭代從 k = 0 開始，與講義部分從 1 起的索引統一。以下以實矩陣說明，T 表轉置。</div>
-<div class="equation"><div>A = A₁ − A₂</div><div>A₁x<sub>k+1</sub> = A₂x<sub>k</sub> + b</div><div>x<sub>k+1</sub> = Bx<sub>k</sub> + c</div><div>B = A₁⁻¹A₂，c = A₁⁻¹b</div></div><p>A<sub>1</sub> 應<b>容易求解</b>，例如對角或下三角；反矩陣只是公式表示，實作直接解 A<sub>1</sub> 系統即可。固定點滿足 A<sub>1</sub>x* = A<sub>2</sub>x* + b，移項才回到原來 Ax* = b。</p>
-<div class="flow"><div class="flow-step"><small>INITIAL GUESS</small><b>選 x₀</b><span>計算一個便宜的線性更新。</span></div><div class="flow-step"><small>ERROR PROPAGATION</small><b>eₖ₊₁ = Beₖ</b><span>誤差受迭代矩陣作用。</span></div><div class="flow-step"><small>CONVERGENCE</small><b>Bᵏ → 0</b><span>讓任意初始誤差消失。</span></div></div>
-<div class="card"><h3>必背：對任意初值收斂的充要條件</h3><div class="equation"><div>ρ(B) = max<sub>i</sub> |λ<sub>i</sub>(B)| &lt; 1</div></div><p>要看<b>所有特徵值的絕對值</b>，不是只看最大正特徵值。定理對一般 B 成立，不要求可對角化。若 B 可對角化，換到特徵向量座標後，每個模式每次乘 λ<sub>i</sub>，便能直觀看出衰減條件。</p><p class="signal">p.8–12 用可對角化情形說明；p.13 的完整判準更一般。ρ(B) ≥ 1 表示不能保證任意初值都收斂，特殊初值仍可能落在會衰減的子空間。</p></div>
-<h3>容易檢查的充分條件：某個相容範數小於 1</h3><div class="equation"><div>‖e<sub>k+1</sub>‖ ≤ ‖B‖ · ‖e<sub>k</sub>‖</div><div>‖B‖ &lt; 1 ⇒ 收斂</div></div><div class="table-wrap"><table id="norm-table"><thead><tr><th scope="col">標準記號</th><th scope="col">計算／含義</th><th scope="col">記法</th></tr></thead><tbody><tr><td>‖B‖₁</td><td>max<sub>j</sub> Σ<sub>i</sub>|b<sub>ij</sub>|</td><td>最大<b>欄</b>絕對值總和。</td></tr><tr><td>‖B‖∞</td><td>max<sub>i</sub> Σ<sub>j</sub>|b<sub>ij</sub>|</td><td>最大<b>行</b>絕對值總和。</td></tr><tr><td>‖B‖₂</td><td>σ<sub>max</sub>(B) = √λ<sub>max</sub>(B<sup>T</sup>B)</td><td>誘導 2-norm／最大奇異值。</td></tr><tr><td>‖B‖F</td><td>√(Σ<sub>i,j</sub>|b<sub>ij</sub>|²)</td><td>Frobenius norm；通常與矩陣 2-norm 不同。</td></tr></tbody></table></div>
-<div class="callout warn"><p><span class="tag extra">記號澄清 · p.15</span> 講義把 Frobenius norm 標成 ‖B‖₂。本頁採標準記號；‖B‖F &lt; 1 仍可藉 ‖B‖₂ ≤ ‖B‖F 推得收斂，但兩個範數不可混名。 <a class="source" href="https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf#page=29" target="_blank" rel="noopener">Saad §1.5 範數定義 ↗</a></p></div>
-<div class="callout"><p><b>‖B‖ ≥ 1 不代表發散。</b>新增反例 B = [[0,2],[0,0]]：‖B‖∞ = 2，但 B² = 0、ρ(B) = 0，兩步就消除任意初始誤差。此 B 也不可對角化，說明完整判準不依賴特徵向量分解。</p></div>
+*{box-sizing:border-box}
+:root{--paper:#faf9f5;--ink:#182f35;--sub:#4c6369;--line:#d6dfda;--teal:#006e65;--rust:#ac461e;--blue:#355ba4;--mint:#e6f3ef;--sand:#fcf0df;--mono:Consolas,ui-monospace,monospace}
+html{scroll-padding-top:86px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.85 system-ui,"Microsoft JhengHei",sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,figure,ol,ul{margin:0}p+p,p+ul,ul+p{margin-top:14px}
+b,strong{font-weight:740}a{color:var(--teal);text-underline-offset:4px}
+button,input,select{font:inherit;accent-color:var(--teal)}
+button,select{font-size:15px;font-weight:650;border:1px solid #b6cac5;border-radius:7px;background:white;color:var(--ink);padding:7px 14px;cursor:pointer;line-height:1.55}
+button:hover,button[aria-pressed=true],button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover{background:#004e47}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e18a45;outline-offset:3px}
+header{position:sticky;top:0;background:#faf9f5fa;border-bottom:1px solid var(--line);z-index:5}
+.wrap{max-width:1230px;padding:0 44px;margin:auto}
+header .wrap,.flex,.actions,.bars,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap{height:66px;justify-content:space-between;font-size:14px}
+header a,.side a,footer a{text-decoration:none}header a:hover,footer a:hover{text-decoration:underline}
+.logo{font:800 18px var(--mono);letter-spacing:.07em;color:var(--ink);display:flex;align-items:center;gap:10px}
+.logo svg{width:33px}.logo span{font:550 14px system-ui;border-left:1px solid #b4c6c2;padding-left:12px;letter-spacing:.03em}
+#progress{height:3px;background:var(--teal);width:0;position:absolute;bottom:-2px}
+.hero{display:grid;grid-template-columns:1fr 1.03fr;align-items:center;gap:48px;padding:45px 0 42px}
+.label,.minor,.tag,.side small,figcaption,.source{font:600 13px/1.6 var(--mono);letter-spacing:.045em;color:var(--teal)}
+.label{display:flex;gap:12px;align-items:center}.label:before{content:"";width:30px;height:3px;background:currentColor}
+h1{font-size:clamp(37px,4vw,54px);line-height:1.23;letter-spacing:-.04em;margin:16px 0 22px}
+h1 em{color:var(--teal);font-style:normal}
+.hero p{max-width:33em;line-height:1.8}.hero p+p{color:var(--sub);font-size:16px}
+.board{background:#0c343d;color:#edffff;border-radius:18px;overflow:hidden;box-shadow:0 9px 20px #193d4212}
+.board svg{display:block;width:100%;font-family:var(--mono)}
+.board figcaption{display:flex;justify-content:space-between;color:#c6ece8;padding:15px 22px 0}
+.board .meters{border-top:1px solid #356069;display:flex;justify-content:space-around;background:#0a2c35;padding:15px 0;font-size:14px;gap:6px}
+.meters b{color:#ffcb93;font:600 19px var(--mono);white-space:nowrap}
+.actions{margin-top:20px;gap:8px}
+#hint{font-size:14px;min-height:3.5em;color:var(--sub);margin-top:9px}
+.layout{display:grid;grid-template-columns:208px minmax(0,805px);gap:clamp(36px,6vw,92px);align-items:start;border-top:1px solid var(--line)}
+.side{position:sticky;top:92px;padding-top:24px}
+.side small{display:block;color:var(--sub);margin-bottom:14px}
+.side a{display:flex;gap:12px;align-items:center;color:var(--sub);font-size:15px;padding:10px 8px;border-left:2px solid var(--line)}
+.side a span{font:13px var(--mono)}.side a.on,.side a:hover{color:var(--teal);border-color:var(--teal);font-weight:700;background:linear-gradient(90deg,var(--mint),transparent)}
+.side p{margin-top:20px;font-size:13px;color:var(--sub)}
+section{padding:46px 0 52px;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(26px,3vw,34px);letter-spacing:-.03em;line-height:1.36;margin:8px 0 22px}
+h3{font-size:21px;line-height:1.5;margin:32px 0 10px}
+.eq>div,.eq>span:not(.mx){display:inline-block;margin:2px 7px}.eq,.math{font-family:"Cambria Math",Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums}
+.eq{display:block;text-align:center;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;background:#f0f2ed;border-radius:8px;padding:19px;margin:20px 0;font-size:21px;line-height:1.7;overflow-wrap:normal}
+sub,sup{font-size:.72em;line-height:0}
+.mx{display:inline-grid;grid-template-columns:repeat(2,auto);text-align:center;column-gap:17px;line-height:1.28;padding:3px 10px;position:relative;vertical-align:middle}
+.mx.v{grid-template-columns:auto}.mx:before,.mx:after{content:"";position:absolute;inset:0 auto 0 0;border:1.5px solid;border-right:0;width:5px}
+.mx:after{inset:0 0 0 auto;border:1.5px solid;border-left:0}
+.note,.ask{margin:22px 0 0;border-left:4px solid var(--teal);padding:14px 20px;background:var(--mint);font-size:16px}
+.note strong,.ask strong{color:var(--teal)}
+.warn{background:var(--sand);border-color:var(--rust)}.warn strong,.orange{color:var(--rust)}
+.lab{border:1px solid #c6d8d2;background:#fff;border-radius:14px;padding:22px 24px;margin:26px 0}
+.lab h3{margin:0 0 8px}.lab p,details p,li{font-size:16px}
+.lab .minor{margin-bottom:5px}.lab svg{display:block;width:100%;height:auto;margin:16px auto 6px;overflow:visible}
+.lab svg text{font-family:var(--mono);font-size:14px;fill:#456067}
+.bars{font-size:15px;gap:12px;margin-top:14px}.bars input{flex:1;min-width:80px;width:100px}
+output{font:600 16px var(--mono);color:var(--teal)}
+.switch{gap:8px;margin:16px 0}
+.result{background:#f0f6f4;padding:12px 16px;border-radius:7px;font-size:15px;margin-top:15px;font-variant-numeric:tabular-nums}
+.result b{color:var(--teal)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.65}th{color:var(--sub);font-weight:650;background:#f0f2ed}
+tr:last-child td{border-bottom:none}.nums td:not(:first-child),.nums th:not(:first-child){text-align:right;font-family:var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;font-weight:650;margin-top:14px}
+.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid;margin:0 6px 4px 0}
+.legend .dash:before{border-top-style:dashed}
+.teal{color:var(--teal)}.blue{color:var(--blue)}
+details{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:9px;padding:14px 18px}
+summary{font-weight:700;color:var(--teal);cursor:pointer;line-height:1.6}
+details[open] summary{margin-bottom:12px}
+pre{color:#def8f2;background:#123640;border-radius:9px;padding:20px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.8 var(--mono)}
+ul,ol{padding-left:1.5em}li+li{margin-top:8px}
+.source{margin-top:28px;color:var(--sub);font-weight:400;letter-spacing:0}
+footer{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:28px 0 46px}
+@media(max-width:960px){.wrap{padding:0 28px}.hero{gap:26px}.layout{grid-template-columns:1fr;gap:0}.side{position:static;display:flex;flex-wrap:wrap;gap:4px}.side a{border:0;padding:6px 10px;gap:6px}.side p,.side small{display:none}article{max-width:805px;margin:auto;width:100%}.hero p{font-size:16px}.meters b{font-size:16px}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:16px;padding:28px 0}.board{max-width:540px;width:100%;margin:auto}.hero p{max-width:none}.hero h1{font-size:36px;margin:10px 0 14px}header .wrap{height:56px}.logo span,header button{display:none}.wrap{padding:0 18px}body{font-size:16px}.lab{padding:16px 12px}.eq{font-size:18px;padding:14px 9px;gap:7px}.label,.minor{font-size:12px}h3{font-size:19px}section{padding:32px 0}.side a{font-size:14px}.board .meters{font-size:13px}.board figcaption{padding:12px 14px 0;font-size:12px}th,td{padding:8px 4px;font-size:13px}button,select{padding:7px 10px;font-size:14px}.note,.ask,details{padding:12px 14px}.lab svg text{font-size:18px}.lab svg{margin-top:10px}.bars{gap:8px}.side{padding-top:12px}footer{font-size:13px}pre{padding:14px;font-size:13px}.nums td{white-space:nowrap}#hint{min-height:0}}
+@media print{header,.side,button,.actions,.bars,.switch,#progress{display:none}.hero,.layout{display:block}.wrap{padding:0}body{font-size:11pt;background:white}.board{max-width:420px;margin:10px auto}*{print-color-adjust:exact}section{padding:18px 0}.lab,.eq,.note,details,table,pre{break-inside:avoid}h2,h3{break-after:avoid}.lab svg{max-height:270px}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap"><a class="logo" href="https://eezyl.github.io/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006e65"/><path d="M7 11H18L24 5M7 18H30M7 25H18L24 31" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL<span>電路模擬　/　06</span></a><div class="flex"><a href="https://eezyl.github.io/circuit-simulation/">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
+<main class="wrap">
+<div class="hero">
+<div><div class="label">LECTURE 06　 /　迭代線性求解器</div>
+<h1>猜一組電壓，<br><em>電流差了多少？</em></h1>
+<p>兩個電流源分別注入 4 mA 和 2 mA。假設兩個節點都是 0 V，三個電阻都沒有電流。那麼，注入的電流從哪裡流走？</p>
+<p>這個猜測違反了克希荷夫電流定律（KCL）。每個節點「注入量減去經電阻流出的淨電流」，正是求解器用來修正電壓的<strong>殘差</strong>。</p>
+<div class="actions" id="presets"><button aria-pressed="true" data-n="0">先猜 0 V</button><button data-n="1" aria-pressed="false">只修正 V₁</button><button data-n="2" aria-pressed="false">再修正 V₂</button><button data-n="3" aria-pressed="false">看平衡點</button></div>
+<div id="hint" aria-live="polite">試按「只修正 V₁」。讓左邊先平衡時，右邊的缺口會變大還是變小？</div></div>
+<figure class="board">
+<figcaption><span>01　節點電流實驗</span><span>電導單位 mS</span></figcaption>
+<svg viewBox="0 0 500 282" role="img" aria-label="兩個節點以 2 mS 電導連接，左、右節點各經 2 mS、1 mS 接地。左右電流源分別向上注入 4 和 2 毫安。">
+<defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#acd6d7" opacity=".16"/></pattern><marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#85efdb"/></marker></defs>
+<rect width="500" height="282" fill="url(#dots)"/>
+<g stroke="#d1efeb" fill="none" stroke-width="2.5" stroke-linejoin="round">
+<path d="M59 128V75H206l6 -10 12 20 12 -20 12 20 12 -20 12 20 12 -20 8 10H441V128M59 182V232H441V182M250 232V246M230 246H270M237 253H263M244 260H256"/>
+<circle cx="59" cy="155" r="27"/><circle cx="441" cy="155" r="27"/>
+<path id="leg" d="M153 75V112l-10 6 20 12 -20 12 20 12 -20 12 20 12 -10 6V232"/><use href="#leg" x="194"/>
+</g>
+<g fill="#85efdb" stroke="#85efdb" stroke-width="2.8"><circle cx="153" cy="75" r="5"/><circle cx="347" cy="75" r="5"/><path d="M59 170V140" marker-end="url(#arr)"/><path d="M441 170V140" marker-end="url(#arr)"/></g>
+<g fill="#fff" font-size="18" text-anchor="middle"><text x="250" y="49">2 mS</text><text x="199" y="157">2 mS</text><text x="303" y="157">1 mS</text><text x="99" y="108">4 mA</text><text x="401" y="108">2 mA</text></g>
+<g fill="#85efdb" font-size="20" font-weight="bold" text-anchor="middle"><text id="v1" x="117" y="38">V₁ = 0 V</text><text id="v2" x="385" y="38">V₂ = 0 V</text></g>
+<g fill="#ffc794" font-size="16" text-anchor="middle"><text x="250" y="112" id="bridge">0 mA</text><text x="104" y="212" id="g1">0 mA</text><text x="280" y="212" id="g2">0 mA</text></g>
+</svg>
+<div class="meters"><span>左殘差　<b id="r1">4 mA</b></span><span>右殘差　<b id="r2">2 mA</b></span></div>
+</figure></div>
+<div class="layout">
+<nav class="side" aria-label="本講導覽"><small>第 06 講　/　閱讀路線</small>
+<a href="#kcl"><span>01</span>從 KCL 寫出修正量</a><a href="#split"><span>02</span>新值何時拿來用</a><a href="#conv"><span>03</span>誤差為什麼會縮小</a><a href="#sd"><span>04</span>沿著殘差走多遠</a><a href="#cg"><span>05</span>CG 如何保留進展</a><a href="#gm"><span>06</span>非對稱時怎麼解</a><a href="#choose"><span>07</span>選方法及停機檢查</a>
+<p>圖表皆在瀏覽器內計算。<br>頁碼對應原講義投影片。</p></nav>
+<article>
+<section id="kcl"><div class="minor">01　/　NODE EQUATIONS　 ·　pp. 3–7, 31</div>
+<h2>先把電流的缺口寫成方程式</h2>
+<p>看左節點。流向地的電流是 2V₁，流向右節點的是 2(V₁ − V₂)。兩者相加必須等於 4。右節點同理，往左的電流要反過來寫。這裡電壓用 V、電導用 mS，所以乘積就是 mA。</p>
+<div class="eq"><div>2V₁ + 2(V₁ − V₂) = 4<br>V₂ + 2(V₂ − V₁) = 2</div><span>⟹</span><div><span class="mx"><span>4</span><span>−2</span><span>−2</span><span>3</span></span> <span class="mx v"><span>V₁</span><span>V₂</span></span> = <span class="mx v"><span>4</span><span>2</span></span></div></div>
+<p>把電導矩陣記成 <i>A</i>、未知電壓記成 <i>x</i>、注入電流記成 <i>b</i>。求 <i>Ax = b</i>，就是找一組讓兩個節點同時平衡的電壓。代入 (2, 2) V，橋接電阻兩端等電位，左右各自向地流出 4、2 mA，正好吻合。</p>
+<h3>知道還差多少電流，怎麼換成電壓？</h3>
+<p>第 k 輪猜測為 x<sub>k</sub>，精確解為 x<sub>∗</sub>。若要一步到位，理想的電壓修正量 e<sub>k</sub> 必須滿足下面的關係。</p>
+<div class="eq"><span>e<sub>k</sub> = x<sub>∗</sub> − x<sub>k</sub></span><span>⇒</span><span>Ae<sub>k</sub> = b − Ax<sub>k</sub> = r<sub>k</sub></span></div>
+<p>直接解 Ae<sub>k</sub> = r<sub>k</sub> 和解原題一樣難。改用容易求解的矩陣 M 近似 A，每一輪只解 <b>MΔx = r<sub>k</sub></b>，再加回 x<sub>k</sub>。例如固定右邊電壓，左節點每升高 1 V 就多流出 4 mA，所以左邊的第一個修正量是 4 / 4 = 1 V。</p>
+<div class="note"><strong>電路模擬器在哪裡做這件事？</strong><br>暫態模擬先走到一個時間點，再用 Newton 法線性化非線性元件。這時要解 JΔv = −F，才輪到本講的線性求解器。這裡的 k 只計算同一組線性方程內的迭代次數。</div>
+<p style="margin-top:18px">兩個未知數用消去法就很好。換成大型稀疏電路，LU 分解可能在原本為零的位置產生新非零項（fill-in）。迭代法可靠稀疏矩陣乘向量來節省空間，每次乘法約需 O(nnz(A)) 工作量。但若迭代太多次，或同一組 LU 可重複使用，直接法仍可能更快。</p>
 </section>
-
-<section id="classic"><div class="section-head"><span class="kicker">02 / JACOBI · GAUSS–SEIDEL · SOR</span><h2>同一組方程，差在每個分量讀哪一輪的值</h2><p>採加法分裂 A = L + D + U，D 可逆。此處 L、U 是嚴格下／上三角部分。 <span  class="source" title="原始講義僅供本機查閱">p.17–29</span></p></div>
-<div class="card formula-card"><h3>Jacobi：整輪都用舊值</h3><div class="equation"><div>x<sub>i,k+1</sub> = [b<sub>i</sub> − Σ<sub>j≠i</sub> a<sub>ij</sub>x<sub>j,k</sub>] / a<sub>ii</sub></div><div>Dx<sub>k+1</sub> = b − (L + U)x<sub>k</sub></div><div>B<sub>J</sub> = −D⁻¹(L + U)</div></div><p>用上一輪 x<sub>k</sub> 計算全部新分量，整輪結束再換入新向量。各分量的更新可由同一份舊值獨立計算。</p></div>
-<div class="card formula-card"><h3>Gauss–Seidel：算到哪裡，立即用到哪裡</h3><div class="equation"><div>x<sub>i,k+1</sub> = [b<sub>i</sub> − Σ<sub>j&lt;i</sub> a<sub>ij</sub>x<sub>j,k+1</sub></div><div>　　　　　　　− Σ<sub>j&gt;i</sub> a<sub>ij</sub>x<sub>j,k</sub>] / a<sub>ii</sub></div><div>(D + L)x<sub>k+1</sub> = b − Ux<sub>k</sub></div><div>B<sub>GS</sub> = −(D + L)⁻¹U</div></div><p>前面 j &lt; i 已算好的分量用<b>本輪新值</b>；後面 j &gt; i 用<b>上一輪舊值</b>。矩陣式是下三角求解；不要顯式形成 (D + L)⁻¹。</p></div>
-<div class="callout warn"><p><span class="tag extra">負號澄清 · p.23、25</span> p.23 的 Jacobi 元素式省略 − 號；p.25 黃框的 GS 迭代矩陣也省略 − 號。由 A = L + D + U 移項可確認：兩式的 B 都有負號。</p></div>
-<div class="card formula-card"><h3>SOR：逐分量混合舊值與 GS 候選</h3><div class="equation"><div>g<sub>i</sub> = [b<sub>i</sub> − Σ<sub>j&lt;i</sub> a<sub>ij</sub>x<sub>j,k+1</sub></div><div>　　　　　 − Σ<sub>j&gt;i</sub> a<sub>ij</sub>x<sub>j,k</sub>] / a<sub>ii</sub></div><div>x<sub>i,k+1</sub> = (1 − ω)x<sub>i,k</sub> + ωg<sub>i</sub></div></div><p>本輪前面 x<sub>j,k+1</sub> 已經做過 SOR 鬆弛。<b>不是</b>先獨立算完整 GS 向量，再把整個向量乘 ω 混合。</p><div class="equation"><div>(D + ωL)x<sub>k+1</sub></div><div>　= [(1 − ω)D − ωU]x<sub>k</sub> + ωb</div><div>B<sub>SOR</sub> = (D + ωL)⁻¹[(1 − ω)D − ωU]</div></div></div>
-<div class="table-wrap"><table><thead><tr><th scope="col">ω</th><th scope="col">名稱／含義</th><th scope="col">應記住的限制</th></tr></thead><tbody><tr><td>0 &lt; ω &lt; 1</td><td>欠鬆弛；新候選只取一部分。</td><td>可能改善某些問題，非通用收斂保證。</td></tr><tr><td>ω = 1</td><td>回到 Gauss–Seidel。</td><td>以相同順序逐分量更新。</td></tr><tr><td>1 &lt; ω &lt; 2</td><td>超鬆弛；沿候選方向跨得更多。</td><td>不保證總比 GS 快；ω 要配合問題。</td></tr></tbody></table></div>
-<h3>收斂條件：充分與必要要分開</h3><div class="equation"><div>|a<sub>ii</sub>| &gt; Σ<sub>j≠i</sub>|a<sub>ij</sub>|　　對每個 i 成立</div></div><p><b>嚴格行對角優勢</b>可保證 Jacobi 和 GS 收斂，因 Jacobi 的 ‖B<sub>J</sub>‖∞ &lt; 1；但這不是必要條件。<b>GS 對 SPD 的 A 也有收斂保證。</b></p><p><span class="tag extra">補充</span> A 為 SPD 時，SOR 在 <b>0 &lt; ω &lt; 2</b> 收斂；對一般矩陣不能只用這個範圍就判定。 <a class="source" href="https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf#page=142" target="_blank" rel="noopener">Saad §4.2.4 ↗</a></p>
-<details><summary>反例：SPD 不足以保證未加權 Jacobi 收斂</summary><div class="details-body"><p>新增 3×3 例：A 的對角全為 1、非對角全為 0.75。A 特徵值為 <b>2.5、0.25、0.25</b>，所以是 SPD。D = I，因此 B<sub>J</sub> = I − A，特徵值為 <b>−1.5、0.75、0.75</b>，ρ(B<sub>J</sub>) = 1.5，Jacobi 不對任意初值收斂。</p></div></details>
-<h3>新增例題：第一輪結果就看得出更新差異</h3><p>共用 A = [[4,1],[1,3]]、b = [1,2]<sup>T</sup>、x<sub>0</sub> = [0,0]<sup>T</sup>：</p><div class="table-wrap"><table id="classic-example"><thead><tr><th scope="col">方法</th><th scope="col">先求第一分量</th><th scope="col">再求第二分量</th><th scope="col">整輪結果</th></tr></thead><tbody><tr><td>Jacobi</td><td>(1 − 0)/4 = 1/4</td><td>(2 − <b>0</b>)/3 = 2/3</td><td>[1/4, 2/3]</td></tr><tr><td>GS</td><td>(1 − 0)/4 = 1/4</td><td>(2 − <b>1/4</b>)/3 = 7/12</td><td>[1/4, 7/12]</td></tr><tr><td>SOR，ω = 1.2</td><td>1.2 × 1/4 = 0.3</td><td>1.2 × (2 − <b>0.3</b>)/3 = 0.68</td><td>[0.3, 0.68]</td></tr></tbody></table></div><p class="signal">若先做完整 GS 再整向量乘 1.2，會得到 [0.3,0.7]；這與本例真正的 SOR 結果不同。</p>
+<section id="split"><div class="minor">02　/　STATIONARY ITERATION　 ·　pp. 17–29</div>
+<h2>只差「讀舊值還是新值」，答案就不同</h2>
+<p>把每一列想求的電壓單獨留下來。先算第一列，再算第二列。第一列算出的 1 V 要不要立刻交給第二列？</p>
+<div class="eq"><span>V₁ ← (4 + 2V₂) / 4</span><span>V₂ ← (2 + 2V₁) / 3</span></div>
+<table><thead><tr><th>由 (0, 0) 開始</th><th>第一列</th><th>第二列</th><th>一輪後的 x</th></tr></thead><tbody>
+<tr><td><b>Jacobi</b></td><td>4 / 4 = 1</td><td>(2 + 2 × <b class="orange">0</b>) / 3</td><td>(1, 2/3)</td></tr>
+<tr><td><b>Gauss–Seidel</b></td><td>4 / 4 = 1</td><td>(2 + 2 × <b class="teal">1</b>) / 3</td><td>(1, 4/3)</td></tr></tbody></table>
+<p>Jacobi 在這一輪只讀舊向量，所有列可以同時計算。Gauss–Seidel（GS）每算完一列就寫回去，接下來的列立刻讀新值。回到電路，V₂ 上升又會改變橋接電流，所以剛平衡的 V₁ 還得再修一次。</p>
+<h3>SOR 可以把這一步多走一點嗎？</h3>
+<p>設某列依照 GS 的規則算出的候選值為 g<sub>i</sub>，實際寫入的電壓由鬆弛係數 ω 決定。注意，下一列讀到的是<b>已經鬆弛過的值</b>。</p>
+<div class="eq">xᵢ<sup>(k+1)</sup> = xᵢ<sup>(k)</sup> + ω (gᵢ − xᵢ<sup>(k)</sup>)</div>
+<p>取 ω = 1.2，第一列寫入 1.2 V；第二列的候選值是 (2 + 2 × 1.2) / 3，再乘 1.2，得到 1.76 V。ω = 1 就是 GS，0 &lt; ω &lt; 1 只走一部分，1 &lt; ω &lt; 2 則跨過候選值。</p>
+<details><summary>把三種寫法統一成講義的矩陣分裂</summary>
+<p>沿用 A = D + L + U，D 是對角，L、U 保留嚴格下三角及上三角的原始符號。把 MΔx = r 改寫成 Mx<sub>k+1</sub> = (M − A)x<sub>k</sub> + b。這就是講義的 A₁ = M、A₂ = M − A。</p>
+<table><tr><th>方法</th><th>M</th><th>M − A</th></tr><tr><td>Jacobi</td><td>D</td><td>−L − U</td></tr><tr><td>GS</td><td>D + L</td><td>−U</td></tr><tr><td>SOR</td><td>D / ω + L</td><td>(1/ω − 1)D − U</td></tr></table>
+<p>實作時對角非零才可直接除。GS 與 SOR 都以向前代入解下三角系統，不必真的計算反矩陣。若 MNA 的對角有零，先檢查重排、分塊或改用其他方法。</p></details>
+<div class="lab"><div class="minor">實驗 A　/　同一起點、同一組方程</div><h3>觀察哪一條殘差曲線先降到 10⁻⁶</h3>
+<p>先把 ω 調到 1，看 SOR 與 GS 重合。再試 1.1 和 1.9。水平虛線是相對殘差門檻，縱軸每往下一格縮小 100 倍。</p>
+<div class="bars"><label for="omega">SOR 的 ω</label><input id="omega" type="range" min="0.1" max="2.1" value="1.1" step=".05"><output id="wval">1.10</output></div>
+<div class="bars"><label for="step">觀察第幾輪</label><input type="range" id="step" min="0" max="32" value="4"><output id="kval">k = 4</output></div>
+<div class="legend"><span class="blue">Jacobi</span><span class="orange">GS</span><span class="teal dash">SOR</span></div>
+<svg id="plot" viewBox="0 -14 620 314" role="img" aria-label="三種方法的二範數相對殘差對迭代次數，使用對數刻度"></svg>
+<table class="nums"><thead><tr><th>方法</th><th>V₁</th><th>V₂</th><th>相對殘差</th><th>達標輪數</th></tr></thead><tbody id="numbers"></tbody></table>
+<div id="interpret" class="result" aria-live="polite"></div>
+</div>
 </section>
-
-<section id="descent"><div class="section-head"><span class="kicker">03 / SPD &amp; STEEPEST DESCENT</span><h2>對稱正定時，解方程就是找到碗底</h2><p>由二次函數的負梯度與線搜尋，推導最速下降（Steepest Descent，SD）。 <span  class="source" title="原始講義僅供本機查閱">p.34–43</span></p></div>
-<div class="notation"><div><b>Symmetric</b><span>A<sup>T</sup> = A<br>對稱</span></div><div><b>Positive definite</b><span>z<sup>T</sup>Az &gt; 0，對所有 z ≠ 0<br>正定</span></div><div><b>SPD</b><span>兩項都滿足<br>不是只有正特徵值</span></div></div>
-<div class="equation"><div>φ(x) = ½x<sup>T</sup>Ax − x<sup>T</sup>b</div><div>∇φ(x) = Ax − b，∇²φ(x) = A</div><div>∇φ(x*) = 0 ⇔ Ax* = b</div></div><p>SPD 使 φ <b>嚴格凸且有唯一最小點</b>，等高線是橢圓型。一般「凸」本身不保證唯一；這里的正定 Hessian 才給出更強的結論。</p>
-<div class="card formula-card"><h3>搜尋方向與步長</h3><div class="equation"><div>r<sub>k</sub> = b − Ax<sub>k</sub> = −∇φ(x<sub>k</sub>)</div><div>α<sub>k</sub> = (r<sub>k</sub><sup>T</sup>r<sub>k</sub>) / (r<sub>k</sub><sup>T</sup>Ar<sub>k</sub>)</div><div>x<sub>k+1</sub> = x<sub>k</sub> + α<sub>k</sub>r<sub>k</sub></div></div><p>對 φ(x<sub>k</sub> + αr<sub>k</sub>) 微分，令 r<sub>k</sub><sup>T</sup>[A(x<sub>k</sub> + αr<sub>k</sub>) − b] = 0，就得到步長。SPD、r ≠ 0 時分母為正。<b>若殘差已為 0，立即停止，不要計算 0/0。</b></p><p>每步只在當前方向的一條線上最小化；在狹長橢圓谷底可能反覆轉向，所以<b>精確線搜尋仍可能很慢</b>。</p></div>
-<div class="callout warn"><p><span class="tag extra">例題前提與數值澄清 · p.40–41、60–61</span> 講義採 A = [[3,2],[2,1]]，det A = −1，所以是<b>對稱不定</b>，不符合前面 SD／標準 CG 的 SPD 收斂理論。此特定 CG 算例兩步成功，不能擴張成任意不定系統都保證成功。p.40、60 寫 r<sub>0</sub> = b = [1,1]<sup>T</sup>，但原 RHS 其實是 [5,3]<sup>T</sup>；後面數值是按 [5,3] 計算。p.41 的 289/288 = <b>1.003472…</b>，不是 1.0347。本頁改以另列的 SPD 例題示範。</p></div>
-<details><summary>只有特徵值全為正，還缺什麼條件？</summary><div class="details-body"><p>p.65 的非對稱矩陣 A = [[1,3],[0,1]] 特徵值都為 1；但 z = [1,−1]<sup>T</sup> 時 z<sup>T</sup>Az = −1，並不正定。<b>對稱性不可省略。</b>p.66 的非對稱正定算例也不符合標準 CG 的對稱前提；不能直接套用 SPD 二次函數梯度公式。</p></div></details>
+<section id="conv"><div class="minor">03　/　ERROR PROPAGATION　 ·　pp. 7–16, 22–29</div>
+<h2>電壓越修越準，靠的是什麼？</h2>
+<p>把修正公式展開，得到 x<sub>k+1</sub> = Bx<sub>k</sub> + c，其中 B = I − M⁻¹A、c = M⁻¹b。精確解滿足同一個固定點方程 x<sub>∗</sub> = Bx<sub>∗</sub> + c。兩式相減，常數項消失。</p>
+<div class="eq"><span>e<sub>k+1</sub> = Be<sub>k</sub></span><span>⟹</span><span>e<sub>k</sub> = B<sup>k</sup>e₀</span></div>
+<p>想像初始誤差剛好沿著 B 的特徵向量 p。因為 Bp = λp，每輪它的長度會乘上 |λ|。負特徵值還會讓方向翻轉。若 B 可對角化，把誤差拆成多個這樣的分量，就能看出最慢消失的是哪一個。</p>
+<div class="note"><strong>對所有初始值都收斂的充要條件</strong><br>固定迭代矩陣 B 必須滿足 ρ(B) = max |λ<sub>i</sub>(B)| &lt; 1。這個結論也適用於無法對角化的 B。它描述長期行為，個別幾步的誤差仍可能變大。</div>
+<h3>把圖上兩條斜率算出來</h3>
+<p>Jacobi 的第一列把舊的 V₂ 誤差乘上 1/2，第二列把舊的 V₁ 誤差乘上 2/3。GS 的第二列改用剛更新的第一列，所以第二個係數成了 (2/3)(1/2) = 1/3。</p>
+<div class="eq"><div>B<sub>J</sub> = <span class="mx"><span>0</span><span>1/2</span><span>2/3</span><span>0</span></span></div><div>B<sub>GS</sub> = <span class="mx"><span>0</span><span>1/2</span><span>0</span><span>1/3</span></span></div></div>
+<p>B<sub>J</sub>² = I/3，所以 Jacobi 每<b>兩輪</b>把誤差縮到三分之一。B<sub>GS</sub> 是三角矩陣，特徵值為 0 和 1/3；第一輪後每<b>一輪</b>就縮到三分之一。這也解釋了為什麼這個例子的 GS 較快。</p>
+<details><summary>大型矩陣不方便算特徵值，可以怎麼判斷？</summary>
+<p>對誘導範數有 ρ(B) ≤ ‖B‖。只要找到一種小於 1 的範數，就足以證明收斂。若算出大於或等於 1，單靠這個上界仍無法下結論。</p>
+<p>例如 ‖B<sub>J</sub>‖<sub>∞</sub> 取各橫列絕對值總和中的最大值，這裡是 2/3。一般 Jacobi 的上界是 max<sub>i</sub> Σ<sub>j≠i</sub> |a<sub>ij</sub>| / |a<sub>ii</sub>|。因此 A 若逐列嚴格對角占優，Jacobi 和 GS 都收斂。這是充分條件，還有其他矩陣也會收斂。</p>
+<p>講義第 15 頁的符號需要區分。‖B‖₁ 是最大直欄絕對值和，誘導二範數 ‖B‖₂ 是最大奇異值；把所有元素平方加總再開根號的是 Frobenius 範數 ‖B‖<sub>F</sub>。例如二階單位矩陣的兩者分別是 1 和 √2。</p></details>
+<details><summary>為什麼把 ω 拉到 2，SOR 就有問題？</summary>
+<p>這個二階例子裡，令 t = 1 − ω，誤差先後更新成 e′₁ = t e₁ + (ω/2)e₂、e′₂ = t e₂ + (2ω/3)e′₁。故 B<sub>SOR</sub> 的行列式為 t²。若 ω ≥ 2，兩個特徵值的模相乘至少為 1，不可能全部小於 1。</p>
+<p>對稱正定矩陣的 SOR 在 0 &lt; ω &lt; 2 收斂。這個區間只保證最終收斂，沒有保證任意超鬆弛參數都比 GS 更快。</p></details>
 </section>
-
-<section id="cg"><div class="section-head"><span class="kicker">04 / KRYLOV &amp; CONJUGATE GRADIENT</span><h2>CG：用共軛方向累積已找到的資訊</h2><p>在逐漸擴大的子空間中求最小點，不必每次從頭解所有係數。 <span  class="source" title="原始講義僅供本機查閱">p.44–63</span></p></div>
-<div class="equation"><div>K<sub>m</sub>(A,r₀) = span{r₀, Ar₀, …, A<sup>m−1</sup>r₀}</div><div>r₀ = b − Ax₀，x<sub>m</sub> ∈ x₀ + K<sub>m</sub>(A,r₀)</div></div><p>span 是所有線性組合；這 m 個向量未必獨立，所以維度<b>至多 m</b>。Cayley–Hamilton 定理 p(A)=0，加上 A 非奇異，可將 A⁻¹ 寫成 A 的多項式，故修正 x*−x<sub>0</sub> = A⁻¹r<sub>0</sub> 位於 K<sub>n</sub>。<b>這是尋解空間的理由，不是要求實作反矩陣或形成高次 A。</b></p>
-<div class="two-col"><div class="card"><h3>原始冪向量的問題</h3><p>直接使用 r<sub>0</sub>、Ar<sub>0</sub>、A²r<sub>0</sub>… 作未處理基底，可能趨於近線性相依。實作要同時維持基底的數值品質。</p></div><div class="card"><h3>CG 採 A-共軛方向</h3><div class="equation"><div>d<sub>i</sub><sup>T</sup>Ad<sub>j</sub> = 0　(i ≠ j)</div></div><p>A 為 SPD 時，這是 A-內積中的正交。<b>不一定在一般平面上互相垂直。</b></p></div></div>
-<h3>未預條件化 CG：四組更新，索引從 0 起</h3><div class="card formula-card"><p><b>初始化：</b>選 x<sub>0</sub>，r<sub>0</sub> = b − Ax<sub>0</sub>，d<sub>0</sub> = r<sub>0</sub>。若 r<sub>0</sub> 已達容許值就停止。</p><div class="equation"><div>q<sub>k</sub> = Ad<sub>k</sub></div><div>α<sub>k</sub> = (r<sub>k</sub><sup>T</sup>r<sub>k</sub>) / (d<sub>k</sub><sup>T</sup>q<sub>k</sub>)</div><div>① x<sub>k+1</sub> = x<sub>k</sub> + α<sub>k</sub>d<sub>k</sub></div><div>② r<sub>k+1</sub> = r<sub>k</sub> − α<sub>k</sub>q<sub>k</sub></div><div>③ β<sub>k</sub> = (r<sub>k+1</sub><sup>T</sup>r<sub>k+1</sub>) / (r<sub>k</sub><sup>T</sup>r<sub>k</sub>)</div><div>④ d<sub>k+1</sub> = r<sub>k+1</sub> + β<sub>k</sub>d<sub>k</sub></div></div><p>② 後先檢查殘差；已收斂便不用再生成下一方向。q<sub>k</sub> 只需算一次。CG 的短遞迴讓基本工作向量數不隨迭代次數增加。</p></div>
-<h3>CG 的最佳化與收斂保證</h3><p>SPD、精確算術下，x<sub>k</sub> 在 x<sub>0</sub> + K<sub>k</sub> 中<b>最小化 φ</b>，等價最小化 A-能量誤差；至多 n 步得到真解，可能更早。<b>不是逐步最小化殘差 2-norm</b>，其殘差範數也不必每步單調下降。</p><div class="equation"><div>‖e‖<sub>A</sub> = √(e<sup>T</sup>Ae)</div><div>κ = κ₂(A) = λ<sub>max</sub>(A) / λ<sub>min</sub>(A)　（SPD）</div><div>‖e<sub>k</sub>‖<sub>A</sub> ≤ 2[(√κ − 1)/(√κ + 1)]<sup>k</sup> ‖e₀‖<sub>A</sub></div></div><p>κ 越接近 1，這個界預測的收斂越快；它是<b>上界</b>，不是每輪實際誤差。浮點運算會使理想共軛性受損，實務依容許值停止。</p><div class="callout warn"><p><span class="tag extra">範數澄清 · p.63</span> 講義寫 ‖x‖<sub>A</sub> = x<sup>T</sup>Ax，漏掉平方根；右側其實是能量範數的平方。 <a class="source" href="https://www.cs.cmu.edu/~quake-papers/painless-conjugate-gradient.pdf" target="_blank" rel="noopener">Shewchuk §6.2、§9 ↗</a></p></div>
-<h3>完整新增 SPD 例：同一起點，SD 與 CG 第一腳相同</h3><p>A = [[4,1],[1,3]]、b = [1,2]<sup>T</sup>、x<sub>0</sub> = [0,0]<sup>T</sup>。A 對稱且主子式 4 &gt; 0、det A = 11 &gt; 0，所以是 SPD；真解 x* = <b>[1/11,7/11]<sup>T</sup></b>。</p><div class="table-wrap"><table id="cg-example"><thead><tr><th scope="col">階段</th><th scope="col">SD</th><th scope="col">CG</th></tr></thead><tbody><tr><td>起點</td><td colspan="2">r₀ = [1,2]；r₀ᵀr₀ = 5；Ar₀ = [6,7]。</td></tr><tr><td>第一步</td><td colspan="2">α₀ = 5/20 = 1/4；x₁ = [1/4,1/2]；r₁ = [−1/2,1/4]。</td></tr><tr><td>下一方向</td><td>直接用 r₁。</td><td>β₀ = (5/16)/5 = 1/16；d₁ = r₁ + β₀d₀ = [−7/16,3/8]。</td></tr><tr><td>第二步長</td><td>α₁ = (5/16)/(15/16) = <b>1/3</b>。</td><td>α₁ = (5/16)/(55/64) = <b>4/11</b>。</td></tr><tr><td>第二步解</td><td>x₂ = <b>[1/12,7/12]</b>，尚未解好。</td><td>x₂ = <b>[1/11,7/11]</b>，取得真解。</td></tr></tbody></table></div><p class="signal">CG 的兩個方向可核對 d₀ᵀAd₁ = [1,2]·[−11/8,11/16] = 0。例題數字依上式重算；不是講義中不定矩陣例題的參數。</p>
-<div class="card solver-lab" style="margin-top:18px"><h3>互動：比較 SD 與 CG 的路徑和殘差</h3><p class="muted">兩者皆從零開始。等高線表示固定 φ；實線是 SD，虛線是 CG。換成條件數較大的 SPD，看每步線搜尋與子空間搜尋的差異。</p><div class="lab-controls"><label for="solver-case">SPD 系統<select id="solver-case"><option value="regular">本頁例題：A = [[4,1],[1,3]]</option><option value="ill">狹長谷底：κ₂(A) = 100</option></select></label><button class="button" type="button" id="solver-reset">重設</button><button class="button" type="button" id="solver-step">各做一步</button><button class="button" type="button" id="solver-ten">連做 10 步</button><button class="button" type="button" id="solver-run">執行至停止</button></div><p id="solver-system" class="signal"></p><p id="solver-status" class="lab-status" role="status">兩個方法尚未開始。</p><div class="path-frame"><svg id="solver-plot" viewBox="0 0 460 420" role="img" aria-labelledby="path-title path-desc"><title id="path-title">最速下降與共軛梯度的迭代路徑</title><desc id="path-desc">正定二次函數等高線，以及從零點向真解前進的兩種迭代路徑。</desc><defs><clipPath id="plot-clip"><rect x="60" y="25" width="350" height="350"/></clipPath></defs><g id="plot-contours" clip-path="url(#plot-clip)"></g><g id="plot-axes"></g><g clip-path="url(#plot-clip)"><path id="sd-path" class="sd-line"/><path id="cg-path" class="cg-line"/><g id="plot-dots"></g></g></svg></div><div class="path-legend"><span class="sd-text">━ SD：最速下降</span><span class="cg-text">┄ CG：共軛梯度</span><span>★ 真解</span></div><div class="calc-results lab-values"><div><small>SD 目前 ‖b − Ax‖₂</small><output id="sd-residual">—</output></div><div><small>CG 目前 ‖b − Ax‖₂</small><output id="cg-residual">—</output></div></div><div class="table-wrap"><table class="trace-table"><caption>最近 12 輪 · 已停止的方法保留最後結果</caption><thead><tr><th scope="col">輪數</th><th scope="col">SD 的 [x₁,x₂]</th><th scope="col">SD 殘差</th><th scope="col">CG 的 [x₁,x₂]</th><th scope="col">CG 殘差</th></tr></thead><tbody id="solver-history"></tbody></table></div><p class="signal" style="margin-top:12px">本示範以 ‖r‖₂ ≤ 10⁻⁹‖b‖₂ 停止，每個方法最多 300 步。顯示值經四捨五入；殘差重新由 b − Ax 計算。CG 已達門檻就不再更新；狹長谷底中的 SD 可能在示範上限時仍未達門檻。</p><noscript><p>啟用 JavaScript 可操作路徑；上方完整例題可直接閱讀。</p></noscript></div>
+<section id="sd"><div class="minor">04　/　STEEPEST DESCENT　 ·　pp. 34–42</div>
+<h2>能不能兩個節點一起修？</h2>
+<p>把電壓 (V₁, V₂) 當作平面上的一個點。要為每個點標出「離平衡還有多遠」，可以用二次函數 φ。這一步需要 A 是實對稱正定矩陣（SPD），也就是 Aᵀ = A，且任意非零 z 都滿足 zᵀAz &gt; 0。</p>
+<div class="eq"><span>φ(x) = ½ xᵀAx − bᵀx</span><span>∇φ(x) = Ax − b = −r</span></div>
+<p>這個電路確實符合條件。把矩陣乘開，得到 zᵀAz = 2z₁² + z₂² + 2(z₁ − z₂)²。三項分別對應兩條接地支路和橋接支路。只有兩個電壓都為零時，總和才是零。</p>
+<p>因此 φ 像一個碗，碗底的梯度為零，恰好滿足 Ax = b。在任一點，殘差 r 就是讓 φ 下降最快的方向。<b>方向決定了，但沿著它走多遠？</b></p>
+<h3>沿直線做一次一維微分</h3>
+<p>把 x + αr 代入 φ，整理成 φ(x) − αrᵀr + ½α²rᵀAr。對 α 微分後令它等於零，就找到這條線上的最低點。</p>
+<div class="eq"><span>α = (rᵀr) / (rᵀAr)</span><span>x<sub>k+1</sub> = x<sub>k</sub> + αr<sub>k</sub></span></div>
+<p>從零開始，r₀ = (4, 2)ᵀ、Ar₀ = (12, −2)ᵀ，所以 α₀ = 20 / 44 = 5/11。第一步走到 (20/11, 10/11)，新殘差為 (−16/11, 32/11)。它和舊殘差的內積為零，表示沿原方向已經無法再下降。</p>
+<div class="lab"><div class="minor">實驗 B　/　最陡下降與共軛梯度</div>
+<h3>第一步完全相同，第二步開始分岔</h3>
+<p>等高線是 φ 相同的電壓組合。每往內一圈，代表二次函數更低。退回第 1 步，先想像沿新殘差往左上走，會不會直接穿過碗底。</p>
+<div class="legend"><span class="orange">最陡下降 SD</span><span class="teal dash">共軛梯度 CG</span><b>◎ 平衡點 (2, 2)</b></div>
+<svg id="paths" viewBox="0 0 540 370" role="img" aria-label="二次函數等高線，SD 來回轉彎，CG 第二步抵達平衡點"></svg>
+<div class="bars"><button id="prev" type="button">上一步</button><input type="range" id="turn" aria-label="SD 與 CG 迭代輪數" min="0" max="9" value="2"><button id="next" class="primary" type="button">下一步</button><output id="turnNum"></output></div>
+<div class="result" id="coords" aria-live="polite"></div>
+</div>
+<p>最陡下降法（SD）每輪都只看當下。相鄰方向互相垂直，遇到狹長的等高線，就可能在谷底兩側來回折返。CG 的想法是保留已經完成的方向，下一步只處理還沒解好的部分。</p>
 </section>
-
-<section id="methods"><div class="section-head"><span class="kicker">05 / METHOD CONDITIONS</span><h2>先認矩陣條件，再認最佳化目標</h2><p>方法名字都帶 gradient／residual，適用條件卻不相同。 <span  class="source" title="原始講義僅供本機查閱">p.64–73</span></p></div>
-<div class="table-wrap"><table class="method-table" id="method-table"><thead><tr><th scope="col">方法</th><th scope="col">標準理論的 A 條件</th><th scope="col">核心想法／最小化目標</th><th scope="col">特性</th></tr></thead><tbody><tr><td>SD</td><td>SPD</td><td>沿目前負梯度一條線最小化 φ。</td><td>可慢；沒有一般 n 步終止性。</td></tr><tr><td>CG</td><td>SPD</td><td>在 x₀+Kₖ 最小化 φ／A-能量誤差。</td><td>短遞迴；精確算術至多 n 步。</td></tr><tr><td>BiCG</td><td>可非對稱</td><td>A 與 Aᵀ 的兩個序列建立雙正交。</td><td>殘差可震盪；可能 breakdown。</td></tr><tr><td>MINRES</td><td>對稱，允許不定</td><td>在搜尋子空間最小化殘差 2-norm。</td><td>Lanczos 基底；與 CG 目標不同。</td></tr><tr><td>GMRES</td><td>可為一般非對稱矩陣</td><td>Arnoldi＋最小平方，最小化殘差 2-norm。</td><td>完整版本需保留逐漸增加的基底。</td></tr></tbody></table></div><p class="signal">「適用範圍」不代表任意病態／奇異問題都能快速求出精確解。表格討論本講的未預條件化基本版本；奇異系統的相容性與進一步處理需另判斷。</p>
-<h3>BiCG：原序列與影子序列配對</h3><p>原殘差／方向透過 A 更新，影子殘差／方向透過 A<sup>T</sup> 更新。精確算術且無 breakdown 時，不同迭代滿足雙正交關係：</p><div class="equation"><div>r̃<sub>i</sub><sup>T</sup>r<sub>j</sub> = 0，p̃<sub>i</sub><sup>T</sup>Ap<sub>j</sub> = 0　　(i ≠ j)</div></div><p>雙正交<b>不等於向量都已正規化成單位長度</b>。BiCG 不保證最小殘差；分母為零等情形可能造成 breakdown。本講提到 QMR、CGS、BiCGSTAB，但未詳述，不必把名字當成推導重點。</p>
-<div class="callout warn"><p><span class="tag extra">標準 MINRES 澄清 · p.71–72</span> 標準 MINRES 對<b>對稱、可不定</b>系統，基於 Lanczos 三對角化最小化殘差；不宜將 p.71 的「把普通內積換成 A-內積」或 p.72 的類 BiCG 遞迴，直接背成通用 MINRES 實作。A 不定時，u<sup>T</sup>Av 也不是正定內積。 <a class="source" href="https://web.stanford.edu/group/SOL/software/minres/" target="_blank" rel="noopener">Stanford MINRES 作者說明 ↗</a></p></div>
-<h3>正規方程：能套 CG，但有代價</h3><div class="equation"><div>Ax = b → A<sup>T</sup>Ax = A<sup>T</sup>b</div><div>z<sup>T</sup>A<sup>T</sup>Az = ‖Az‖₂²</div><div>κ₂(A<sup>T</sup>A) = κ₂(A)²　（A 滿欄秩）</div></div><p>只有 A <b>滿欄秩</b>時 A<sup>T</sup>A 才正定；否則只能保證半正定。對本講的非奇異方陣，新系統與原系統等價，但條件數平方化；顯式形成 A<sup>T</sup>A 也可能增加非零位置。κ = 1 時不變，κ &gt; 1 才變差。</p><div class="callout"><p><b>與 Lec 5 的区別：</b>上一講借 A<sup>T</sup>A 的<b>結構</b>做排序，不等於數值上改解正規方程；本節是真的改寫求解系統，所以要承擔條件數與儲存代價。</p></div>
+<section id="cg"><div class="minor">05　/　KRYLOV SUBSPACE & CG　 ·　pp. 43–65</div>
+<h2>第二步怎麼走，才不會破壞第一步？</h2>
+<p>假設第一個方向 p₀ 已經走到線上最低點，於是 p₀ᵀr₁ = 0。接下來沿 p₁ 移動 α，殘差會變成 r₂ = r₁ − αAp₁。想保住第一步的成果，就要求 p₀ᵀr₂ 仍是零。</p>
+<div class="eq"><span>p₀ᵀr₂ = 0 − αp₀ᵀAp₁</span><span>⇒</span><b>p₀ᵀAp₁ = 0</b></div>
+<p>這就是 <b>A 共軛</b>。普通垂直檢查 p₀ᵀp₁，共軛則多了一個 A，因為它描述了「沿一個方向改電壓，另一個方向的電流缺口會怎樣變」。</p>
+<h3>把第二步算到底</h3>
+<p>CG 把新殘差和上一個方向組合起來。沿用上一節的數字，p₀ = r₀。為了讓 p₀ᵀAp₁ = 0，取 β₀ = −p₀ᵀAr₁ / (p₀ᵀAp₀) = 64/121。</p>
+<div class="eq"><span>p₁ = r₁ + β₀p₀</span><span>= (80, 480)ᵀ / 121</span></div>
+<p>SD 的第二步往左上，CG 卻往<b>右上</b>。把共軛方向代回去，Ap₁ = (−640, 1280)ᵀ / 121，和 (4, 2) 的內積確實為零。取 α₁ = 11/40，便得到 x₂ = (20/11, 10/11)ᵀ + (2/11, 12/11)ᵀ = (2, 2)ᵀ。</p>
+<h3>為什麼只靠矩陣乘法就能找解？</h3>
+<p>從 r₀ 出發，每乘一次 A 就多一個候選方向。取這些向量的所有線性組合，得到 Krylov 子空間。若起點不為零，第一個向量要用 b − Ax₀，而非直接取 b。</p>
+<div class="eq">K<sub>k</sub>(A,r₀) = span { r₀, Ar₀, …, A<sup>k−1</sup>r₀ }</div>
+<p>本題的 r₀ = (4, 2) 與 Ar₀ = (12, −2) 不平行，所以第二步能搜尋整個平面。CG 在 x₀ + K<sub>k</sub> 裡選出讓 φ 最小的點。因為 φ(x) − φ(x<sub>∗</sub>) = ½ eᵀAe，這等同最小化能量範數 ‖e‖<sub>A</sub> = √(eᵀAe)。</p>
+<details><summary>從 Cayley–Hamilton 看一般 n 維問題</summary>
+<p>令 det(tI − A) = a₀ + a₁t + … + tⁿ。由 Cayley–Hamilton 定理，把 A 代入自己的特徵多項式得到零矩陣。若 A 可逆，a₀ ≠ 0，兩側乘 A⁻¹，便能把 A⁻¹ 表成 I、A、…、Aⁿ⁻¹ 的線性組合。</p>
+<p>因此 x<sub>∗</sub> − x₀ = A⁻¹r₀ 屬於 K<sub>n</sub>。若某次新向量已由前面的向量張成，後續再乘 A 也不會擴大空間。這說明為什麼有時不必走滿 n 步。直接算高次冪容易讓向量幾乎平行，實作時會逐步建立合適的基底。</p></details>
+<details open><summary>把推導寫成可以實作的 CG 迴圈</summary>
+<p>精確運算且 A 為 SPD 時，共軛條件給出的 β 可簡化為相鄰殘差平方長度之比。每輪保留 q = Ap，更新 x 和 r 時就不必再乘一次 A。</p>
+<pre>r = b − A x
+p = r
+s = rᵀr
+若 √s ≤ tol，直接回傳 x
+重複至多 maxIter 次
+    q = A p
+    若 pᵀq ≤ 0，停止並檢查正定性與數值誤差
+    α = s / (pᵀq)
+    x = x + α p
+    r = r − α q
+    t = rᵀr
+    若 √t ≤ tol，重算 b − Ax
+        若真實殘差達標，回傳 x
+        否則用新殘差重設 r、p、s，繼續下一輪
+    β = t / s
+    p = r + β p
+    s = t
+超過上限，回報尚未收斂</pre>
+<p>這是無預條件版本。理論上至多 n 步可解 SPD 系統；浮點誤差會使共軛性逐漸流失，所以實務上仍需檢查殘差。</p></details>
+<div class="note warn"><strong>驗算講義第 40–41、60–61 頁</strong>
+<p>投影片使用 A = [[3, 2], [2, 1]]、b = (5, 3)ᵀ。解 (1, 1) 沒問題，但 det A = −1，兩個特徵值異號。例如 z = (1, −2)ᵀ 就有 zᵀAz = −1。這個二次曲面有鞍點，沒有全域最低點。</p>
+<p>由 x₀ = 0 得 r₀ = (5, 3)ᵀ，第一個步長為 17/72。SD 的第二個駐點步長是 −17/4，此時沿線曲率為負，不能把它解釋為最小值。原例的 CG 遞推也碰巧兩步解出，但標準 SPD 收斂保證在這裡不成立。對這個對稱不定系統可考慮 MINRES。</p></div>
+<h3>條件數扮演什麼角色？</h3>
+<p>對 SPD 矩陣，κ₂(A) = λ<sub>max</sub> / λ<sub>min</sub>。CG 的能量誤差有一個最壞情況上界。</p>
+<div class="eq">‖e<sub>k</sub>‖<sub>A</sub> ≤ 2 [(√κ − 1)/(√κ + 1)]<sup>k</sup> ‖e₀‖<sub>A</sub></div>
+<p>κ 從 4 增至 100，上界中的每步因子就從 1/3 增至 9/11。預條件法用容易解的近似矩陣改善這個問題。例如 PCG 取 SPD 的 M，每輪解 Mz = r，再用 z 建立搜尋方向。要比較的是總時間，因為每輪也多了一次求解成本。</p>
 </section>
-
-<section id="arnoldi"><div class="section-head"><span class="kicker">06 / ORTHONORMAL BASIS &amp; ARNOLDI</span><h2>Arnoldi 把生成方向與正交化合在一起</h2><p>GMRES 需要能保持長度的正交單位基底，才能把大殘差問題降維。 <span  class="source" title="原始講義僅供本機查閱">p.75–82</span></p></div>
-<div class="card formula-card"><h3>先會 Gram–Schmidt：扣除既有投影</h3><div class="equation"><div>w = u − Σ<sub>i=1</sub><sup>j</sup>(v<sub>i</sub><sup>T</sup>u)v<sub>i</sub></div><div>v<sub>j+1</sub> = w / ‖w‖₂　　（w ≠ 0）</div></div><p>v<sub>1</sub>…v<sub>j</sub> 已互相正交且各長度為 1。若想由 k 個輸入得到 k 個正交單位向量，輸入除了非零還必須<b>線性獨立</b>；否則 w 可能為 0。</p></div>
-<h3>Arnoldi 的一個步驟</h3><ol class="recipe"><li><b>起始：</b>r<sub>0</sub> ≠ 0 時，β = ‖r<sub>0</sub>‖₂、v<sub>1</sub> = r<sub>0</sub>/β。</li><li><b>生成：</b>算 u = Av<sub>j</sub>，不必形成 A 的高次方。</li><li><b>投影：</b>對 i=1…j，h<sub>ij</sub> = v<sub>i</sub><sup>T</sup>Av<sub>j</sub>。</li><li><b>扣除：</b>w = Av<sub>j</sub> − Σ<sub>i=1</sub><sup>j</sup>h<sub>ij</sub>v<sub>i</sub>。</li><li><b>測長與正規化：</b>h<sub>j+1,j</sub> = ‖w‖₂；若非零，v<sub>j+1</sub> = w/h<sub>j+1,j</sub>。</li></ol><p class="signal">上式為精確算術的投影關係；浮點實作常用 modified Gram–Schmidt，依序以目前餘向量取投影再扣除，必要時重新正交化。</p>
-<div class="callout"><p><b>餘向量為 0：</b>精確算術下，Krylov 空間已對 A 不變，沒有新的獨立方向。對非奇異 A、從初始殘差建立的 GMRES，可在現有空間中取得解；先處理終止，不可再除以零。</p></div>
-<h3>一定要會寫：AVₖ = Vₖ₊₁H̄ₖ</h3><div class="equation"><div>Av<sub>j</sub> = Σ<sub>i=1</sub><sup>j+1</sup> h<sub>ij</sub>v<sub>i</sub></div><div>AV<sub>k</sub> = V<sub>k+1</sub>H̄<sub>k</sub></div><div>V<sub>k+1</sub><sup>T</sup>V<sub>k+1</sub> = I</div></div><div class="table-wrap"><table id="dimensions"><thead><tr><th scope="col">矩陣</th><th scope="col">尺寸</th><th scope="col">角色</th></tr></thead><tbody><tr><td>A</td><td>n × n</td><td>原線性系統。</td></tr><tr><td>Vₖ</td><td>n × k</td><td>前 k 個正交單位基底。</td></tr><tr><td>Vₖ₊₁</td><td>n × (k+1)</td><td>多一個新基底向量。</td></tr><tr><td>H̄ₖ</td><td><b>(k+1) × k</b></td><td>上 Hessenberg；第一條次對角線以下是零。</td></tr><tr><td>y／e₁</td><td>k／(k+1) 維</td><td>小型系數／第一個單位向量。</td></tr></tbody></table></div>
-<div class="matrix-scroll"><div class="matrix-equation"><span>H̄₃ =</span><span class="matrix three hessenberg"><span>h₁₁</span><span>h₁₂</span><span>h₁₃</span><span class="subdiagonal">h₂₁</span><span>h₂₂</span><span>h₂₃</span><span>0</span><span class="subdiagonal">h₃₂</span><span>h₃₃</span><span>0</span><span>0</span><span class="subdiagonal">h₄₃</span></span></div></div><p class="signal">示意為 k=3 的 4×3 矩陣；著色元素是要用 Givens 消去的次對角。關係以還能生成下一獨立基底的階段為準；終止時改用已有基底與對應縮減關係。</p>
-<div class="callout warn"><p><span class="tag extra">尺寸與索引澄清 · p.79、85</span> p.85 將 H 寫成 k×(k+1)，尺寸倒置；從 AV<sub>k</sub> = V<sub>k+1</sub>H̄<sub>k</sub> 的乘法維度可驗出正確為 (k+1)×k。p.79 的偽碼也有索引混用；本頁依 p.80–82 的關係統一記法，H̄ 的橫線用來強調長方形。</p></div>
+<section id="gm"><div class="minor">06　/　ARNOLDI & GMRES　 ·　pp. 64–89</div>
+<h2>矩陣不對稱，還能用「碗底」嗎？</h2>
+<p>受控源可能使一個節點影響另一個節點，反向卻沒有同樣的作用。沿用第 66 頁的非對稱例子，兩個非對角元素分別為 2 和 1。</p>
+<div class="eq"><div>A = <span class="mx"><span>3</span><span>2</span><span>1</span><span>1</span></span></div><span>b = (7, 3)ᵀ</span><span>x<sub>∗</sub> = (1, 2)ᵀ</span></div>
+<p>這時 ½xᵀAx 的梯度是 ½(A + Aᵀ)x，和 Ax 不再相等。即使 A 的特徵值剛好都是正數，也不能沿用標準 CG 的推導。若 A 的各直欄線性獨立，左乘 Aᵀ 可得到 SPD 的常態方程 AᵀAx = Aᵀb，但 κ₂(AᵀA) = κ₂(A)²，還可能增加非零項。</p>
+<h3>GMRES 直接找電流缺口最小的那一點</h3>
+<p>這次要最小化 ‖b − Ax‖₂。先只沿 r₀ = b 走，令 x = αb。由 Ab = (27, 10)ᵀ，問題就變成讓 (7 − 27α)² + (3 − 10α)² 最小。</p>
+<div class="lab"><div class="minor">實驗 C　/　GMRES 的第一步</div><h3>能不能靠一個 α 同時消掉兩個分量？</h3>
+<p>第一列要求 α = 7/27，第二列要求 α = 3/10。拖動滑桿，觀察兩列的殘差如何折衷。橫條往左代表負值。</p>
+<div class="bars"><label for="alpha">步長 α</label><input type="range" id="alpha" min="0" max=".4" step=".0001" value=".2"><output id="aval"></output></div>
+<div class="switch"><button data-a="0">起點</button><button data-a="1">只滿足第一列</button><button data-a="2">只滿足第二列</button><button data-a="3" class="primary">取最小殘差</button></div>
+<svg viewBox="0 0 560 104" id="resbars" role="img" aria-label="第一列與第二列的帶符號殘差"></svg>
+<div class="result" id="least" aria-live="polite"></div></div>
+<p>一維最小平方解是 α = (Ab)ᵀb / ‖Ab‖₂² = 219/829。此時剩餘向量和 Ab 正交，長度為 11/√829，約 0.382。加入第二個獨立方向後，搜尋平面就包含真解。</p>
+<h3>Arnoldi 如何把大問題變小？</h3>
+<ol><li><b>把第一個方向縮成單位長度。</b>設 β = ‖r₀‖₂，若 β = 0 已經解完。否則令 v₁ = r₀/β。本題 v₁ = (7, 3)ᵀ / √58。</li>
+<li><b>拿掉已經看過的方向。</b>令 w = Av₁。沿 v₁ 的投影係數 h₁₁ = v₁ᵀw = 219/58。扣除 h₁₁v₁ 後，剩下的向量為 (33, −77)ᵀ / (58√58)。它與 v₁ 的內積正好是零。</li>
+<li><b>正規化剩下的方向。</b>剛才的向量長度 h₂₁ = 11/58，除以它得到 v₂ = (3, −7)ᵀ / √58。這一次 Gram–Schmidt 正交化把新的資訊留下來。</li></ol>
+<p>一般第 j 步取 w = Av<sub>j</sub>，依序對 i = 1 到 j 計算 h<sub>ij</sub> = v<sub>i</sub>ᵀw，再扣除 h<sub>ij</sub>v<sub>i</sub>。最後的長度放在 h<sub>j+1,j</sub>，若為零便停止擴張並檢查殘差，不可再除以它。</p>
+<div class="eq"><span>AV<sub>k</sub> = V<sub>k+1</sub> H̄<sub>k</sub></span><span>H̄<sub>k</sub> ∈ ℝ<sup>(k+1)×k</sup></span></div>
+<p>V<sub>k</sub> 的直欄就是 v₁ 到 v<sub>k</sub>。每次最多只多出一個新方向，所以 H̄ 的主對角線往下第二條起全為零，這種形狀叫作上 Hessenberg 矩陣。</p>
+<h3>為什麼只解小矩陣就夠了？</h3>
+<p>把候選解寫成 x₀ + V<sub>k</sub>y。由 r₀ = βv₁ 及 Arnoldi 關係，原來 n 維的殘差可寫成 V<sub>k+1</sub>(βe₁ − H̄<sub>k</sub>y)。這裡 e₁ 是第一個單位向量。V<sub>k+1</sub> 的直欄互相正交且長度為一，所以乘上它不改變二範數。</p>
+<div class="eq"><span>min<sub>y</sub> ‖r₀ − AV<sub>k</sub>y‖₂</span><span>= min<sub>y</sub> ‖βe₁ − H̄<sub>k</sub>y‖₂</span></div>
+<p>即使原題有一百萬個未知數，走到第 20 步時，右側最小平方問題也只有 21 × 20。大向量的成本仍在，因為要保存基底、做矩陣向量乘法和正交化。</p>
+<details><summary>Givens 旋轉如何一邊解題一邊監看殘差？</summary>
+<p>要把同一欄的 (a, b)ᵀ 變成 (d, 0)ᵀ，取 d = √(a² + b²)，若 d 不為零則 c = a/d、s = b/d。用下面的二階旋轉同時作用在 H̄ 的兩列以及右側向量。</p>
+<div class="eq"><span class="mx"><span>c</span><span>s</span><span>−s</span><span>c</span></span><span class="mx v"><span>a</span><span>b</span></span> = <span class="mx v"><span>d</span><span>0</span></span></div>
+<p>逐一消去次對角元素後，上方是三角矩陣 R，下方最後一列全零。解 Ry = g 的前 k 列後，旋轉後右側最後一個元素的絕對值就是剩餘範數。本例第一步得到 √58 × 11 / √(219² + 11²) = 11/√829，和直接試步長的答案相同。</p>
+<p>完整 GMRES 的搜尋範圍逐步擴大，最小殘差不會增加。重啟版 GMRES(m) 每 m 步以目前解重新開始，可以控制記憶體，但會失去先前的部分方向，因而可能停滯。</p></details>
 </section>
-
-<section id="gmres"><div class="section-head"><span class="kicker">07 / GMRES &amp; SMALL LEAST SQUARES</span><h2>用 Arnoldi 把 n 維殘差，變成 k+1 維問題</h2><p>關鍵不是只把矩陣縮小，而是正交單位基底保持 2-norm。 <span  class="source" title="原始講義僅供本機查閱">p.83–89</span></p></div>
-<div class="equation"><div>x = x₀ + V<sub>k</sub>y</div><div>r(y) = b − Ax = r₀ − AV<sub>k</sub>y</div><div>　　 = V<sub>k+1</sub>(βe₁ − H̄<sub>k</sub>y)</div><div>‖r(y)‖₂ = ‖βe₁ − H̄<sub>k</sub>y‖₂</div></div><p>因為 r<sub>0</sub> = βv<sub>1</sub> = V<sub>k+1</sub>βe<sub>1</sub>，再代入 Arnoldi 關係。V<sub>k+1</sub> 的欄正交且單位長，所以 ‖Vz‖₂² = z<sup>T</sup>V<sup>T</sup>Vz = z<sup>T</sup>z。</p><div class="callout"><p><b>核心小型問題：</b>min<sub>y∈ℝᵏ</sub> ‖βe<sub>1</sub> − H̄<sub>k</sub>y‖₂。得到 y 後，回到 x<sub>k</sub> = x<sub>0</sub> + V<sub>k</sub>y。此處 β = ‖r<sub>0</sub>‖₂，與 CG 的每步 β<sub>k</sub> 是不同用途。</p></div>
-<h3>Givens rotation：逐個消去次對角</h3><p>H̄ 是上 Hessenberg，只有第一條次對角待消去；Givens 每次混合兩行，以正交變換保持範數。令 Q 表示<b>實際施加的正交變換乘積</b>：</p><div class="equation"><div>QH̄<sub>k</sub> = [ R ; 0 ]，g = Q(βe₁)</div><div>‖βe₁ − H̄<sub>k</sub>y‖₂²</div><div>　= ‖g<sub>1:k</sub> − Ry‖₂² + |g<sub>k+1</sub>|²</div><div>Ry = g<sub>1:k</sub> ⇒ 最小殘差 = |g<sub>k+1</sub>|</div></div><p>R 是 k×k 非奇異上三角矩陣時，用回代解即可。g 的最後一項不能再被 y 消除，便是最小殘差的大小；講義以 <b>β|Q<sub>k+1,1</sub>|</b> 表示同一量。</p><div class="callout warn"><p><span class="tag extra">範數合併澄清 · p.87</span> 上、下兩段的 <b>2-norm 平方相加</b>，再開根號；不能一般性地把兩段範數直接相加。解好三角系統後上段為零，才只剩最後分量的絕對值。</p></div>
-<details open><summary>新增 2×2 非對稱 GMRES 例：一個方向也能做最小殘差</summary><div class="details-body"><p>A = [[3,1],[0,2]]、b = [4,2]<sup>T</sup>、x<sub>0</sub>=0，真解 [1,1]<sup>T</sup>。β = 2√5、v<sub>1</sub> = [2,1]<sup>T</sup>/√5。算 Av<sub>1</sub> 後：</p><div class="equation"><div>h₁₁ = 16/5，h₂₁ = 3/5</div><div>v₂ = [1, −2]<sup>T</sup>/√5</div><div>min<sub>y∈ℝ</sub> ‖[2√5, 0]<sup>T</sup> − [16/5, 3/5]<sup>T</sup>y‖₂</div><div>y = 32√5/53</div><div>x₁ = V₁y = [64/53, 32/53]<sup>T</sup></div><div>r₁ = [−12/53, 42/53]<sup>T</sup></div><div>‖r₁‖₂ = 6/√53 ≈ 0.824163</div></div><p>第一步尚未得到真解，但已在該一維搜尋空間中取得最小殘差。下一個獨立 Krylov 方向可把本例空間擴至二維；精確算術下可在此找到真解。</p></div></details>
-<p class="signal">p.86 另列 Ayachour 方法，未在本講展開細節；第一輪先掌握 Arnoldi → 最小平方 → Givens／QR → 回代 → 最後分量監測這條主線。</p>
+<section id="choose"><div class="minor">07　/　SOLVER CHOICE　 ·　pp. 68–73, 90–91</div>
+<h2>實際拿到矩陣，先看結構再選方法</h2>
+<p>接地充分的被動電阻網路，在只用節點電壓為未知數時，常能得到 SPD 矩陣。加入理想電壓源的支路電流後，改良節點分析（MNA）矩陣可能仍對稱，卻已經不定。加入受控源後，連對稱性也可能消失。</p>
+<table><thead><tr><th>看到的結構</th><th>可先嘗試</th><th>選它的理由與代價</th></tr></thead>
+<tbody><tr><td>嚴格對角占優</td><td>Jacobi、GS</td><td>迭代便宜。Jacobi 適合並行，GS 會受更新順序影響。</td></tr>
+<tr><td>對稱正定</td><td>CG、PCG</td><td>只保留少數向量，最小化能量誤差。SOR 也可用，但要挑 ω。</td></tr>
+<tr><td>對稱不定</td><td>MINRES</td><td>利用對稱 Lanczos 的短遞推，在 Krylov 子空間內最小化殘差二範數。</td></tr>
+<tr><td>一般非對稱</td><td>GMRES</td><td>先選最小殘差點。記憶體有限時考慮重啟。</td></tr>
+<tr><td>非對稱、可乘 Aᵀ，記憶體有限</td><td>BiCG</td><td>同時建立 A 與 Aᵀ 的雙正交序列，遞推短，但殘差可能劇烈起伏或因分母為零而中斷。</td></tr></tbody></table>
+<h3>最後一道問題，殘差夠小就可以停嗎？</h3>
+<p>實作時常用下面的準則，兼顧 b 很小甚至為零的情形。先訂可接受的絕對殘差門檻 atol 和相對門檻 rtol，再加上迭代上限、停滯與非有限值檢查。</p>
+<div class="eq">‖b − Ax<sub>k</sub>‖₂ ≤ max(atol, rtol · ‖b‖₂)</div>
+<p>例如開頭的 ‖b‖₂ = √20 mA。取 rtol = 10⁻⁶、atol = 10⁻⁹ mA，門檻約為 4.47 × 10⁻⁶ mA。若不同方程混合了安培和伏特，應先按單位與允許誤差做尺度化，避免某一列因數值大而支配判斷。</p>
+<p>對可逆 A 且 b ≠ 0，因為 e = A⁻¹r，可以得到 ‖e‖₂ / ‖x<sub>∗</sub>‖₂ ≤ κ₂(A) ‖r‖₂ / ‖b‖₂。如果 κ₂ = 10⁸，縱使相對殘差是 10⁻⁸，這個上界仍然是 1。此時要檢查病態、尺度和關鍵節點電壓的穩定性。</p>
+<h3>換一個情境，試著自己做決定</h3>
+<details><summary>① 先算 V₂ 再算 V₁，GS 第一輪還是 (1, 4/3) 嗎？</summary><p>從零開始，V₂ 先變成 2/3，再得到 V₁ = (4 + 4/3) / 4 = 4/3。依原向量順序寫是 (4/3, 2/3)。Jacobi 若都讀舊值，交換計算順序不會改變第一輪結果。</p></details>
+<details><summary>② B 的第一列是 (0, 2)，第二列是 (0, 0)。最大橫列和是 2，會發散嗎？</summary><p>把 B 自乘就得到零矩陣，所以任意初始誤差兩步內都會消失。範數未通過充分條件，不代表譜半徑也不合格。</p></details>
+<details><summary>③ 電壓源使 A = [[2, 1], [1, 0]]。它對稱，可以直接用 CG 嗎？</summary><p>det A = −1，所以 A 不定。標準 CG 沒有保證，Jacobi 還會遇到零對角。這個小系統可用直接法；若要利用大型同類系統的對稱性，可先評估 MINRES。</p></details>
+<details><summary>④ 兩個節點電壓都比上一輪變得少，是否代表 KCL 已經平衡？</summary><p>不一定。把 SOR 的 ω 調得非常小，每次更新就會很小，即使原來的電流缺口很大。應該把當前電壓代回原方程，直接檢查各列殘差。</p></details>
+<div class="note"><strong>回到左、右兩個節點。</strong>你可以逐列修正電壓，也可以選一組搜尋方向，讓兩個電壓一起移動。求解器最後交回來的是一組電壓。把它代回 KCL，再問一次「電流差了多少」，才知道這輪求解是否完成。</div>
+<p class="source">依據《Principles of Circuit Simulation》Lecture 6, Iterative Linear Solvers — Classic and Modern Methods（2010-04-22，投影片 1–91）。兩節點電阻電路及互動圖為本頁另設的教學例子。第 66 頁的矩陣用於示範 GMRES。預條件與停止準則為實作補充。</p>
 </section>
-
-<section id="practice"><div class="section-head"><span class="kicker">08 / STOPPING · COST · ERROR CHECK</span><h2>線性迭代只是三層模擬中的最內層</h2><p>收斂條件、停止容許值與總成本，需要一起看。 <span  class="source" title="原始講義僅供本機查閱">p.31、39、58、90</span></p></div>
-<div class="loop"><b>① 時間步：選本步時間與離散化係數</b><div class="loop-inner"><b>② Newton：依目前工作點建立本次 A、b</b><div class="loop-inner"><b>③ 線性迭代：固定 A、b，改進 x</b><p>Jacobi／GS／SOR、CG 或 GMRES 每步都在解同一個當次線性系統；到停止條件後把解交回 Newton。</p></div><p>Newton 檢查非線性問題、更新工作點；必要時重新線性化並再次呼叫 solver。</p></div><p>時間步接受後才更新歷史並前進。線性 solver 的殘差小，不等於原非線性電路已收斂。</p></div>
-<h3>殘差是可算的；真解誤差通常未知</h3><div class="equation"><div>e = x − x*，r = b − Ax = −Ae</div><div>‖r<sub>k</sub>‖₂ ≤ atol + rtol · ‖b‖₂</div></div><p><span class="tag extra">實作補充</span> 第二式是常見的停止規則示例，並非講義指定唯一標準；atol 是絕對容許值、rtol 是相對容許值，b = 0 時仍需合適的絕對尺度。也需設步數上限、檢查停滯／非有限數值；CG 等遞迴殘差可定期用 b − Ax 核對。小更新量可能只是停滯，病態問題中小殘差也不保證解誤差小。</p>
-<h3>每步便宜，總成本還要乘上步數</h3><div class="table-wrap"><table><thead><tr><th scope="col">工作</th><th scope="col">重點</th></tr></thead><tbody><tr><td>稀疏矩陣向量乘法</td><td>通常 O(nnz(A))；不必形成稠密 A 或高次 A。</td></tr><tr><td>基本 CG</td><td>每步一次 Ad 加上內積與向量更新；固定數量工作向量。</td></tr><tr><td>完整 GMRES</td><td>還要與已有基底正交化；迭代增加時基底儲存與正交化成本上升。</td></tr><tr><td>預條件化</td><td>改善譜性質以減少迭代，但建構／套用預條件器也有成本。</td></tr></tbody></table></div>
-<div class="callout"><p><b>Preconditioning 的概念：</b>以容易求解的近似系統協助修正，使轉換後的問題更利於迭代。講義只介紹目的，未指定通用預條件器。CG 的預條件版本仍需保持與 SPD 理論相容；不能對任意非對稱轉換直接套未預條件化 CG。</p></div><p class="signal"><span class="tag extra">延伸概念</span> Restarted GMRES 限制保留的基底數以控制空間與正交化成本，也可能犧牲收斂速度；本講未詳細介紹，不作本頁必背公式。</p>
-<h3>常見誤解速查</h3><div class="table-wrap"><table><thead><tr><th scope="col">容易記錯</th><th scope="col">正確記法</th></tr></thead><tbody><tr><td>迭代矩陣 B 就是原來 A</td><td>B 由分裂或方法產生；本講 ρ(B) 判準針對固定線性迭代。</td></tr><tr><td>範數大於 1 就發散</td><td>只是該充分條件不通過；看 ρ(B)。</td></tr><tr><td>1-norm 是行和</td><td>1 是欄和，∞ 是行和；皆先取絕對值。</td></tr><tr><td>A=L+D+U 的 L、U 是上一講因子</td><td>是原 A 的嚴格下／上三角部分。</td></tr><tr><td>Jacobi 更新後立即讓下一分量讀它</td><td>那會改變算法；Jacobi 本輪全讀舊值。</td></tr><tr><td>SOR 可先算完整 GS 再混合</td><td>要逐分量讀已鬆弛的新值。</td></tr><tr><td>ω&gt;1 就必然加速</td><td>效果與問題、ω 有關；條件不能省。</td></tr><tr><td>SPD 只要全部特徵值是正的</td><td>先要求對稱；非對稱正特徵值不能替代 SPD。</td></tr><tr><td>CG 每次直接以新 r 作下一方向</td><td>需要 r新+βd舊，保留 A-共軛資訊。</td></tr><tr><td>A-共軛就是圖上的垂直</td><td>dᵢᵀAdⱼ=0，不必 dᵢᵀdⱼ=0。</td></tr><tr><td>CG 保證殘差 2-norm 每步最小</td><td>它最小化 φ／能量誤差；MINRES、GMRES 才以殘差 2-norm 為目標。</td></tr><tr><td>CG 在浮點運算必定 n 步精確解完</td><td>n 步定理需 SPD、精確算術。</td></tr><tr><td>r₀ 永遠等於 b</td><td>r₀=b−Ax₀；x₀=0 時才等於 b。</td></tr><tr><td>H̄ₖ 是 k×(k+1)</td><td>是 (k+1)×k，才與 Arnoldi 乘法維度相容。</td></tr><tr><td>QR 後上下兩段範數可直接相加</td><td>2-norm 平方相加，再開根號。</td></tr><tr><td>線性 solver 收斂就是 Newton 收斂</td><td>兩者檢查不同方程、位於不同層。</td></tr></tbody></table></div>
-<div class="prior-links"><a href="unit05_lec05_review.html#pivot">回看數值誤差與病態性</a><a href="unit04_lec04_review.html#transient">回看時間／Newton 迴圈</a><a href="unit03_lec03_review.html">回看 MNA 與基本 stamps</a></div>
-</section>
-
-<section id="quiz"><div class="section-head"><span class="kicker">09 / ACTIVE RECALL</span><h2>28 題閉卷自測</h2><p>先說條件，再寫公式；尤其練習「為何不能直接推論」的反例。</p></div><div class="quiz-controls"><button type="button" class="button" id="show-answers">展開全部答案</button><button type="button" class="button" id="hide-answers">收起全部答案</button></div><noscript><p class="muted">未啟用 JavaScript 也可逐題展開答案。</p></noscript><details class="quiz"><summary><span class="q-number">01</span>A₁x⁽ᵏ⁺¹⁾ = A₂x⁽ᵏ⁾ + b 要對應 Ax=b，分裂關係與 B 是什麼？</summary><div class="answer"><p><b>A = A₁ − A₂</b>，A₁ 可逆；<b>B = A₁⁻¹A₂</b>、c = A₁⁻¹b。固定點代回即得 (A₁−A₂)x=b。<span class="source"> p.4–5</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">02</span>寫出固定線性迭代的誤差關係與任意初值的收斂充要條件。</summary><div class="answer"><p>eₖ₊₁ = Beₖ，eₖ = Bᵏe₀；<b>ρ(B) = max |λᵢ(B)| &lt; 1</b>。此定理不要求 B 可對角化，且「任意初值」是關鍵前提。<span class="source"> p.7、11–13</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">03</span>B = [[0,2],[0,0]] 的 ∞-norm 為 2，是否發散？</summary><div class="answer"><p>不發散。<b>B²=0、ρ(B)=0</b>，誤差兩次後消失。範數小於 1 是充分條件；大於等於 1 只是這項檢查無法保證收斂。<span class="source"> p.13–16；新增反例</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">04</span>1-norm、∞-norm、矩陣 2-norm、Frobenius norm 各是什麼？</summary><div class="answer"><p>依序是<b>最大欄絕對值和、最大行絕對值和、最大奇異值、所有元素平方絕對值和的平方根</b>。最後兩者通常不同。<span class="source"> p.15；標準記號澄清</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">05</span>A=L+D+U 的 L、U 與上一講 A=LU 的 L、U 相同嗎？</summary><div class="answer"><p>不同。本講 L、U 是 A 的<b>嚴格下／上三角部分</b>，D 是對角；上一講是相乘得到 A 的分解因子。<span class="source"> p.18–21</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">06</span>Jacobi、GS 的更新式與使用新／舊值的差別？</summary><div class="answer"><p>Jacobi：xᵢ新=(bᵢ−Σⱼ≠ᵢaᵢⱼxⱼ舊)/aᵢᵢ。GS：<b>j&lt;i 改用本輪新值</b>，j&gt;i 保持舊值；Jacobi 全讀上一輪。<span class="source"> p.20、24</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">07</span>A=[[4,1],[1,3]]、b=[1,2]、x₀=0，第一輪 Jacobi、GS 各得到什麼？</summary><div class="answer"><p>Jacobi 得 <b>[1/4,2/3]</b>；GS 先得 x₁=1/4，再算 x₂=(2−1/4)/3=<b>7/12</b>，所以為 [1/4,7/12]。<span class="source"> p.20、24；新增例題</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">08</span>寫出 Jacobi、GS 的迭代矩陣，符號要注意什麼？</summary><div class="answer"><p><b>BJ = −D⁻¹(L+U)</b>；<b>BGS = −(D+L)⁻¹U</b>。本頁採 A=L+D+U，兩式都需負號。<span class="source"> p.21–25</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">09</span>嚴格行對角優勢是什麼？是不是收斂必要條件？</summary><div class="answer"><p>所有 i 都滿足 |aᵢᵢ| &gt; Σⱼ≠ᵢ|aᵢⱼ|。對 Jacobi、GS 是<b>充分條件</b>；不滿足時仍可能收斂，要看各自的 B。<span class="source"> p.22–26</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">10</span>只知道 A 為 SPD，Jacobi、GS 是否都必然收斂？</summary><div class="answer"><p><b>GS 有 SPD 收斂保證，未加權 Jacobi 不能只靠 SPD 保證</b>。例如對角 1、非對角 0.75 的 3×3 SPD 矩陣，BJ 有特徵值 −1.5，Jacobi 不對所有初值收斂。<span class="source"> p.25；新增反例</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">11</span>SOR 的 gᵢ 用哪些分量？ω=1、0&lt;ω&lt;1、1&lt;ω&lt;2 分別代表什麼？</summary><div class="answer"><p>gᵢ 使用本輪<b>已鬆弛更新</b>的前面分量，後面讀舊值；xᵢ新=(1−ω)xᵢ舊+ωgᵢ。ω=1 是 GS，0&lt;ω&lt;1 欠鬆弛，1&lt;ω&lt;2 超鬆弛；超鬆弛不保證總是更快。<span class="source"> p.27–29</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">12</span>時間步、Newton 與線性迭代如何套在一起？</summary><div class="answer"><p>外層選時間步；固定本步做 Newton；每次 Newton 建立線性系統，再在<b>固定 A、b</b>下做線性迭代。線性內層的一步不等於時間前進或 Newton 前進。<span class="source"> p.31</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">13</span>SPD 時為何最小化 φ(x)=½xᵀAx−xᵀb 等於解 Ax=b？</summary><div class="answer"><p>∇φ=Ax−b，Hessian=A。<b>SPD 使 φ 嚴格凸且有唯一最小點</b>；最小點滿足 ∇φ=0，也就是 Ax=b。<span class="source"> p.34–36</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">14</span>最速下降的方向與精確線搜尋步長是什麼？r=0 時呢？</summary><div class="answer"><p>方向 r=b−Ax=−∇φ；<b>α=(rᵀr)/(rᵀAr)</b>，x新=x+αr。r=0 已經解出方程，應停止，避免 0/0。<span class="source"> p.36–39</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">15</span>Kₘ(A,r₀) 如何定義？非零初猜仍用 b 作起始向量嗎？</summary><div class="answer"><p>Kₘ=span{r₀,Ar₀,…,Aᵐ⁻¹r₀}；一般 <b>r₀=b−Ax₀</b>，近似解在 x₀+Kₘ。只有 x₀=0 才有 r₀=b；維度最多 m，不保證正好 m。<span class="source"> p.48–51、83</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">16</span>Cayley–Hamilton 為什麼支持在 Krylov 空間中尋解？</summary><div class="answer"><p>A 非奇異時，p(A)=0 可整理出 A⁻¹ 是最高 n−1 次的 A 多項式。乘 r₀ 後得到<b>真解修正 x*−x₀=A⁻¹r₀ ∈ Kₙ</b>。<span class="source"> p.46–48、51</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">17</span>標準 CG 的適用條件與 A-conjugate 定義？</summary><div class="answer"><p>A 為<b>對稱正定</b>；i≠j 時 dᵢᵀAdⱼ=0。這是 A-內積下的正交，不是必須 dᵢᵀdⱼ=0。<span class="source"> p.54、62、64–67</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">18</span>寫出 CG 的初始化與四組核心更新。</summary><div class="answer"><p>r₀=b−Ax₀、d₀=r₀。αₖ=(rₖᵀrₖ)/(dₖᵀAdₖ)；<b>xₖ₊₁=xₖ+αₖdₖ</b>；rₖ₊₁=rₖ−αₖAdₖ；βₖ=‖rₖ₊₁‖²/‖rₖ‖²、dₖ₊₁=rₖ₊₁+βₖdₖ。先檢查殘差再除法。<span class="source"> p.55–58；索引統一</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">19</span>本頁 SPD 例 A=[[4,1],[1,3]]、b=[1,2]，CG 兩步的 x₁、x₂？</summary><div class="answer"><p>x₁=<b>[1/4,1/2]</b>；r₁=[−1/2,1/4]、β₀=1/16、d₁=[−7/16,3/8]，α₁=4/11，得到 x₂=<b>[1/11,7/11]</b>，即真解。<span class="source"> p.55–58；新增 SPD 例題</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">20</span>CG「至多 n 步」要加什麼前提？它最小化的量是殘差嗎？</summary><div class="answer"><p>需 <b>SPD、精確算術</b>。CG 在 x₀+Kₖ 中最小化 φ／A-能量誤差，並非每次最小化殘差 2-norm；浮點實作依容許值停止。<span class="source"> p.44、62–63、71</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">21</span>能量範數、SPD 條件數與 CG 誤差界怎麼寫？</summary><div class="answer"><p>‖e‖A=<b>√(eᵀAe)</b>；κ=λmax/λmin；‖eₖ‖A≤<b>2[(√κ−1)/(√κ+1)]ᵏ‖e₀‖A</b>。這是上界，不是每步實際誤差的等式。<span class="source"> p.63；漏根號澄清</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">22</span>把一般系統改為 AᵀAx=Aᵀb 有什麼條件與代價？</summary><div class="answer"><p>A 滿欄秩時 AᵀA 才正定；對非奇異方陣，<b>κ₂(AᵀA)=κ₂(A)²</b>，可能拖慢收斂；顯式形成它也可能增加非零。<span class="source"> p.64、67；條件與成本補充</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">23</span>BiCG 為何有兩個序列？它保證殘差逐步下降嗎？</summary><div class="answer"><p>原序列使用 A，影子序列使用 Aᵀ，建立雙正交。<b>不保證殘差 2-norm 最小化或單調下降</b>；可能震盪或 breakdown。<span class="source"> p.69–70</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">24</span>CG、MINRES、GMRES 的 A 條件與最小化目標如何比較？</summary><div class="answer"><p><b>CG：SPD，最小化 φ／能量誤差</b>；<b>MINRES：對稱、可不定，最小化殘差 2-norm</b>；<b>GMRES：可非對稱，最小化殘差 2-norm</b>。都在各自的搜尋子空間內比較。<span class="source"> p.62、71–73、82–85；標準 MINRES 澄清</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">25</span>Gram–Schmidt 只要求輸入非零，便能得到同數量的正交單位向量嗎？</summary><div class="answer"><p>還需<b>線性獨立</b>。若扣除既有投影後餘向量為 0，就不能正規化成新的單位向量，只能保留較少個獨立方向。<span class="source"> p.75；前提精確化</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">26</span>Arnoldi 的關鍵關係與 H̄ 尺寸？餘向量變零代表什麼？</summary><div class="answer"><p><b>AVₖ=Vₖ₊₁H̄ₖ</b>；H̄ 為 (k+1)×k、上 Hessenberg。精確算術下餘向量為零表示空間已 A-不變；非奇異 GMRES 可在現有空間取得解，不再除以零。<span class="source"> p.51、79–82、85</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">27</span>GMRES 如何把 n 維殘差最小化降成小型問題？QR 後最小殘差是哪個量？</summary><div class="answer"><p>x=x₀+Vₖy、β=‖r₀‖₂。Arnoldi 與正交性得 <b>minᵧ‖βe₁−H̄ₖy‖₂</b>。若 QH̄=[R;0]、g=Qβe₁，解 Ry=g₁:ₖ 後最小殘差為 <b>|gₖ₊₁|</b>。<span class="source"> p.83–89</span></p></div></details>
-<details class="quiz"><summary><span class="q-number">28</span>預條件化想改善什麼？停止時為何不只看更新量很小？</summary><div class="answer"><p>預條件化希望改善譜性質／收斂速度，還要衡量套用成本。小更新量可能只是停滯；需檢查<b>線性殘差容許值、步數限制與數值狀態</b>。本講未指定通用預條件器。<span class="source"> p.39、58、90；實作補充</span></p></div></details><div class="closing"><b>把第六講串成一句話：</b><p style="margin-top:8px">古典線性迭代用分裂建立便宜的更新，以譜半徑判斷誤差能否消失；Jacobi、GS、SOR 差在本輪新值的使用方式。對 SPD 問題，SD 沿負梯度線搜尋，CG 以 A-共軛方向在 Krylov 子空間中最小化能量誤差。GMRES 以 Arnoldi 正交基底將殘差最小化轉成小型最小平方，再用 QR 與回代求解。</p></div></section>
-</main></div><footer><div class="wrap"><span>來源：<span  title="原始講義僅供本機查閱">lect06_iter_solvers.pdf</span> · Guoyong Shi · 2010-4-22 · 91 頁</span><span>繁體中文整理 · 2026-10-06 · 可離線使用</span></div></footer>
-
+<footer><a href="https://eezyl.github.io/circuit-simulation/">← 回電路模擬目錄</a><a href="#top">回到開頭 ↑</a><a href="https://eezyl.github.io/circuit-simulation/unit07_lec07_review.html">第 7 講　多步法 →</a></footer>
+</article></div></main>
 <script>
-    (() => {
-      'use strict';
-      const storageKey = 'circuit-sim-unit06-review-v1';
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
-      const checks = Array.from(document.querySelectorAll('.memory input'));
-      const status = document.getElementById('memory-status');
-      const progress = document.getElementById('memory-progress');
-      const themeButton = document.getElementById('theme-button');
-      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      let theme = saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : (systemDark ? 'dark' : 'light');
-      function persist() { try { localStorage.setItem(storageKey, JSON.stringify({theme,known:checks.filter(c => c.checked).map(c => c.id)})); } catch (_) {} }
-      function updateMemory() {
-        const count = checks.filter(c => c.checked).length;
-        status.textContent = `已掌握 ${count} / ${checks.length}`;
-        progress.value = count;
-        checks.forEach(c => c.closest('.memory').classList.toggle('is-known', c.checked));
-      }
-      checks.forEach(c => { c.checked = Array.isArray(saved.known) && saved.known.includes(c.id); c.addEventListener('change', () => { updateMemory(); persist(); }); });
-      updateMemory();
-      document.getElementById('reset-memory').addEventListener('click', () => { checks.forEach(c => { c.checked = false; }); updateMemory(); persist(); });
-      function updateTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'dark' ? '淺色模式' : '深色模式'; themeButton.setAttribute('aria-pressed', String(theme === 'dark')); }
-      updateTheme();
-      themeButton.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; updateTheme(); persist(); });
-      const quizzes = Array.from(document.querySelectorAll('.quiz'));
-      document.getElementById('show-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = true; }); });
-      document.getElementById('hide-answers').addEventListener('click', () => { quizzes.forEach(q => { q.open = false; }); });
-      let printState = null;
-      window.addEventListener('beforeprint', () => { if (printState) return; const details = Array.from(document.querySelectorAll('details')); printState = details.map(d => d.open); details.forEach(d => { d.open = true; }); });
-      window.addEventListener('afterprint', () => { if (!printState) return; Array.from(document.querySelectorAll('details')).forEach((d,i) => { d.open = printState[i]; }); printState = null; });
-      document.getElementById('print-button').addEventListener('click', () => { window.print(); });
-      const links = Array.from(document.querySelectorAll('nav a'));
-      const sections = Array.from(document.querySelectorAll('main section'));
-      function updateNav() {
-        let current = sections[0];
-        for (const section of sections) { if (section.getBoundingClientRect().top <= 140) current = section; else break; }
-        links.forEach(a => { const active = a.getAttribute('href') === '#' + current.id; a.classList.toggle('active',active); if (active) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current'); });
-      }
-      let navPending = false;
-      window.addEventListener('scroll', () => { if (navPending) return; navPending = true; requestAnimationFrame(() => { updateNav(); navPending = false; }); }, {passive:true});
-      window.addEventListener('resize',updateNav);
-      updateNav();
-    })();
-  
-  
-(() => {
-  'use strict';
-  const cases = {
-    regular: {a:[[4,1],[1,3]], b:[1,2], exact:[1/11,7/11], name:'A = [[4,1],[1,3]]，b = [1,2]，真解 = [1/11,7/11]'},
-    ill: {a:[[50.5,49.5],[49.5,50.5]], b:[1,0], exact:[.505,-.495], name:'A = [[50.5,49.5],[49.5,50.5]]，b = [1,0]，特徵值 = 100、1，真解 = [0.505,−0.495]'}
-  };
-  const select = document.getElementById('solver-case');
-  const status = document.getElementById('solver-status');
-  const buttons = ['solver-step','solver-ten','solver-run'].map(id=>document.getElementById(id));
-  const svgNS = 'http://www.w3.org/2000/svg';
-  let problem, sd, cg, rounds, trace, map, tolerance;
-  const dot = (a,b)=>a[0]*b[0]+a[1]*b[1];
-  const norm = a=>Math.hypot(...a);
-  const mult = x=>problem.a.map(row=>dot(row,x));
-  const residual = x=>problem.b.map((v,i)=>v-mult(x)[i]);
-  function format(value) { return Math.abs(value)<1e-14?'0':Number(value.toPrecision(7)).toString(); }
-  function svgElement(tag,attributes,text) {
-    const e=document.createElementNS(svgNS,tag);
-    Object.entries(attributes).forEach(([k,v])=>e.setAttribute(k,String(v)));
-    if(text!==undefined)e.textContent=text;
-    return e;
-  }
-  function pointPath(points) { return points.map((point,i)=>{const p=map(point);return (i?'L':'M')+p.map(x=>x.toFixed(3)).join(' ');}).join(' '); }
-  function drawBackground() {
-    const first=problem.b.map(v=>v*dot(problem.b,problem.b)/dot(problem.b,mult(problem.b)));
-    const xs=[0,problem.exact[0],first[0]],ys=[0,problem.exact[1],first[1]];
-    const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-    const radius=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*.65+.025;
-    const xmin=cx-radius,xmax=cx+radius,ymin=cy-radius,ymax=cy+radius;
-    map=p=>[60+(p[0]-xmin)/(xmax-xmin)*350,375-(p[1]-ymin)/(ymax-ymin)*350];
-    const contours=document.getElementById('plot-contours');contours.replaceChildren();
-    const [[a,b],[,d]]=problem.a,angle=.5*Math.atan2(2*b,a-d);
-    const delta=Math.hypot(a-d,2*b),high=(a+d+delta)/2,low=(a+d-delta)/2;
-    const energy=.5*dot(problem.b,problem.exact);
-    for(const factor of [.01,.04,.12,.3,.6,1,1.8,3]) {
-      const level=energy*factor,points=[];
-      for(let t=0;t<=120;t++) {
-        const phase=t/120*2*Math.PI,u=Math.sqrt(2*level/high)*Math.cos(phase),v=Math.sqrt(2*level/low)*Math.sin(phase);
-        points.push([problem.exact[0]+Math.cos(angle)*u-Math.sin(angle)*v,problem.exact[1]+Math.sin(angle)*u+Math.cos(angle)*v]);
-      }
-      contours.append(svgElement('path',{d:pointPath(points),class:'contour'}));
-    }
-    const axes=document.getElementById('plot-axes');axes.replaceChildren();
-    axes.append(svgElement('rect',{x:60,y:25,width:350,height:350,class:'axis-line'}));
-    for(let i=0;i<=4;i++) {
-      const x=60+i/4*350,y=375-i/4*350;
-      axes.append(svgElement('text',{x,y:393,'text-anchor':'middle'},(xmin+i/4*(xmax-xmin)).toFixed(2)));
-      axes.append(svgElement('text',{x:51,y:y+4,'text-anchor':'end'},(ymin+i/4*(ymax-ymin)).toFixed(2)));
-    }
-    axes.append(svgElement('text',{x:432,y:394},'x₁'));
-    axes.append(svgElement('text',{x:41,y:15},'x₂'));
-  }
-  function initial() {return {x:[0,0],r:[...problem.b],direction:[...problem.b],steps:0,reason:'',points:[[0,0]]};}
-  function iterate(state,isCG) {
-    if(state.reason)return;
-    if(state.steps>=300){state.reason='達示範上限';return;}
-    if(norm(residual(state.x))<=tolerance){state.reason='已達殘差門檻';return;}
-    if(!isCG)state.r=residual(state.x);
-    const direction=isCG?state.direction:state.r,q=mult(direction),rr=dot(state.r,state.r),denominator=dot(direction,q);
-    if(!(denominator>0)||!Number.isFinite(denominator)){state.reason='數值狀態無法繼續';return;}
-    const alpha=rr/denominator;
-    state.x=state.x.map((v,i)=>v+alpha*direction[i]);
-    const next=state.r.map((v,i)=>v-alpha*q[i]);
-    if(!state.x.every(Number.isFinite)){state.reason='數值狀態無法繼續';return;}
-    state.points.push([...state.x]);state.steps++;
-    if(norm(residual(state.x))<=tolerance)state.reason='已達殘差門檻';
-    else if(state.steps>=300)state.reason='達示範上限';
-    if(isCG&&!state.reason){const beta=dot(next,next)/rr;state.direction=next.map((v,i)=>v+beta*direction[i]);}
-    state.r=next;
-  }
-  function record() {trace.push({round:rounds,sdX:[...sd.x],cgX:[...cg.x],sdR:norm(residual(sd.x)),cgR:norm(residual(cg.x))});}
-  function render() {
-    document.getElementById('sd-residual').textContent=format(norm(residual(sd.x)));
-    document.getElementById('cg-residual').textContent=format(norm(residual(cg.x)));
-    status.textContent=`SD：${sd.steps} 步，${sd.reason||'繼續迭代'}；CG：${cg.steps} 步，${cg.reason||'繼續迭代'}。`;
-    buttons.forEach(button=>button.disabled=Boolean(sd.reason&&cg.reason));
-    document.getElementById('sd-path').setAttribute('d',pointPath(sd.points));
-    document.getElementById('cg-path').setAttribute('d',pointPath(cg.points));
-    const dots=document.getElementById('plot-dots');dots.replaceChildren();
-    for(const [state,className] of [[sd,'sd-dot'],[cg,'cg-dot']]) {
-      for(const p of state.points) {const [cx,cy]=map(p);dots.append(svgElement('circle',{cx,cy,r:2.7,class:className}));}
-    }
-    const [sx,sy]=map(problem.exact);dots.append(svgElement('text',{x:sx,y:sy+7,'text-anchor':'middle',class:'solution'},'★'));
-    document.getElementById('path-desc').textContent=`${problem.name}。SD 已做 ${sd.steps} 步，真殘差 ${format(norm(residual(sd.x)))}；CG 已做 ${cg.steps} 步，真殘差 ${format(norm(residual(cg.x)))}。`;
-    const body=document.getElementById('solver-history');body.replaceChildren();
-    trace.slice(-12).forEach(entry=>{
-      const row=document.createElement('tr');
-      [entry.round,'['+entry.sdX.map(format).join(', ')+']',format(entry.sdR),'['+entry.cgX.map(format).join(', ')+']',format(entry.cgR)].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);row.append(td);});
-      body.append(row);
-    });
-  }
-  function reset() {
-    problem=cases[select.value];sd=initial();cg=initial();rounds=0;trace=[];tolerance=1e-9*norm(problem.b);
-    document.getElementById('solver-system').textContent=problem.name;
-    drawBackground();record();render();
-  }
-  function advance(count) {for(let i=0;i<count&&!(sd.reason&&cg.reason);i++){iterate(sd,false);iterate(cg,true);rounds++;record();}render();}
-  select.addEventListener('change',reset);
-  document.getElementById('solver-reset').addEventListener('click',reset);
-  document.getElementById('solver-step').addEventListener('click',()=>advance(1));
-  document.getElementById('solver-ten').addEventListener('click',()=>advance(10));
-  document.getElementById('solver-run').addEventListener('click',()=>advance(300));
-  reset();
-})();
-</script></body></html>
+const $=id=>document.getElementById(id), txt=(id,s)=>$(id).textContent=s
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1], A=([x,y])=>[4*x-2*y,-2*x+3*y],plus=(x,a,y)=>x.map((v,i)=>v+a*y[i]),b=[4,2],norm=x=>Math.hypot(...x),res=x=>plus(b,-1,A(x))
+const fmt=(n,d=3)=>Number(n.toFixed(d)).toString(),vec=x=>'('+x.map(n=>fmt(n,4)).join(', ')+')'
+function circuit(n){
+ const x=[[0,0],[1,0],[1,4/3],[2,2]][n],r=res(x),i=2*(x[0]-x[1])
+ txt('v1','V₁ = '+fmt(x[0])+' V');txt('v2','V₂ = '+fmt(x[1])+' V')
+ txt('g1',fmt(2*x[0])+' mA'+(x[0]?' ↓':''));txt('g2',fmt(x[1])+' mA'+(x[1]?' ↓':''))
+ txt('bridge',i===0?'0 mA':(i>0?'':'← ')+fmt(Math.abs(i))+' mA'+(i>0?' →':''))
+ txt('r1',fmt(r[0])+' mA');txt('r2',fmt(r[1])+' mA')
+ txt('hint',['試按「只修正 V₁」。讓左邊先平衡時，右邊的缺口會變大還是變小？','左邊流出 2 + 2 = 4 mA，已平衡。右邊又收到左邊來的 2 mA，缺口從 2 增至 4 mA。','V₂ 升到 4/3 V，橋接電流反向。右邊平衡了，左邊卻又差 8/3 mA。這就是 GS 的第一輪。','這是精確解。兩端同為 2 V，橋接電流為零，兩個節點的殘差也同時為零。'][n])
+ document.querySelectorAll('[data-n]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.n)===n))
+}
+document.querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>circuit(+el.dataset.n))
+const colors=['#355ba4','#ac461e','#006e65']
+const line=(x,y,u,v,c='#dae4e2',dash='',w=1)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+(dash||'none')+'"/>'
+const label=(x,y,s,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+s+'</text>'
+const point=(x,y,c,r=4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#fff" stroke-width="1.5"/>'
+const path=(a,c,d='',w=3)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-dasharray="'+(d||'none')+'" points="'+a.map(p=>p.join(',')).join(' ')+'"/>'
+function iterations(mode,w){
+ let x=[0,0],out=[]
+ for(let k=0;k<=32;k++){
+  out.push([x[0],x[1],norm(res(x))/norm(b)])
+  const t=mode===2?w:1,u=x[0]+t*((4+2*x[1])/4-x[0]),v=x[1]+t*((2+2*(mode===0?x[0]:u))/3-x[1])
+  x=[u,v]
+ }
+ return out
+}
+function plot(){
+ const k=+$('step').value,w=+$('omega').value,X=i=>77+16*i,Y=v=>56-25*Math.log10(Math.max(v,1e-8))
+ txt('wval',w.toFixed(2));txt('kval','k = '+k)
+ let svg='',rows=''
+ for(let j=2;j>=-8;j-=2){const y=56-25*j;svg+=line(77,y,589,y,j===-6?'#737f7a':'#d5dfdc',j===-6?'4 4':'')+label(66,y+6,j?'1e'+j:'1','end')}
+ for(let i=0;i<=32;i+=4)svg+=line(X(i),6,X(i),256)+label(X(i),281,i)
+ svg+=line(X(k),6,X(k),256,'#243c45','2 3',1.5)
+ const methods=[0,1,2].map(m=>iterations(m,w)),hits=methods.map(arr=>arr.findIndex(x=>x[2]<=1e-6))
+ methods.forEach((arr,m)=>{
+  const c=colors[m],v=arr[k],hit=hits[m]
+  svg+=path(arr.map((a,i)=>[X(i),Y(a[2])]),c,m===2?'8 5':'',m===2?3.5:2.6)+point(X(k),Y(v[2]),c,5)
+  rows+='<tr><td style="color:'+c+'"><b>'+['Jacobi','GS','SOR'][m]+'</b></td><td>'+fmt(v[0],4)+'</td><td>'+fmt(v[1],4)+'</td><td>'+v[2].toExponential(2)+'</td><td>'+(hit<0?'未達':hit)+'</td></tr>'
+ })
+ $('plot').innerHTML=svg;$('numbers').innerHTML=rows
+ $('interpret').innerHTML='<b>橫軸為輪數 k，縱軸為 ‖rₖ‖₂ / ‖b‖₂。</b> '+(w===1?'此時 SOR 和 GS 每一步都相同。':w>=2?'ω 已超出收斂區間，電壓可能持續振盪或發散。':hits[2]<0?'SOR 在 32 輪內還沒達標。把 ω 往 1.10 移動再比較。':'這組 ω 使 SOR 在第 '+hits[2]+' 輪達標，GS 則需 '+hits[1]+' 輪。')+' 小於 10⁻⁸ 的點畫在底線，表格保留實際值。'
+}
+$('step').oninput=$('omega').oninput=plot
+function solve(cg){
+ let x=[0,0],r=b,p=b,seq=[x]
+ for(let k=0;k<9;k++){
+  if(norm(r)<1e-12)break
+  const q=A(p),s=dot(r,r),a=s/dot(p,q)
+  x=plus(x,a,p);r=plus(r,-a,q)
+  p=cg?plus(r,dot(r,r)/s,p):r
+  seq.push(x)
+ }
+ return seq
+}
+const sd=solve(false),cg=solve(true)
+function paths(){
+ const k=+$('turn').value,X=x=>93+102*x,Y=y=>307-102*y,xy=([x,y])=>[X(x),Y(y)]
+ let s='<defs><clipPath id="bounds"><rect x="33" y="12" width="483" height="322"/></clipPath></defs><g clip-path="url(#bounds)">'
+ for(let i=0;i<=4;i++)s+=line(X(i),12,X(i),334)
+ for(let j=0;j<=2;j++)s+=line(33,Y(j),516,Y(j))
+ for(const d of [.08,.32,.8,1.6,3.2,5.5,8,12,18,25,32]){
+  let arr=[]
+  for(let i=0;i<=180;i++){let t=i*Math.PI/90,y=Math.sqrt(d/2)*Math.sin(t),x=.5*(Math.sqrt(d)*Math.cos(t)+y);arr.push(xy([2+x,2+y]))}
+  s+=path(arr,'#a6c9c1','',1.2)
+ }
+ s+=line(33,Y(0),516,Y(0),'#68837f')+line(X(0),10,X(0),334,'#68837f')+'</g>'
+ for(let i=0;i<=4;i++)s+=label(X(i),355,i)
+ for(let j=0;j<=2;j++)s+=label(23,Y(j)+6,j)
+ s+=label(531,312,'V₁','end')+label(104,24,'V₂','start')+label(X(2)+15,Y(2)-15,'(2, 2)','start')
+ s+='<circle cx="'+X(2)+'" cy="'+Y(2)+'" r="9" fill="white" stroke="#183e40" stroke-width="2"/>'
+ ;[sd,cg].forEach((seq,j)=>{
+  const a=seq.slice(0,k+1).map(xy),c=colors[j+1]
+  s+=path(a,c,j?'9 6':'',j?3:4)+a.map(([x,y])=>point(x,y,c,j?4:5)).join('')
+ })
+ $('paths').innerHTML=s;txt('turnNum','k = '+k)
+ $('prev').disabled=k===0;$('next').disabled=k===9
+ $('coords').innerHTML='<b>SD</b>　'+vec(sd[k])+' V　　<b>CG</b>　'+vec(cg[Math.min(k,cg.length-1)])+' V<br>'+['兩種方法都從原點開始。','都沿著 (4, 2) 走到同一點。下一輪，SD 將往左上，CG 將往右上。','CG 已到達 (2, 2)。SD 只解好第二條搜尋線，還沒走到碗底。'][Math.min(k,2)]+(k>2?' CG 停在第二步，只有 SD 繼續。':'')
+}
+$('turn').oninput=paths
+$('prev').onclick=()=>{$('turn').stepDown();paths()};$('next').onclick=()=>{$('turn').stepUp();paths()}
+function least(a){
+ let r=[7-27*a,3-10*a],s=line(295,0,295,101,'#506360')
+ txt('aval',a.toFixed(5))
+ r.forEach((v,i)=>{
+  const y=26+49*i,n=27*v
+  s+=label(10,y+5,i?'r₂':'r₁','start')+'<rect x="'+(295+Math.min(0,n))+'" y="'+(y-10)+'" width="'+Math.abs(n)+'" height="20" rx="3" fill="'+(n<0?colors[1]:colors[2])+'"/>'+label(550,y+5,fmt(v,4),'end')
+ })
+ $('resbars').innerHTML=s
+ $('least').innerHTML='<b>‖r‖₂ = '+norm(r).toFixed(5)+'</b>　'+(Math.abs(a-219/829)<1e-8?'此時 r 與 Ab 正交，再增減步長都會使殘差變大。':'沿這條線能達到的最小值是 '+(11/Math.sqrt(829)).toFixed(5)+'。')
+}
+$('alpha').oninput=()=>least(+$('alpha').value)
+document.querySelectorAll('[data-a]').forEach(el=>el.onclick=()=>{const a=[0,7/27,3/10,219/829][+el.dataset.a];$('alpha').value=a;least(a)})
+plot();paths();least(.2)
+function scrollMark(){
+ const h=document.documentElement.scrollHeight-innerHeight
+ $('progress').style.width=(h>0?100*scrollY/h:0)+'%'
+ let current='kcl'
+ document.querySelectorAll('article section').forEach(el=>{if(el.getBoundingClientRect().top<144)current=el.id})
+ document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.hash==='#'+current))
+}
+addEventListener('scroll',scrollMark,{passive:true});scrollMark()
+$('print').onclick=()=>window.print()
+let opened=[]
+addEventListener('beforeprint',()=>{opened=[...document.querySelectorAll('details:not([open])')];opened.forEach(el=>el.open=true)})
+addEventListener('afterprint',()=>opened.forEach(el=>el.open=false))
+</script>
+</body>
+</html>

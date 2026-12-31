@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>電路模擬｜EEZYL 互動講義</title>
-<meta name="description" content="從兩個節點的電流平衡，到電容放電的下一個時間點。電路模擬第 6、7 講互動教學。">
+<meta name="description" content="從兩個節點的電流平衡，到電容放電的下一個時間點。電路模擬第 6 至 8 講互動教學。">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf9f5;color:#17363b;font:17px/1.75 system-ui,"Microsoft JhengHei",sans-serif}
@@ -20,7 +20,7 @@ small,.label{font:600 13px/1.5 Consolas,monospace;letter-spacing:.075em;color:#0
 h1,h2,p{margin:0}
 h1{font-size:clamp(36px,5vw,48px);letter-spacing:-.04em;line-height:1.35;margin:7px 0 11px}
 p,footer{color:#4d6368}
-.courses{display:grid;grid-template-columns:1fr 1fr;gap:23px}
+.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px}
 .unit-card{display:flex;flex-direction:column;overflow:hidden;background:white;border-radius:16px;border:1px solid #ccdad5;transition:border-color .2s,box-shadow .2s}
 .unit-card:hover{border-color:#40857c;box-shadow:0 5px 20px #16394410}
 .art{width:100%;height:auto;display:block;background:#0c353d}
@@ -32,6 +32,7 @@ h2{font-size:25px;margin:4px 0 8px}
 footer{font-size:14px;padding:28px 0;flex-wrap:wrap}
 footer a{color:#006d63;font-weight:650}
 footer a:hover,nav a:last-child:hover{text-decoration:underline}
+@media(min-width:721px) and (max-width:940px){.desc{padding:16px}.desc p{font-size:15px}h2{font-size:21px}.label{font-size:12px}.courses{gap:13px}}
 @media(max-width:720px){.courses{grid-template-columns:1fr;gap:19px}.intro{padding:28px 0 20px}.intro p{font-size:16px}.desc{padding:17px 20px}h2{font-size:22px}.desc p{margin-bottom:16px}.art{max-height:168px}nav{height:56px}}
 </style>
 </head>
@@ -39,7 +40,7 @@ footer a:hover,nav a:last-child:hover{text-decoration:underline}
 <header><nav><a class="brand home" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL</a><a class="home" href="https://eezyl.github.io/">← 回知識庫</a></nav></header>
 <main>
 <div class="intro"><small>PRINCIPLES OF CIRCUIT SIMULATION</small><h1>電路模擬</h1>
-<p>先求出同一時刻的節點電壓，再讓電路往前走一個時間步。兩講都能直接操作圖表、驗算結果。</p></div>
+<p>先求出同一時刻的節點電壓，再讓電路往前走一個時間步。最後檢查波形能否如實呈現電路的衰減。</p></div>
 <div class="courses">
 <a class="unit-card" href="unit06_lec06_review.html" data-unit="6" data-search="第 6 講 Lec 06 迭代線性求解器 節點電壓 電流 KCL 殘差 矩陣分裂 Jacobi Gauss-Seidel GS SOR SPD 譜半徑 最陡下降 SD Krylov 共軛梯度 CG BiCG MINRES GMRES Arnoldi" aria-label="開啟 Unit 6：迭代線性求解器">
 <svg class="art" viewBox="0 0 470 168" fill="none" aria-hidden="true">
@@ -65,6 +66,13 @@ footer a:hover,nav a:last-child:hover{text-decoration:underline}
 <g fill="#dcf7ff" font-family="Consolas,monospace" font-size="15"><text x="20" y="34">1 V</text><text x="166" y="159">1 ms</text><text x="294" y="52">τ = RC</text><text x="424" y="143">t</text></g></svg>
 <div class="desc"><div class="label">第 07 講　/　TIME INTEGRATION</div><h2>線性多步積分法</h2>
 <p>電容放電 1 ms 後還剩幾伏？改變步長、切換積分法，再用多項式測試推導 BDF 和 Adams 的係數。</p><span class="link">進入第 7 講　→</span></div></a>
+<a class="unit-card" href="unit08_lec08_review.html" data-unit="8" data-search="第 8 講 Lec 08 lecture 08 lect08 NIM 數值積分的穩定性 積分穩定性 絕對穩定區 A 穩定 L 穩定 迭代 RC 充電 電阻電壓 梯形振鈴 TR ringing 前向 後向 Euler FE BE EMP explicit midpoint leapfrog 雙步中點法 寄生根 特徵根 根條件 單位圓 複數平面 時間步長 BDF2 stability" aria-label="開啟 Unit 8：數值積分的穩定性">
+<svg class="art" viewBox="0 0 470 168" fill="none" aria-hidden="true">
+<rect width="470" height="168" fill="url(#g)"/><path d="M60 18V156M60 104H434" stroke="#b1d8da" stroke-width="1.5"/>
+<polyline points="60,31.0 61,64.93 62,83.09 63,92.81 64,98.01 65,100.79 66,102.28 67,103.08 68,103.51 69,103.74 70,103.86 71,103.92 72,103.96 73,103.98 74,103.99 75,103.99 76,104.0 77,104.0 78,104.0 79,104.0 80,104.0 81,104.0 82,104.0 83,104.0 84,104.0 85,104.0 86,104.0 87,104.0 88,104.0 89,104.0 90,104.0 91,104.0 92,104.0 93,104.0 94,104.0 95,104.0 96,104.0 97,104.0 98,104.0 99,104.0 100,104.0 101,104.0 102,104.0 103,104.0 104,104.0 105,104.0 106,104.0 107,104.0 108,104.0 109,104.0 110,104.0 111,104.0 112,104.0 113,104.0 114,104.0 115,104.0 116,104.0 117,104.0 118,104.0 119,104.0 120,104.0 121,104.0 122,104.0 123,104.0 124,104.0 125,104.0 126,104.0 127,104.0 128,104.0 129,104.0 130,104.0 131,104.0 132,104.0 133,104.0 134,104.0 135,104.0 136,104.0 137,104.0 138,104.0 139,104.0 140,104.0 141,104.0 142,104.0 143,104.0 144,104.0 145,104.0 146,104.0 147,104.0 148,104.0 149,104.0 150,104.0 151,104.0 152,104.0 153,104.0 154,104.0 155,104.0 156,104.0 157,104.0 158,104.0 159,104.0 160,104.0 161,104.0 162,104.0 163,104.0 164,104.0 165,104.0 166,104.0 167,104.0 168,104.0 169,104.0 170,104.0 171,104.0 172,104.0 173,104.0 174,104.0 175,104.0 176,104.0 177,104.0 178,104.0 179,104.0 180,104.0 181,104.0 182,104.0 183,104.0 184,104.0 185,104.0 186,104.0 187,104.0 188,104.0 189,104.0 190,104.0 191,104.0 192,104.0 193,104.0 194,104.0 195,104.0 196,104.0 197,104.0 198,104.0 199,104.0 200,104.0 201,104.0 202,104.0 203,104.0 204,104.0 205,104.0 206,104.0 207,104.0 208,104.0 209,104.0 210,104.0 211,104.0 212,104.0 213,104.0 214,104.0 215,104.0 216,104.0 217,104.0 218,104.0 219,104.0 220,104.0 221,104.0 222,104.0 223,104.0 224,104.0 225,104.0 226,104.0 227,104.0 228,104.0 229,104.0 230,104.0 231,104.0 232,104.0 233,104.0 234,104.0 235,104.0 236,104.0 237,104.0 238,104.0 239,104.0 240,104.0 241,104.0 242,104.0 243,104.0 244,104.0 245,104.0 246,104.0 247,104.0 248,104.0 249,104.0 250,104.0 251,104.0 252,104.0 253,104.0 254,104.0 255,104.0 256,104.0 257,104.0 258,104.0 259,104.0 260,104.0 261,104.0 262,104.0 263,104.0 264,104.0 265,104.0 266,104.0 267,104.0 268,104.0 269,104.0 270,104.0 271,104.0 272,104.0 273,104.0 274,104.0 275,104.0 276,104.0 277,104.0 278,104.0 279,104.0 280,104.0 281,104.0 282,104.0 283,104.0 284,104.0 285,104.0 286,104.0 287,104.0 288,104.0 289,104.0 290,104.0 291,104.0 292,104.0 293,104.0 294,104.0 295,104.0 296,104.0 297,104.0 298,104.0 299,104.0 300,104.0 301,104.0 302,104.0 303,104.0 304,104.0 305,104.0 306,104.0 307,104.0 308,104.0 309,104.0 310,104.0 311,104.0 312,104.0 313,104.0 314,104.0 315,104.0 316,104.0 317,104.0 318,104.0 319,104.0 320,104.0 321,104.0 322,104.0 323,104.0 324,104.0 325,104.0 326,104.0 327,104.0 328,104.0 329,104.0 330,104.0 331,104.0 332,104.0 333,104.0 334,104.0 335,104.0 336,104.0 337,104.0 338,104.0 339,104.0 340,104.0 341,104.0 342,104.0 343,104.0 344,104.0 345,104.0 346,104.0 347,104.0 348,104.0 349,104.0 350,104.0 351,104.0 352,104.0 353,104.0 354,104.0 355,104.0 356,104.0 357,104.0 358,104.0 359,104.0 360,104.0 361,104.0 362,104.0 363,104.0 364,104.0 365,104.0 366,104.0 367,104.0 368,104.0 369,104.0 370,104.0 371,104.0 372,104.0 373,104.0 374,104.0 375,104.0 376,104.0 377,104.0 378,104.0 379,104.0 380,104.0 381,104.0 382,104.0 383,104.0 384,104.0 385,104.0 386,104.0 387,104.0 388,104.0 389,104.0 390,104.0 391,104.0 392,104.0 393,104.0 394,104.0 395,104.0 396,104.0 397,104.0 398,104.0 399,104.0 400,104.0 401,104.0 402,104.0 403,104.0 404,104.0 405,104.0 406,104.0 407,104.0 408,104.0 409,104.0 410,104.0 411,104.0 412,104.0" stroke="#70efd3" stroke-width="3"/><polyline points="60,31.0 92,163.73 124,55.13 156,143.98 188,71.29 220,130.77 252,82.1 284,121.92 316,89.34 348,115.99 380,94.19 412,112.03" stroke="#ffbd83" stroke-width="2.5"/><circle cx="60" cy="31.0" r="4" fill="#ffbd83"/><circle cx="92" cy="163.73" r="4" fill="#ffbd83"/><circle cx="124" cy="55.13" r="4" fill="#ffbd83"/><circle cx="156" cy="143.98" r="4" fill="#ffbd83"/><circle cx="188" cy="71.29" r="4" fill="#ffbd83"/><circle cx="220" cy="130.77" r="4" fill="#ffbd83"/><circle cx="252" cy="82.1" r="4" fill="#ffbd83"/><circle cx="284" cy="121.92" r="4" fill="#ffbd83"/><circle cx="316" cy="89.34" r="4" fill="#ffbd83"/><circle cx="348" cy="115.99" r="4" fill="#ffbd83"/><circle cx="380" cy="94.19" r="4" fill="#ffbd83"/><circle cx="412" cy="112.03" r="4" fill="#ffbd83"/>
+<g font-family="Consolas,monospace" font-size="15" fill="#dffdf8"><text x="15" y="36">1 V</text><text x="439" y="109">t</text><text x="275" y="42">h = 20τ</text></g></svg>
+<div class="desc"><div class="label">第 08 講　/　NUMERICAL STABILITY</div><h2>數值積分的穩定性</h2>
+<p>1 V 電源怎麼算出 54 V？從 RC 充電找出寄生根，操作穩定區圖，看看梯形法為何振鈴。</p><span class="link">進入第 8 講　→</span></div></a>
 </div>
 <footer><span>上海交通大學 · Principles of Circuit Simulation</span><a id="resume" hidden></a></footer>
 </main>
@@ -74,7 +82,7 @@ const resume=document.getElementById('resume')
 function updateResume(){
  try{
   const id=localStorage.getItem('circuit-sim-index-last-unit')
-  if(!['6','7'].includes(id))return
+  if(!document.querySelector('[data-unit="'+Number(id)+'"]'))return
   const a=document.querySelector('[data-unit="'+id+'"]')
   resume.href=a.href
   resume.textContent='繼續閱讀第 '+id+' 講 →'

@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 講｜數值積分的穩定性：RC 放電為什麼會越算越大？</title>
+<meta name="description" content="從 RC 放電推導放大因子與絕對穩定區。操作 FE、BE、TR 和兩步顯式中點法，觀察寄生模態、梯形振鈴和根軌跡。">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#faf9f4;--ink:#17343d;--sub:#4a646a;--teal:#006d62;--rust:#a23e1b;--line:#cfdbd6;--mint:#e3f3ed;--blue:#28549a;--mono:Consolas,monospace}
+body{margin:0;font:17px/1.85 system-ui,"Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper);overflow-wrap:anywhere}
+html{scroll-padding-top:78px}
+h1,h2,h3,p,figure,ul,ol{margin:0}
+a{color:var(--teal);text-underline-offset:.23em}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select{font-size:15px;line-height:1.55;padding:8px 14px;border-radius:8px;border:1px solid #b6c9c6;background:white;cursor:pointer;font-weight:650}
+button[aria-pressed=true],button:hover,.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #df8239;outline-offset:4px}
+.wrap{width:min(1160px,92%);margin:auto}
+header{position:sticky;top:0;z-index:9;border-bottom:1px solid var(--line);background:var(--paper)}
+header .wrap,.brand,.tools,.row,.key,footer,.readings,figcaption,.buttons{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header .wrap,footer,figcaption,.readings{justify-content:space-between}
+header .wrap{height:64px;font-size:14px}
+header a,.toc a,footer a{text-decoration:none}
+a:hover{text-decoration:underline}
+.brand{font:800 19px var(--mono);letter-spacing:.06em;color:var(--ink)}
+.brand span{font:650 14px system-ui;border-left:1px solid #abc1ba;padding-left:14px}
+#progress{position:absolute;bottom:-2px;height:3px;background:var(--teal)}
+.intro{display:grid;grid-template-columns:.95fr 1.05fr;gap:clamp(22px,4vw,56px);align-items:center;padding:43px 0}
+.over,.label,.toc small,.tag{font:650 13px/1.65 var(--mono);letter-spacing:.055em;color:var(--teal)}
+.over{display:flex;align-items:center;gap:11px}
+.over:before{content:"";width:27px;height:3px;background:currentColor}
+h1{font-size:clamp(34px,3.68vw,51px);line-height:1.28;letter-spacing:-.04em;margin:14px 0 19px}
+h1 span,.green{color:var(--teal)}.red{color:var(--rust)}.blue{color:var(--blue)}
+p+p,p+ul,ul+p,ol+p,p+ol{margin-top:14px}
+.intro p+p,.small{font-size:16px;color:var(--sub)}
+.buttons{gap:7px;margin:18px 0 10px}
+#insight{font-size:15px;min-height:3.75em;color:var(--sub)}
+.scope{background:#0a333c;color:white;border-radius:18px;padding:18px 22px;box-shadow:0 8px 23px #153b4010}
+figcaption{color:#c2e5e1;font:600 14px/1.6 var(--mono);gap:6px}
+svg{display:block;max-width:100%;height:auto;font-family:var(--mono)}
+.plot{width:100%;margin:12px 0 8px}
+.readings{padding:12px 0 2px;border-top:1px solid #44666e;gap:6px}
+.readings div{font-size:13px;color:#cee2e0}
+.readings b{display:block;font:600 clamp(16px,1.48vw,21px)/1.55 var(--mono);color:white;white-space:nowrap}
+#trueV{color:#76efd7}#numV{color:#ffd199}
+.row{margin-top:13px;gap:12px;font-weight:600;font-size:15px}
+.row input{min-width:64px;flex:1;width:90px}
+output{font:650 16px/1.5 var(--mono);color:var(--teal)}
+.scope output{color:#89ead7}.scope input{accent-color:#73e2cd}
+.layout{display:grid;grid-template-columns:222px minmax(0,810px);gap:clamp(32px,6vw,96px);border-top:1px solid var(--line);align-items:start}
+.toc{position:sticky;top:88px;padding-top:22px}
+.toc small{display:block;color:var(--sub);margin-bottom:12px}
+.toc a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-left:2px solid var(--line);font-size:15px;color:var(--sub)}
+.toc a.current,.toc a:hover{color:var(--teal);border-color:var(--teal);font-weight:700;background:linear-gradient(90deg,var(--mint),transparent);text-decoration:none}
+.toc span{font:13px var(--mono)}
+.toc p,.source{font-size:13px;color:var(--sub);margin-top:22px}
+article{min-width:0}
+section{padding:43px 0 48px;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(25px,2.6vw,34px);letter-spacing:-.025em;line-height:1.42;margin:7px 0 19px}
+h3{font-size:21px;line-height:1.52;margin:29px 0 11px}
+.eq{margin:18px 0;padding:16px 12px;border-radius:9px;background:#edf1eb;font:21px/1.85 "Cambria Math",Georgia,serif;text-align:center;overflow-wrap:normal}
+.eq span{display:inline-block;margin:0 6px}
+.eq small{font:15px/1.6 system-ui;color:var(--sub);display:block;margin-top:6px}
+sup,sub{line-height:0;font-size:.73em}
+.note{margin:20px 0 0;background:var(--mint);border-left:4px solid var(--teal);padding:14px 19px;font-size:16px}
+.note strong,.result b{color:var(--teal)}
+.warn{background:#fff0de;border-color:#b44a19}.warn strong{color:var(--rust)}
+.lab{padding:21px 24px;background:white;border-radius:14px;border:1px solid #c5d8d1;margin:24px 0}
+.lab h3{margin:4px 0 9px}
+.lab p,.lab label,li,details p{font-size:16px}
+.result{background:#eff6f3;color:#23464c;margin-top:14px;border-radius:8px;font-size:15px;padding:12px 15px;font-variant-numeric:tabular-nums}
+.key{gap:6px 20px;margin-top:15px;font-weight:660;font-size:14px}
+.key span:before{content:"";display:inline-block;width:19px;border-top:3px solid currentColor;vertical-align:middle;margin-right:6px}
+.key .dash:before{border-top-style:dashed}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;margin:18px 0;line-height:1.62;font-size:15px}
+th,td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sub);background:#edf1ee}tr:last-child td{border-bottom:0}
+.num td:not(:first-child){font-family:var(--mono);text-align:right}.num th:not(:first-child){text-align:right}
+.pick{background:#e1f4ed}
+details{padding:14px 18px;background:white;border:1px solid var(--line);border-radius:9px;margin-top:15px}
+summary{font-weight:680;color:var(--teal);cursor:pointer;line-height:1.65}
+details[open] summary{margin-bottom:11px}
+ul,ol{padding-left:1.4em}li+li{margin-top:9px}
+footer{font-size:15px;padding:25px 0 43px}
+footer a:hover{text-decoration:underline}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}
+.panes figure{min-width:0}.panes figcaption{color:var(--sub);font-size:14px}
+.panes svg{width:100%}
+@media(max-width:970px){.layout{display:block}article{max-width:810px;margin:auto}.toc{position:static;display:flex;flex-wrap:wrap;gap:5px;padding-top:15px}.toc p,.toc small{display:none}.toc a{padding:6px;gap:6px;border:0;font-size:14px}.scope{padding:15px}.buttons button{padding:8px 10px}}
+@media(max-width:780px){.wrap{width:91%}body{font-size:16px}.intro{grid-template-columns:minmax(0,1fr);padding:26px 0;gap:17px}.intro h1{font-size:clamp(31px,7vw,42px);margin:11px 0 14px}.scope{margin:auto;width:100%;max-width:550px;padding:15px 12px}.readings b{font-size:16px}figcaption,.tag,.over,.label{font-size:12px}#insight{min-height:0}.brand span,header button{display:none}header .wrap{height:54px}.lab{padding:16px 13px}h3{font-size:19px}section{padding:32px 0}.eq{font-size:18px;padding:12px 7px}.note,details{padding:12px 14px}th,td{font-size:14px;padding:8px 5px}button,select{font-size:14px;padding:8px 10px}.row{gap:7px}.row label{font-size:14px}footer{font-size:14px}.panes{grid-template-columns:1fr}.panes figure{max-width:365px;width:100%;margin:auto}.plot text{font-size:18px}.lab .plot text{font-size:19px}}
+@media(max-width:415px){.wrap{width:92%}.readings b{font-size:14px}.readings div{font-size:12px}th,td{font-size:13px;padding:8px 3px}button,.buttons button{padding:8px 9px}.eq{font-size:17px}footer{font-size:13px}}
+@media print{body{font-size:11pt;background:white}.layout,.intro{display:block}.wrap{width:100%}header,.toc,.buttons,button,.row,footer{display:none}*{print-color-adjust:exact}.scope{width:420px;margin:12px auto}.note,table,.lab,.eq,details{break-inside:avoid}h2,h3{break-after:avoid}.plot{max-height:240px}section{padding:20px 0}}
+.lab figcaption{color:var(--sub);font:14px/1.65 system-ui}#region{cursor:crosshair}.scope .row button{min-width:38px}.scope .row output{min-width:76px;text-align:right}.toc{max-height:calc(100vh - 98px);overflow:auto}@media(max-width:970px){.toc{max-height:none}}@media(max-width:780px){#region text,#modes text,#ringPlot text{font-size:17px}.scope svg text{font-size:17px}.lab .num td{font-size:13px}.scope input{min-width:30px}}@media print{.lab{break-inside:auto}.lab svg,.panes,.result{break-inside:avoid}}
+.scope .row button{color:#093940;background:#c0eee3;border:0;padding:6px 11px;font-size:20px;line-height:1.45}
+.scope .row button:hover{background:white}
+.scope .row button:disabled{opacity:.4}
+@media(max-width:780px){.lab #region text,.lab #modes text,.lab #ringPlot text{font-size:18px}.scope .row{gap:7px}.scope .row button{padding:5px 8px}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap"><a class="brand" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" fill="none" stroke="white" stroke-width="3"/></svg>EEZYL<span>電路模擬　/　08</span></a><div class="tools"><a href="index.html">← 課程目錄</a><button id="print">列印講義</button></div></div><div id="progress"></div></header>
+<main class="wrap">
+<div class="intro">
+<div><div class="over">LECTURE 08　 /　數值積分的穩定性</div>
+<h1>電容正在充電，<br><span>電阻兩端怎麼會有 54 V？</span></h1>
+<p>把 1 V 直流電源接到串聯的 1 kΩ 電阻和 1 μF 電容。電容起初沒有電荷，電阻兩端的電壓應該從 1 V 一路降到零。用雙步中點法模擬，卻在 10 ms 時算出 53.76 V。</p>
+<p>先按左箭頭，看看前一筆讀值。再把步長縮小十倍，觀察同一時刻的結果。</p>
+<div class="buttons" id="presets"><button data-h="0.1" aria-pressed="true">步長 0.1 ms</button><button data-h="0.01" aria-pressed="false">步長 0.01 ms</button></div>
+<div id="insight" aria-live="polite"></div></div>
+<figure class="scope"><figcaption><span>電阻電壓　/　雙步中點法</span><span>τ = 1 ms</span></figcaption>
+<svg id="signal" class="plot" viewBox="0 -4 525 297" role="img" aria-label="比較 RC 電阻電壓的解析解和雙步中點法，縱軸自動縮放"></svg>
+<div class="readings"><div>時間<b id="time"></b></div><div>模擬電壓<b id="voltage"></b></div><div>解析解<b id="target"></b></div></div>
+<div class="row"><button id="prev" aria-label="往前一筆">←</button><input type="range" id="sample" min="1" max="120" value="100" aria-label="時間取樣點"><button id="next" aria-label="往後一筆">→</button><output id="stepNo" for="sample"></output></div></figure>
+</div>
+<div class="layout">
+<nav class="toc" aria-label="講義導覽"><small>第 08 講　/　閱讀路線</small>
+<a href="#model"><span>01</span>從 RC 到測試方程</a>
+<a href="#roots"><span>02</span>多出來的振盪</a>
+<a href="#stability"><span>03</span>怎麼判斷穩定</a>
+<a href="#map"><span>04</span>三種積分法的穩定區</a>
+<a href="#ring"><span>05</span>梯形法為何振鈴</a>
+<a href="#locus"><span>06</span>多步法的邊界軌跡</a>
+<a href="#test"><span>07</span>回到電路波形</a>
+<p>所有曲線在本機即時計算。<br>頁碼對應原始投影片。</p></nav>
+<article>
+<section id="model"><div class="label">01　/　RC TRANSIENT　 ·　pp. 3–8</div>
+<h2>先確定量的是哪一段電壓</h2>
+<p>把探棒的正端放在電源側、負端放在電容側，讀到的就是 v<sub>R</sub> = V<sub>in</sub> − v<sub>C</sub>。剛接通時 v<sub>C</sub> = 0，所以電阻承受全部的 1 V。電容逐漸充電，電阻的壓降跟著變小。</p>
+<figure class="lab">
+<svg viewBox="0 0 530 200" role="img" aria-label="一伏特電源經一千歐姆電阻向一微法拉電容充電，電阻電壓正端在左、負端在右">
+<g stroke="#24414a" fill="none" stroke-width="2.8" stroke-linejoin="round"><path d="M95 81V53H181l6-11 12 22 12-22 12 22 12-22 12 22 12-22 12 22 12-22 6 11H385V99M356 99H414M356 113H414M385 113V161H95V135M242 161v12m-18 0h36m-30 8h24m-17 8h10"/><circle cx="95" cy="108" r="27"/><path d="M86 96h18M95 87v18M86 121h18"/><path stroke="#007265" d="M305 29h52l-9-6m9 6-9 6"/></g>
+<g fill="#123944" font-size="20" text-anchor="middle"><text x="43" y="115">1 V</text><text x="468" y="113">1 μF</text><text x="235" y="97">1 kΩ</text><text x="233" y="26" fill="#a3421b">+　v<tspan baseline-shift="sub" font-size="12">R</tspan>　−</text><text x="329" y="20" fill="#006d62">i</text><text x="436" y="61">v<tspan baseline-shift="sub" font-size="12">C</tspan></text></g>
+<circle cx="385" cy="53" r="5" fill="#007266"/></svg>
+<figcaption>電流 i 流過兩個元件。電容電壓上升與電阻壓降下降發生在同一時間。</figcaption></figure>
+<p>接通後電源維持定值，所以 dv<sub>C</sub>/dt = −dv<sub>R</sub>/dt。電阻電流 v<sub>R</sub>/R 等於電容電流 C dv<sub>C</sub>/dt。消去電容電壓，就能得到一條只含電阻壓降的方程。</p>
+<div class="eq"><span>dv<sub>R</sub>/dt = −v<sub>R</sub>/(RC)</span> <span>⇒　v<sub>R</sub>(t) = 1 V · e<sup>−t/τ</sup></span><small>τ = RC = 1 ms。經過 10 個時間常數，只剩 45.40 μV。</small></div>
+<p>把電壓除以初值，時間改寫成 s = t/τ，就得到講義用的 dx/ds = −x、x(0) = 1。換回實際時間，dx/dt = −x/τ。以下用 h 表示實際時間步長，<b>a = h/τ</b> 表示無單位步長。這樣 1 ms 和 1 μs 的電路可以用同一套公式比較。</p>
+<h3>為什麼一個節點能說明大型電路？</h3>
+<p>在工作點附近，若電路可寫成狀態方程 x′ = F(x)，小擾動近似滿足 δx′ = Aδx，其中 A 是 F 的 Jacobian。假如 A 可對角化，令 A = PΛP⁻¹，換座標 ξ = P⁻¹δx，就會得到一組獨立的 ξ′<sub>i</sub> = λ<sub>i</sub> ξ<sub>i</sub>。</p>
+<div class="eq"><span>x′ = λx</span>　<span>x(t + h) = e<sup>λh</sup>x(t)</span>　<span>q = λh</span></div>
+<p>以開頭的 RC 為例，λ = −1/τ，所以 q = −h/τ = −a。工程上常用 j 表示虛數單位，j² = −1。若電路有振盪成分，λ 和 q 就可能帶有虛部。</p>
+<p>λ 的實部管振幅，虛部管旋轉速度。因為 |e<sup>λh</sup>| = e<sup>h Re λ</sup>，實部為負的模態會衰減。<b>我們要檢查的是，積分公式把同一個模態往前推一步時，還會不會讓它縮小。</b></p>
+<p style="margin-top:14px">例如前向 Euler（FE）令 x<sub>n</sub> = (1 + q)x<sub>n−1</sub>。如果前一點偏了 δ，下一點就會多出 (1 + q)δ。若每一步另外引進偏差 d<sub>n</sub>，總誤差滿足 e<sub>n</sub> = (1 + q)e<sub>n−1</sub> + d<sub>n</sub>。先令 d<sub>n</sub> = 0，就能看清舊誤差如何傳遞。</p>
+<div class="note"><strong>同樣都是誤差，這次追蹤的是哪一種？</strong>　上次問「從正確起點走一步，會偏多少？」這次問「前面已經有偏差了，再往後走，會把偏差消掉還是放大？」兩件事都會影響最後的波形。</div>
+</section>
+<section id="roots"><div class="label">02　/　PARASITIC MODE　 ·　pp. 9–17</div>
+<h2>一個電容，怎麼算出兩個模態？</h2>
+<p>從 t<sub>n−2</sub> 到 t<sub>n</sub> 共隔了 2h。把中間的斜率 f<sub>n−1</sub> 乘以 2h，就能估算這一段的電壓變化。講義稱這個做法為顯式中點法（Explicit Mid-Point，EMP）。在這個電路裡，斜率是 −x<sub>n−1</sub>/τ。</p>
+<div class="eq"><span>(x<sub>n</sub> − x<sub>n−2</sub>)/(2h) = f<sub>n−1</sub></span><br><span>x<sub>n</sub> = x<sub>n−2</sub> − 2a x<sub>n−1</sub></span><small>這裡的 EMP 是雙步中點法（leapfrog），與單步二階 Runge–Kutta 中點法不同。</small></div>
+<p>從 x₀ = 1 開始，因為還缺 x₁，先用一次前向 Euler，得到 x₁ = 1 − a。取 a = 0.1，接著 x₂ = 1 − 0.2 × 0.9 = 0.82，x₃ = 0.9 − 0.2 × 0.82 = 0.736。真值 e<sup>−0.3</sup> ≈ 0.7408，看來還很接近。</p>
+<h3>把每一步都會乘上的數找出來</h3>
+<p>假設某個分量每走一步都乘上 z，便可寫成 x<sub>n</sub> = z<sup>n</sup>。代回上式並消去共同次方，得到二次方程。這裡用 z 表示離散根，保留 λ 表示連續電路的特徵值。</p>
+<div class="eq"><span>z² + 2az − 1 = 0</span><br><span class="green">z₊ = √(1 + a²) − a</span><span class="red">z₋ = −√(1 + a²) − a</span></div>
+<p>只要 a &gt; 0，第一根就在 0 和 1 之間，第二根卻小於 −1。兩根的乘積是 −1。第一根越往內縮，另一根的絕對值就越大。<b>第二根每一步都換號，而且絕對值越來越大。</b></p>
+<div class="eq"><span>x<sub>n</sub> = c₊ z₊<sup>n</sup> + c₋ z₋<sup>n</sup></span><span>c₋ = (z₊ − x₁)/(z₊ − z₋)</span><small>因 x₀ = 1，故 c₊ + c₋ = 1。兩個初始值決定兩個係數。</small></div>
+<p>對 FE 起步，c₋ = (√(1 + a²) − 1)/(2√(1 + a²))。當 a = 0.1，這個係數只有 0.00248 左右。一開始看不到它，幾十步之後，想要的分量已經衰減，寄生分量卻在變大。</p>
+<div class="lab"><div class="tag">實驗 A　/　分開看兩個根</div><h3>如果第一步就給真值，還會爆掉嗎？</h3>
+<p>先看橘色包絡線何時超過綠線。改成「解析起步」，再試「只留主根」。縱軸用絕對值，每一格相差 100 倍。</p>
+<div class="buttons"><button data-init="0" aria-pressed="true">FE 起步</button><button data-init="1" aria-pressed="false">解析起步</button><button data-init="2" aria-pressed="false">只留主根</button></div>
+<div class="row"><label for="k">第幾步 n</label><input type="range" id="k" min="0" max="120" value="50"><output id="kOut"></output></div>
+<div class="key"><span class="green">主分量大小</span><span class="red">寄生分量大小</span></div>
+<svg class="plot" id="modes" viewBox="0 0 570 270" role="img" aria-label="主根分量逐步衰減，寄生根分量逐步放大"></svg>
+<div id="parts" class="result" aria-live="polite"></div>
+</div>
+<p>「解析起步」取 x₁ = e<sup>−a</sup>，它和 z₊ 很接近，仍有差別。只有精確安排 x₁ = z₊，才能讓 c₋ 恰好等於零。即便成功，之後的捨入誤差也能重新激發這個方向。</p>
+<div class="note"><strong>小步長到底有沒有用？</strong>　保持終點 t 固定，a 越小，FE 給的寄生係數約為 a²/4，而 |z₋|<sup>t/h</sup> 趨近 e<sup>t/τ</sup>。所以在固定時間內縮步仍能改善答案。固定任意 h &gt; 0，再讓時間無限延長，就會看見非零寄生分量持續放大。這兩個極限回答不同問題。</div>
+<details><summary>和講義第 10、12 頁的數字對照</summary>
+<p>以 x₁ = 1 − a 起步，a = 0.1 時，依序得到 x₉₈ ≈ 44.0273、x₉₉ ≈ −48.6495、x₁₀₀ ≈ 53.7572。第 10 頁末兩個數值的時間標記晚了一格。用開頭的左右鍵可以逐點核對。</p>
+<p>把 a 縮成 0.01，走到 t = 10τ 時是 x₁₀₀₀ ≈ 0.550574。第 12 頁的 12124.17839 可由 t = 20τ、n = 2000 重現。取 t = 12τ 時是 x₁₂₀₀ ≈ 4.06776。</p></details>
+</section>
+<section id="stability"><div class="label">03　/　ROOT CONDITION　 ·　pp. 18–22, 29</div>
+<h2>波形有界，和波形會消失，差在哪裡？</h2>
+<p>如果一個方法每一步把數值乘上 z，初始值 1 走了 n 步就變成 z<sup>n</sup>。拿相同的放電電路換用前向 Euler（FE），一步倍率是 z = 1 − a。從這張表可以把「震盪」與「發散」拆開判讀。</p>
+<table><thead><tr><th>h / τ</th><th>z</th><th>前幾個取樣值</th><th>長期結果</th></tr></thead><tbody>
+<tr><td>0.5</td><td>0.5</td><td>1, 0.5, 0.25, …</td><td>同號衰減</td></tr>
+<tr><td>1</td><td>0</td><td>1, 0, 0, …</td><td>過早歸零</td></tr>
+<tr><td>1.5</td><td>−0.5</td><td>1, −0.5, 0.25, …</td><td>交替衰減</td></tr>
+<tr><td>2</td><td>−1</td><td>1, −1, 1, …</td><td>有界，持續振盪</td></tr>
+<tr><td>3</td><td>−2</td><td>1, −2, 4, −8, …</td><td>交替發散</td></tr></tbody></table>
+<p>當 z 是複數時，每乘一次 z 就會使振幅乘上 |z|，相位增加 arg z。多步法要把每個根都算進去。</p>
+<p>講義第 29 頁採用<b>所有初始資料產生的數值解都保持有界</b>作為穩定區的判準。若希望每個分量最後都衰減到零，就得採用更嚴格的條件。</p>
+<div class="eq"><span>有界　|zᵢ| ≤ 1，且圓周上的根皆為單根</span><br><span>衰減　每一個 |zᵢ| &lt; 1</span></div>
+<p>為什麼限制重根？若特徵方程為 (z − 1)² = 0，對應遞迴 x<sub>n</sub> = 2x<sub>n−1</sub> − x<sub>n−2</sub>。從 0、1 出發會得到 2、3、4、…，因為通解還包含 n · 1<sup>n</sup>。單看根的大小就會漏掉這種增長。</p>
+<details><summary>零穩定、絕對穩定、A 穩定，各自問什麼？</summary>
+<p><b>零穩定</b>檢查 q = 0 的根條件，描述歷史擾動在步長趨近零時能否受控。<b>絕對穩定區</b>將測試擴展到每個 q，檢查固定步長反覆迭代的結果。<b>A 穩定</b>要求整個開左半平面都落在穩定區內。</p>
+<p>第 21、29 頁將包含原點稱為 absolutely stable。本頁依第 22 頁的根條件判斷有界，並將原點測試單獨稱為零穩定。雙步中點法在 q = 0 時根為 ±1，兩者都是單根，所以能通過原點測試，卻無法在負實軸上找到任何穩定的非零步長。</p></details>
+</section>
+<section id="map"><div class="label">04　/　ABSOLUTE STABILITY　 ·　pp. 18–25</div>
+<h2>把步長畫成一個點，就知道哪個方法能用</h2>
+<p>單步法從 x<sub>n−1</sub> 走到 x<sub>n</sub>。將第 7 講的斜率換成 λx，收集未知項後，就能讀出一步倍率 z = R(q)。這裡的 q 是「電路的 λ 乘上步長」，z 則是「公式給的結果」。</p>
+<table><thead><tr><th>方法</th><th>把斜率代回</th><th>一步倍率 R(q)</th></tr></thead><tbody>
+<tr><td>前向 Euler<br>FE</td><td>x<sub>n</sub> = x<sub>n−1</sub> + qx<sub>n−1</sub></td><td>1 + q</td></tr>
+<tr><td>後向 Euler<br>BE</td><td>(1 − q)x<sub>n</sub> = x<sub>n−1</sub></td><td>1 / (1 − q)</td></tr>
+<tr><td>梯形法<br>TR</td><td>(1 − q/2)x<sub>n</sub> = (1 + q/2)x<sub>n−1</sub></td><td>(2 + q) / (2 − q)</td></tr></tbody></table>
+<h3>先畫 FE 的圓，再看 BE 為什麼翻到外面</h3>
+<p>令 q = u + jv，j² = −1。FE 的 |1 + q| ≤ 1 寫成 (u + 1)² + v² ≤ 1，得到圓心在 −1 的單位圓盤。BE 的分母要夠大，所以 |1 − q| ≥ 1，得到圓心在 +1 的單位圓外側，包含圓周。</p>
+<p>TR 要求 |2 + q| ≤ |2 − q|。也就是 q 到 −2 的距離小於或等於到 +2 的距離。把兩側平方，v² 抵消，剩下 8u ≤ 0，剛好是整個閉左半平面。</p>
+<div class="lab"><div class="tag">實驗 B　/　複數平面</div><h3>同一個 q，在三種方法裡各落在哪裡？</h3>
+<p>選擇方法，再點圖或調整兩條滑桿。薄荷綠代表數值解有界的區域。橘點代表所選的 q，虛線從原點指向它。</p>
+<div class="buttons"><button data-rule="0" aria-pressed="true">FE</button><button data-rule="1" aria-pressed="false">BE</button><button data-rule="2" aria-pressed="false">TR</button></div>
+<svg class="plot" id="region" viewBox="0 0 552 310" role="img" aria-label="在 q 平面上比較三種積分法的絕對穩定區"></svg>
+<div class="row"><label for="re">實部 Re q</label><input id="re" type="range" min="-3" max="3" value="-1" step=".05"><output id="reVal"></output></div>
+<div class="row"><label for="im">虛部 Im q</label><input id="im" type="range" min="-1.5" max="1.5" value="1" step=".05"><output id="imVal"></output></div>
+<div class="buttons"><button data-point="-1,1">衰減振盪</button><button data-point="0,1">無損 LC</button><button data-point="3,0">正實特徵值</button></div>
+<table class="num"><thead><tr><th>方法</th><th>每步倍率 z</th><th>|z|</th><th>數值振幅</th></tr></thead><tbody id="regionRows"></tbody></table>
+<div class="result" id="regionNote" aria-live="polite"></div></div>
+<h3>如果電路有很多時間常數，用哪一個選步長？</h3>
+<p>FE 要使 |1 + λh| &lt; 1。兩邊平方後展開，得到 2h Re λ + h²|λ|² &lt; 0。對每個 Re λ &lt; 0 的模態，取正步長就得到以下限制。</p>
+<div class="eq"><span>0 &lt; h &lt; −2 Re λ / |λ|²</span><small>單一 RC 的 λ = −1/τ，因此是 0 &lt; h &lt; 2τ。要避免換號，還要 h ≤ τ。</small></div>
+<p>若一個電路同時有 τ₁ = 1 ns 和 τ₂ = 1 ms 的模態，用 FE 就必須讓 h &lt; 2 ns。即使只想看慢模態走完 1 ms，也得超過 50 萬步。這就是剛性（stiffness）為什麼讓顯式積分昂貴。</p>
+<div class="note"><strong>穩定區能保證什麼？</strong>　BE 和 TR 對所有 Re λ &lt; 0 的模態都能維持衰減，兩者皆為 A 穩定。但若 q = +3，真正的振幅每步乘 e³ ≈ 20.09，BE 卻乘 −1/2。此時數值衰減甚至掩蓋了真實的發散。</div>
+</section>
+<section id="ring"><div class="label">05　/　TRAPEZOIDAL RINGING　 ·　pp. 25–26</div>
+<h2>電阻會耗能，為什麼梯形法還在振？</h2>
+<p>先分清兩種不同情形。理想無損 LC 的 λ = jω，本來就會振盪。若取 q = jη，TR 的分子與分母互為共軛，模長相等，所以 |z| = 1。它保住振幅，但每步相角是 2 arctan(η/2)，與真實相角 η 有差距。</p>
+<p>另一種情形是被動 RC 的<b>快速衰減模態</b>。當時間步長遠大於 τ，真實放電應在一步內幾乎完成。這時比較三個倍率的極限，就能看出問題。</p>
+<div class="eq"><span>q = −a，a → ∞</span><br><span>e<sup>−a</sup> → 0</span><span class="blue">BE：1/(1 + a) → 0</span><span class="red">TR：(2 − a)/(2 + a) → −1</span></div>
+<div class="lab"><div class="tag">實驗 C　/　快速模態</div>
+<h3>把步長拉到時間常數的 20 倍</h3>
+<p>同一顆電容，觀察前 10 步。試試 a = 2，接著改成 20。每個圓點是求解器算出的樣本，連線只幫助辨識正負交替。</p>
+<div class="row"><label for="stiff">a = h / τ</label><input type="range" min=".5" max="60" step=".5" id="stiff" value="20"><output id="stiffOut"></output></div>
+<div class="buttons"><button data-amp="0.5">0.5</button><button data-amp="2">2</button><button data-amp="20">20</button><button data-amp="60">60</button></div>
+<div class="key"><span class="green">解析解</span><span class="blue dash">BE</span><span class="red">TR</span></div>
+<svg id="ringPlot" class="plot" viewBox="0 0 558 280" role="img" aria-label="梯形法和後向 Euler 的放電取樣，對照真實放電波形"></svg>
+<div id="ringNote" class="result" aria-live="polite"></div></div>
+<p>取 a = 20 時，TR 讓原來的電壓乘 −9/11，於是 1、−0.8182、0.6694、−0.5477 交替出現。這顆電容只有放電路徑，振鈴來自離散公式。把步長逐漸縮回 a ≤ 2，這個實數模態就會停止換號。</p>
+<p>在 A 穩定之外，若快速衰減模態的數值倍率在 |q| 趨於無窮時也趨近零，就稱為 <b>L 穩定</b>。BE 滿足這個要求，TR 則保留很強的交替分量。具體做法是先縮步核對波形，遇到需要快速消除的暫態，也可以嘗試 BE，再檢查慢模態的精度。</p>
+<div class="note warn"><strong>只看到正負交替，還不能斷言發散。</strong>　開頭的 EMP 有一個根小於 −1，振幅會放大。這裡的 TR 在有限 a &gt; 2 時，根介於 −1 與 0 之間，振幅逐漸縮小。分別看相鄰點的符號與大小，就能區分兩者。</div>
+</section>
+<section id="locus"><div class="label">06　/　BOUNDARY LOCUS　 ·　pp. 27–36</div>
+<h2>多步法有好幾個根，怎麼畫出穩定區？</h2>
+<p>沿用第 7 講的記號，將所有項移到左邊，α₀ = 1。假設步長固定，把 f = λx 代入，狀態和導數的係數就能合併。</p>
+<div class="eq"><span>∑<sub>i=0</sub><sup>k</sup> (αᵢ + qβᵢ) x<sub>n−i</sub> = 0</span><br><span>ρ(z) + q σ(z) = 0</span><small>ρ(z) = ∑ αᵢ z<sup>k−i</sup>，σ(z) = ∑ βᵢ z<sup>k−i</sup>。此處 ρ 是多項式。</small></div>
+<p>我們希望每個根都在 z 平面的單位圓內或圓周上。若某個根剛好碰到圓周，可以令 z = e<sup>jθ</sup>，直接反解出哪些 q 會發生這件事。</p>
+<div class="eq"><span>q(θ) = −ρ(e<sup>jθ</sup>) / σ(e<sup>jθ</sup>)</span><small>僅在分母非零時使用。若 1 + qβ₀ = 0，先檢查公式能否唯一決定新值。</small></div>
+<p>這條曲線給出候選邊界。拿 FE 試一次，ρ(z) = z − 1、σ(z) = −1，所以 q = z − 1。半徑 1 的圓整個向左平移一格，正好就是第 4 節的圓。選 q = −1 代入，得到 z = 0，便知道圓內是穩定側。</p>
+<h3>雙步中點法的圓，為何壓成一條線？</h3>
+<p>一般測試方程下，EMP 的遞迴為 x<sub>n</sub> = x<sub>n−2</sub> + 2q x<sub>n−1</sub>，所以 z² − 2qz − 1 = 0。只要一個根的模小於 1，另一個就會在圓外。想要兩個都合格，只剩下同時落在圓周上的可能。</p>
+<div class="eq"><span>q = ½(z − z⁻¹)</span> <span>= ½(e<sup>jθ</sup> − e<sup>−jθ</sup>)</span> <span>= j sin θ</span></div>
+<div class="lab"><div class="tag">實驗 D　/　從 z 平面映到 q 平面</div>
+<h3>讓兩個根同時移動</h3>
+<p>左圖的綠圈是單位圓。藍點是選定的根 z，橘點是另一根 −1/z。右圖的橘點是兩根對應的同一個 q，綠線是穩定集合。虛線顯示固定半徑下整圈的映射。先轉動角度，再把半徑調離 1，觀察哪個根跑到圈外。</p>
+<div class="row"><label for="theta">角度 θ</label><input id="theta" type="range" min="0" max="360" step="1" value="35"><output id="angleVal"></output></div>
+<div class="row"><label for="radius">半徑 r</label><input id="radius" type="range" min=".65" max="1.5" step=".01" value="1"><output id="radVal"></output></div>
+<div class="buttons"><button data-case="inside">r = 0.8</button><button data-case="circle">單位圓</button><button data-case="end">端點 +j</button><button data-case="outside">r = 1.2</button></div>
+<div class="panes"><figure><figcaption>z 平面　/　兩個離散根</figcaption><svg id="zplane" viewBox="0 0 310 288" role="img" aria-label="單位圓與兩個特徵根的位置"></svg></figure><figure><figcaption>q 平面　/　對應的步長參數</figcaption><svg id="qplane" viewBox="0 0 310 288" role="img" aria-label="虛軸線段為兩根有界的範圍，端點必須排除"></svg></figure></div>
+<div id="mapped" class="result" aria-live="polite"></div></div>
+<p>寫成 z = r e<sup>jθ</sup>，拆開實部與虛部，就能重現講義最後的橢圓。不必假定整個映射都保持方向，直接看兩個係數就能判斷。</p>
+<div class="eq"><span>Re q = ½(r − 1/r) cos θ</span><br><span>Im q = ½(r + 1/r) sin θ</span></div>
+<p>把 r 換成 1/r，實部變號，虛部保持相同，整圈描出的橢圓相同。當 r = 1，橢圓壓成虛軸上的一條線段。當 q = jη 且 |η| &lt; 1，兩根 jη ± √(1 − η²) 相異且模長均為 1，因此數值解有界，卻不會衰減。</p>
+<div class="note warn"><strong>端點要畫空心。</strong>　講義第 33 頁畫出從 −j 到 +j 的軌跡。套用第 22 頁的重根條件，q = j 時得到 (z − j)² = 0，通解含有 n j<sup>n</sup>，q = −j 亦同。依所有解有界的定義，穩定集合為 <b>{jη：−1 &lt; η &lt; 1}</b>。負實軸上的放電問題始終落在這條線外。</div>
+<details><summary>把相同步驟用到第 7 講的 BDF2</summary>
+<p>等步長 BDF2 為 3x<sub>n</sub> − 4x<sub>n−1</sub> + x<sub>n−2</sub> = 2h f<sub>n</sub>。代入測試方程，得到 (3 − 2q)z² − 4z + 1 = 0。把 z 設為 e<sup>jθ</sup>，便得到 q = (3 − 4e<sup>−jθ</sup> + e<sup>−2jθ</sup>)/2。</p>
+<p>實部為 (1 − cos θ)² ≥ 0，所以整個開左半平面都不會有根穿越單位圓。選 q = −1 驗證，根為 (2 ± j)/5，模長皆為 1/√5。左半平面連通，且最高次係數在那裡不會消失，故 BDF2 為 A 穩定。這次用一個測試點就能判定整側，靠的是前面對邊界的檢查。</p></details>
+</section>
+<section id="test"><div class="label">07　/　WAVEFORM CHECK　 ·　練習</div>
+<h2>拿到一條怪波形，下一步查什麼？</h2>
+<p>先標出量測位置和電路應有的行為。接著在相同的物理終點比較兩個步長，再看誤差包絡線。若每一步都能解完，波形卻仍然異常，就要分開檢查時間積分和電路模型。</p>
+<details><summary>① 時間常數 2 μs，用 FE 走 4 μs。電壓會消失嗎？</summary><p>q = −2，z = −1。每步正負翻轉，振幅保持不變。若要衰減，必須 0 &lt; h &lt; 4 μs。若還希望每一步電壓都維持正值，要再限制 h &lt; 2 μs。</p></details>
+<details><summary>② λ = (−1 + 2j) × 10⁶ s⁻¹，FE 的步長上限是多少？</summary><p>由 h &lt; −2 Re λ / |λ|² 得 h &lt; 0.4 μs。在邊界 q = −0.4 + 0.8j，離散根是 0.6 + 0.8j，模長剛好等於 1。真實倍率的模卻是 e⁻⁰·⁴ ≈ 0.6703，所以要取更小的步長。</p></details>
+<details><summary>③ 真實無損 LC 在振盪，TR 的振幅完全正確，頻率也對嗎？</summary><p>令 ωh = 2。真解每步轉 2 rad，TR 每步只轉 2 arctan(1) = π/2 ≈ 1.571 rad。累積四步，TR 剛好轉一圈，真解已經轉了 8 rad。檢查相鄰峰值的時間，就能發現相位誤差。</p></details>
+<details><summary>④ 每個時間點的 Newton 殘差都接近零，為何放電仍會正負交替？</summary><p>Newton 解的是該時間步的離散方程。以 TR 和 h = 20τ 為例，精確解出離散方程反而必然得到倍率 −9/11。先試 h = τ，再比較 BE 和解析解，便能把時間離散誤差和代數求解誤差分開。</p></details>
+<div class="note"><strong>回到那個 53.76 V。</strong>　這條電路的連續模型只有一個衰減模態。雙步遞迴額外產生的負根，把第一步留下的小偏差放大到超過電源電壓。下次看到類似的波形，除了檢查電路接線，也可以把 λh 放到穩定區上，看看積分公式允許哪些波形存在。</div>
+<p class="source">課程依據：Guoyong Shi，上海交通大學《Principles of Circuit Simulation》，Lecture 8, Stability of Numerical Integration Methods，2010 年 5 月 6 日，投影片 1–36。元件參數、互動實驗、L 穩定及 BDF2 延伸推導為本頁教學補充。</p>
+</section>
+<footer><a href="unit07_lec07_review.html">← 第 7 講　線性多步積分法</a><a href="#top">回到開頭 ↑</a><a href="index.html">課程目錄 →</a></footer>
+</article></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const all=sel=>Array.from(document.querySelectorAll(sel));
+const set=(id,value)=>$(id).textContent=value;
+const mint='#77ead2',gold='#ffbe7e',green='#007269',blue='#2b57a0',rust='#ad431c',ink='#264954',grid='#dbe6e3';
+const number=(n,d=4)=>Math.abs(n)<1e-12?'0':Math.abs(n)<.0001? n.toExponential(2): String(+n.toFixed(d));
+const pairs=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i));
+const line=(x,y,u,v,c=grid,w=1,d='none')=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'" fill="none"/>';
+const circle=(x,y,r,fill,stroke='white',w=1.5)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+const tag=(x,y,t,anchor='middle',c=ink)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+c+'" font-size="15">'+t+'</text>';
+const curve=(a,c,w=3,d='none')=>'<polyline points="'+a.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+d+'"/>';
+const press=(attr,val)=>all('['+attr+']').forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===String(val)));
+const listen=(attr,fn)=>all('['+attr+']').forEach(b=>b.onclick=()=>fn(b.getAttribute(attr)));
+function rc(a){
+ const n=Math.round(12/a),data=[1,1-a];
+ for(let i=2;i<=n;i++)data.push(data[i-2]-2*a*data[i-1]);
+ return data;
+}
+let a=.1,trace=rc(a);
+function drawScope(){
+ const slider=$('sample'),n=+slider.value,t=n*a,u=trace[n],exact=Math.exp(-t);
+ const left=Math.max(0,t-4),right=Math.max(4,t),i0=Math.round(left/a);
+ const peak=Math.max(.05,...trace.slice(i0,n+1).map(Math.abs),Math.exp(-left));
+ const full=peak>1?Math.ceil(peak*1.05):peak<=.1?.1:peak<=.5?.5:1;
+ const X=x=>64+430*(x-left)/4,Y=y=>145-99*y/full;
+ let s=tag(16,21,'V','start','#b8d8d7')+tag(519,283,'ms','end','#b8d8d7');
+ for(let i=0;i<5;i++){
+  const x=X(left+i),v=(2-i)*full/2,y=Y(v);
+  s+=line(x,36,x,246,'#345d66')+tag(x,266,number(left+i,2),'middle','#c5dedf')+line(64,y,494,y,i===2?'#749498':'#345d66')+tag(55,y+5,number(v,3),'end','#c5dedf')
+ }
+ s+=line(92,15,120,15,mint,3)+tag(130,21,'解析解','start',mint)+line(260,15,288,15,gold,2.6,'6 4')+tag(298,21,'EMP 估計','start',gold);
+ s+=curve(pairs(160,f=>[X(left+4*f),Y(Math.exp(-left-4*f))]),mint,3);
+ const pts=trace.slice(i0,n+1).map((v,i)=>[X((i0+i)*a),Y(v)]);
+ s+=curve(pts,gold,a===.1?2.2:1.1,a===.1?'6 3':'none');
+ if(a===.1)for(const p of pts)s+=circle(...p,2.6,gold,'none');
+ s+=line(X(t),34,X(t),247,'#dfede8',1.4,'3 5')+circle(X(t),Y(exact),5,mint,'#083039')+circle(X(t),Y(u),5,gold,'#083039');
+ $('signal').innerHTML=s;
+ set('time',t.toFixed(2)+' ms');set('voltage',u.toFixed(4)+' V');set('target',exact<.001?(exact*1e6).toFixed(2)+' μV':exact.toFixed(4)+' V');
+ set('stepNo','n = '+n);
+ $('prev').disabled=n<=1;$('next').disabled=n>=trace.length-1;
+ set('insight','第 '+(n-1)+' 步為 '+trace[n-1].toFixed(4)+' V，第 '+n+' 步為 '+u.toFixed(4)+' V。'+(t<2?'把時間拉到 10 ms，看看這一小段的偏差會怎麼傳下去。':u<0?'電阻壓降已換號。真解始終是正值。':t>=9.99&&t<=10.01&&a===.01?'縮步後偏差變小，讀值仍遠高於 45.40 μV。把滑桿拉到 12 ms 試試。':'比較相鄰兩筆讀值。若正負交替且絕對值越來越大，模擬已經偏離真解。'))
+}
+listen('data-h',value=>{
+ const t=+$('sample').value*a;
+ a=+value;trace=rc(a);$('sample').max=trace.length-1;$('sample').value=Math.max(1,Math.round(t/a));
+ press('data-h',value);drawScope();
+});
+$('sample').oninput=drawScope;
+$('prev').onclick=()=>{$('sample').stepDown();drawScope()};
+$('next').onclick=()=>{$('sample').stepUp();drawScope()};
+const root=Math.sqrt(1.01),zp=root-.1,zm=-root-.1;
+let init=0;
+function modes(){
+ const n=+$('k').value,start=[.9,Math.exp(-.1),zp][init],minus=(zp-start)/(zp-zm),plus=1-minus;
+ const X=i=>67+465*i/120,Y=t=>122-20*Math.log10(t);
+ let s='';
+ for(let j=-4;j<=4;j+=2)s+=line(67,122-20*j,532,122-20*j)+tag(55,128-20*j,'1e'+j,'end');
+ for(let j=0;j<=120;j+=20)s+=line(X(j),14,X(j),230)+tag(X(j),254,j);
+ s+=tag(559,254,'n')+curve([[X(0),Y(plus)],[X(120),Y(plus*zp**120)]],green);
+ if(minus)s+=curve([[X(0),Y(minus)],[X(120),Y(minus*Math.abs(zm)**120)]],rust);
+ const main=plus*zp**n,parasite=minus*zm**n;
+ s+=line(X(n),14,X(n),230,ink,1.5,'5 4')+circle(X(n),Y(main),5,green);
+ if(minus)s+=circle(X(n),Y(Math.abs(parasite)),5,rust);
+ $('modes').innerHTML=s;set('kOut','n = '+n);
+ const cross=minus?Math.ceil(Math.log(plus/minus)/Math.log(Math.abs(zm)/zp)):null;
+ $('parts').innerHTML='固定 a = 0.1，z₊ ≈ '+number(zp,6)+'，z₋ ≈ '+number(zm,6)+'。<br><b>x₁ = '+number(start,7)+'，c₋ = '+number(minus,8)+'</b><br>第 '+n+' 步的帶符號數值為 '+number(main,6)+' + ('+number(parasite,6)+') = '+number(main+parasite,6)+'。<br>'+(cross?'從第 '+cross+' 步開始，寄生分量的絕對值超過主分量。':'寄生分量為零。這裡直接用兩根公式計算，避免捨入再次激發寄生根。');
+}
+listen('data-init',v=>{init=+v;press('data-init',v);modes()});$('k').oninput=modes;
+function complex(x,y){
+ if(Math.abs(y)<1e-10)return number(x,4);
+ return (Math.abs(x)<1e-10?'':number(x,4)+(y<0?' − ':' + '))+(Math.abs(x)<1e-10&&y<0?'−':'')+number(Math.abs(y),4)+'j';
+}
+function divide(a,b,c,d){
+ const den=c*c+d*d;
+ if(den===0)return null;
+ return [(a*c+b*d)/den,(b*c-a*d)/den]
+}
+function stepMap(x,y){return [[1+x,y],divide(1,0,1-x,-y),divide(2+x,y,2-x,-y)]}
+function classify(m){return Math.abs(m-1)<1e-10?'等幅':m>1?'放大':m<1e-12?'歸零':'衰減'}
+let rule=0;
+const X=q=>270+76*q,Y=q=>155-76*q;
+function region(){
+ const u=+$('re').value,v=+$('im').value;
+ set('reVal',u.toFixed(2));set('imVal',v.toFixed(2));
+ let s='<rect x="42" y="41" width="456" height="228" rx="0" fill="'+(rule===1?'#cdeee1':'#f7f8f7')+'"/>';
+ if(rule===2)s+='<rect x="42" y="41" width="228" height="228" fill="#cdeee1"/>';
+ else s+=circle(X(rule===0?-1:1),155,76,rule===0?'#cdeee1':'#f7f8f7','none');
+ for(let i=-3;i<=3;i++)s+=line(X(i),41,X(i),269,i?'#bacfca':ink,i?1:1.6)+tag(X(i),292,i);
+ for(let i=-1;i<=1;i++)s+=line(42,Y(i),498,Y(i),i?'#bacfca':ink,i?1:1.6)+tag(30,Y(i)+5,i,'end');
+ s+=tag(279,24,'Im q','start')+tag(546,137,'Re q','end');
+ s+=rule===2?line(270,41,270,269,green,2.3):circle(X(rule===0?-1:1),155,76,'none',green,2.3);
+ const values=stepMap(u,v);
+ if(rule===1)s+=circle(X(1),155,4,'white',ink,1.6);
+ if(rule===2)s+=circle(X(2),155,4,'white',ink,1.6);
+ s+=line(X(0),Y(0),X(u),Y(v),rust,2,'5 4')+circle(X(u),Y(v),7,'#d45919','white',2);
+ $('region').innerHTML=s;
+ $('regionRows').innerHTML=values.map((z,i)=>{
+  const t=z?Math.hypot(...z):0;
+  return '<tr class="'+(i===rule?'pick':'')+'"><td>'+['FE','BE','TR'][i]+'</td><td>'+(z?complex(...z):'分母為零')+'</td><td>'+(z?number(t,5):'—')+'</td><td>'+(z?classify(t):'無法求解')+'</td></tr>'
+ }).join('');
+ let z=values[rule],m=z?Math.hypot(...z):0;
+ let note=!z?'此處無法唯一求出新值。':u>0&&m<=1?'真實模態會成長，這個步長卻把成長掩蓋了。':u<0&&m>=1-1e-10?'真實模態會衰減，但數值結果沒有跟著下降。':u===0&&v!==0?(rule===2?'TR 保持振幅，仍要檢查相位。':rule===1?'BE 引入額外阻尼，會低估振幅。':'FE 讓理應等幅的振盪逐步放大。'):u===0?'常數解在三種方法中都保持不變。':m===0?'數值解一步歸零，真解仍有剩餘。':'比較 |z| 與真實倍率的差距，就能判斷這一步對振幅的影響。';
+ $('regionNote').innerHTML='<b>q = '+complex(u,v)+'，解析解每步的振幅倍率為 '+number(Math.exp(u),5)+'。</b>　'+note;
+}
+listen('data-rule',v=>{rule=+v;press('data-rule',v);region()});
+listen('data-point',v=>{const [u,w]=v.split(',');$('re').value=u;$('im').value=w;region()});
+$('re').oninput=$('im').oninput=region;
+$('region').onclick=e=>{
+ const p=$('region').createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ const pos=p.matrixTransform($('region').getScreenCTM().inverse());
+ $('re').value=(pos.x-270)/76;$('im').value=(155-pos.y)/76;region();
+};
+function ringing(){
+ const h=+$('stiff').value,be=1/(1+h),tr=(2-h)/(2+h);
+ const x=n=>49+47*n,y=v=>125-95*v;
+ let s=tag(16,19,'V')+tag(545,251,'n');
+ for(let i=0;i<=10;i++)s+=line(x(i),30,x(i),220)+tag(x(i),249,i);
+ for(const v of [-1,-.5,0,.5,1])s+=line(49,y(v),519,y(v),v?grid:'#698285')+tag(42,y(v)+6,v,'end');
+ s+=curve(pairs(400,t=>[x(t*10),y(Math.exp(-h*t*10))]),green,3);
+ for(const [g,c,d] of [[be,blue,'5 5'],[tr,rust,'none']]){
+  const pts=pairs(10,(_,i)=>[x(i),y(g**i)]);
+  s+=curve(pts,c,2.3,d)+pts.map(p=>circle(...p,4.4,c)).join('')
+ }
+ $('ringPlot').innerHTML=s;set('stiffOut',number(h));
+ $('ringNote').innerHTML='<b>第一步</b>　解析解 '+number(Math.exp(-h),6)+' V，BE '+number(be,5)+' V，TR '+number(tr,5)+' V。<br>'+(h===2?'TR 剛好一步歸零，真實電壓還有 0.1353 V。':h>2?'每一步都翻轉符號。到第 10 步，TR 仍保留初始振幅的 '+number(100*tr**10,4)+'%。':'BE 和 TR 都單調衰減。比較第一步的電壓與真解，觀察兩者誤差方向。');
+}
+$('stiff').oninput=ringing;listen('data-amp',v=>{$('stiff').value=v;ringing()});
+function locus(){
+ const r=+$('radius').value,angle=+$('theta').value,t=angle*Math.PI/180,cs=Math.cos(t),sn=Math.sin(t);
+ const u=(r-1/r)*cs/2,v=(r+1/r)*sn/2;
+ const x=a=>155+81*a,y=a=>144-81*a;
+ const axes=line(23,144,289,144,'#839d9d')+line(155,12,155,272,'#839d9d')+tag(60,164,'−1')+tag(249,164,'1')+tag(135,57,'1','end')+tag(134,237,'−1','end');
+ let z=axes+circle(155,144,81,'none',green,2.1)+circle(155,144,r*81,'none',blue,1.1);
+ const endpoints=[[r*cs,r*sn],[-cs/r,sn/r]];
+ endpoints.forEach(([i,j],n)=>{z+=line(155,144,x(i),y(j),n?rust:blue,1.5,'5 3')+circle(x(i),y(j),n?5:7,n?rust:blue)});
+ $('zplane').innerHTML=z;
+ const ellipse=pairs(180,k=>[x((r-1/r)*Math.cos(2*Math.PI*k)/2),y((r+1/r)*Math.sin(2*Math.PI*k)/2)]);
+ $('qplane').innerHTML=axes+curve(ellipse,'#7896bd',1.8,'4 4')+line(155,63,155,225,green,4)+circle(155,63,5,'white',green,2)+circle(155,225,5,'white',green,2)+circle(x(u),y(v),6,rust);
+ set('angleVal',angle+'°');set('radVal',r.toFixed(2));
+ const end=r===1&&(angle===90||angle===270);
+ $('mapped').innerHTML='<b class="blue">藍根</b> '+complex(...endpoints[0])+'，模長 '+number(r)+'　<span class="red">橘根</span> '+complex(...endpoints[1])+'，模長 '+number(1/r)+'。<br><b>q = '+complex(u,v)+'</b>　'+(end?'兩點重合，單位圓上出現二重根。存在無界解。':r===1?'兩根都是單根且在單位圓上。數值解有界，兩個模態都不消失。':'有一根的模長大於 1，所以存在發散的初始條件。');
+}
+$('theta').oninput=$('radius').oninput=locus;
+listen('data-case',v=>{const [r,t]={inside:[.8,35],circle:[1,35],end:[1,90],outside:[1.2,35]}[v];$('theta').value=t;$('radius').value=r;locus()});
+function position(){
+ const height=document.documentElement.scrollHeight-innerHeight;
+ $('progress').style.width=(height>0?100*scrollY/height:0)+'%';
+ let id='model';
+ all('article section').forEach(s=>{if(s.getBoundingClientRect().top<144)id=s.id});
+ all('.toc a').forEach(a=>a.classList.toggle('current',a.hash==='#'+id))
+}
+$('print').onclick=()=>window.print();
+let folded=[];
+addEventListener('beforeprint',()=>{folded=all('details:not([open])');folded.forEach(d=>d.open=true)});
+addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+addEventListener('scroll',position,{passive:true});
+drawScope();modes();region();ringing();locus();position();
+if(location.protocol==='file:')document.querySelector('.brand').href='../eezyl.github.io/index.html';
+try{
+ localStorage.setItem('circuit-sim-index-last-unit','8');
+ localStorage.setItem('eezyl.lastCircuit','8');
+ const recent=JSON.parse(localStorage.getItem('eezyl.history')||'[]');
+ localStorage.setItem('eezyl.history',JSON.stringify(['c08',...recent.filter(i=>i!=='c08')].slice(0,26)));
+}catch{}
+</script>
+</body></html>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 9 講｜暫態模擬的截斷誤差與步長控制 · EEZYL</title>
+<meta name="description" content="從 RC 充電的 34.55 mV 偏差開始，操作 FE、BE、TR，推導局部截斷誤差、差商與線性多步法的誤差係數，觀察模擬器如何選擇時間步長。">
+<style>
+:root{--paper:#faf9f5;--ink:#13363c;--muted:#48656c;--line:#ccdbd8;--teal:#006d61;--light:#e6f4ee;--orange:#ae4519;--dark:#10353e;--mint:#70edd0;--peach:#ffab71;--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}html{scroll-padding-top:90px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.84 system-ui,"Microsoft JhengHei",sans-serif;overflow-wrap:break-word}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{line-height:1.4;letter-spacing:-.02em}p{margin:.9em 0}b,strong{font-weight:750}a{color:var(--teal);text-underline-offset:4px}button,input,select{accent-color:var(--teal);font:inherit;color:inherit;cursor:pointer}button,select{background:#fff;border:1px solid #b4cbc7;border-radius:8px;font-size:15px;font-weight:650;line-height:1.45;min-height:40px;padding:7px 13px}
+button:hover,select:hover{border-color:var(--teal)}button[aria-pressed=true],button.action{background:var(--teal);color:white;border-color:var(--teal)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #df7c40;outline-offset:3px}
+.wrap{width:min(1060px,91%);margin:auto}header{border-bottom:1px solid var(--line)}header .wrap,.brand,.bar,.line,footer,.eyebrow,.plots,.keys{display:flex;align-items:center;gap:12px}header .wrap,.line,footer{justify-content:space-between;flex-wrap:wrap}
+header .wrap{height:64px;font-size:14px}header a,.bar a,footer a{text-decoration:none;font-weight:650}header a:hover,footer a:hover{text-decoration:underline}.brand{font:800 19px var(--mono);color:var(--ink);letter-spacing:.07em;gap:10px}
+.hero{padding:45px 0 24px}.eyebrow,.no,.labno{font:700 13px/1.5 var(--mono);letter-spacing:.085em;color:var(--teal)}.eyebrow:before{content:"";width:28px;height:2px;background:var(--teal)}
+h1{font-size:clamp(31px,4.1vw,48px);margin:12px 0}h1 em{color:var(--orange);font-style:normal;white-space:nowrap}.lead{max-width:860px;font-size:19px;margin:0;color:var(--muted)}
+nav{position:sticky;top:0;z-index:5;background:#faf9f5f7;border-bottom:1px solid var(--line)}.bar{position:relative;gap:24px;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;font-size:14px}.bar a{color:var(--muted);padding:13px 1px 10px;border-bottom:3px solid transparent}.bar a[aria-current],.bar a:hover{color:var(--teal);border-color:var(--teal)}
+section{padding:52px 0;border-bottom:1px solid var(--line)}section:first-of-type{padding-top:25px}.text{max-width:800px;margin:auto}.text>:last-child{margin-bottom:0}.no{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.no span,.sub,figcaption,.note,small{color:var(--muted);font:400 14px/1.7 system-ui,"Microsoft JhengHei",sans-serif;letter-spacing:0}
+h2{font-size:clamp(24px,3vw,32px);margin:5px 0 15px}h3{font-size:21px;margin:1.5em 0 .5em}sup,sub{line-height:0}strong,.green{color:var(--teal)}.orange{color:var(--orange)}
+.lab{margin:26px 0;background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 20px #0f313709}.first{margin-top:0}.plots{align-items:stretch;gap:0}.scope{background:var(--dark);color:white;padding:23px 26px;flex:1.55;min-width:0;display:flex;flex-direction:column;justify-content:center}.scope svg{width:100%;height:auto;display:block;overflow:visible}.scope figcaption{color:#c4dadc}.keys{font-size:14px;flex-wrap:wrap;gap:5px 18px;margin-bottom:10px}.keys span{display:flex;align-items:center;gap:7px}.keys span:before{content:"";width:20px;height:3px;background:var(--mint)}.keys span:nth-child(2):before{height:8px;width:8px;border-radius:50%;background:var(--peach)}.keys span:nth-child(3):before{height:0;border-top:2px dashed #ced6ff}
+.controls{flex:1;min-width:326px;padding:24px 26px}.labno{margin-bottom:12px}.line{gap:8px;font-weight:650;font-size:15px}.line output{color:var(--teal);font:700 16px var(--mono)}.choices{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}.choices button{flex:1;padding-inline:8px;white-space:nowrap}input[type=range]{width:100%;margin:9px 0;height:24px}.values{font-variant-numeric:tabular-nums;margin:6px 0}.values div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-top:1px solid #deebe8;padding:7px 0;font-size:15px}.values b{font:700 17px var(--mono)}.response{padding:15px 24px;background:var(--light);font-size:16px}.response:empty{display:none}
+.eq{background:#eef3f2;border-left:3px solid #609b92;border-radius:0 8px 8px 0;padding:14px 20px;margin:16px 0;font:19px/1.95 Cambria,"Times New Roman","Microsoft JhengHei",serif;overflow-wrap:anywhere;font-variant-numeric:lining-nums}.eq div+div{margin-top:6px}.eq b{color:var(--teal)}.eq small{display:block;margin-top:5px}.frac{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .12em}.frac span{padding:0 4px}.frac span:first-child{border-bottom:1px solid}
+.aside{padding:14px 19px;border-left:3px solid #c4683d;background:#fbefe6;font-size:16px;margin-top:20px}.aside b{color:#953c14}
+table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums;margin:16px 0}td,th{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left}th{background:#e4efeb;font-size:14px}td:first-child{font-weight:700}.num{text-align:right}
+details{border-top:1px solid var(--line);padding:13px 0}summary{font-weight:700;color:var(--teal);cursor:pointer}details p{margin-bottom:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.inside{padding:24px}.inside h3{margin:0 0 14px}.inside .eq{margin:0}.inside p{margin:6px 0 14px}.inside .line{margin-top:6px}.tabular{font-family:var(--mono);font-size:.94em}.series{display:flex;gap:6px;flex-wrap:wrap}.series span{font:600 15px var(--mono);background:#e9f1ef;border-radius:6px;padding:7px 10px}.series span.hit{background:var(--teal);color:white}
+footer{padding:28px 0 44px;font-size:15px}.credit{margin-top:32px;border-top:1px solid var(--line);padding-top:20px}
+@media(max-width:850px){.plots{display:block}.scope{padding:20px}.controls{min-width:0;padding:20px}.bar{gap:18px}.hero{padding-top:30px}.pair{grid-template-columns:1fr;gap:12px}.lead{font-size:17px}.scope svg{max-height:345px}.scope svg text{font-size:18px}.lab{max-width:670px;margin-inline:auto}.inside{padding:20px}}
+@media(max-width:540px){body{font-size:16px;line-height:1.8}.wrap{width:92%}.hero{padding:24px 0 14px}.brand{font-size:16px;gap:7px}.brand svg{width:29px}.bar{gap:14px;font-size:13px}.bar a{padding:10px 0 7px}header .wrap{height:56px}.eyebrow,.no,.labno{letter-spacing:.035em;font-size:12px}.no span{font-size:12px}h1{font-size:29px}h3{font-size:19px}section{padding:36px 0}.scope{padding:17px 10px}.keys,.scope figcaption{padding-inline:6px;font-size:13px}.keys{gap:5px 10px}.response,.inside,.controls{padding:15px}.eq{font-size:17px;padding:12px;line-height:1.9}.values b{font-size:15px}td,th{padding:8px 5px;font-size:14px}.pair{gap:6px}.lab{border-radius:13px}.line{font-size:14px}.inside .eq{margin:7px 0}.choices button{font-size:14px}.tabular{font-size:14px}footer{font-size:14px}}
+@media print{body{background:white;font-size:11pt}nav,header,footer,input[type=range],button:not([aria-pressed=true]){display:none}section{padding:18px 0}.lab,table,.eq,details{break-inside:avoid}.wrap{width:100%}.scope,.response,.eq{-webkit-print-color-adjust:exact;print-color-adjust:exact}.lab{box-shadow:none}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap"><a class="brand home" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL</a><a href="index.html">← 電路模擬目錄</a></div></header>
+<div class="wrap hero">
+<div class="eyebrow">LECTURE 09　/　暫態模擬的截斷誤差與步長控制</div>
+<h1>充電才 1 ms，為什麼多算了 <em>35 mV？</em></h1>
+<p class="lead">把 1 V 電源接上 1 kΩ 電阻和 1 μF 電容。電容從 0 V 開始充電，經過一個時間常數，理論上會到 632.12 mV。用梯形法一步算完，卻得到 666.67 mV。波形很穩，這 34.55 mV 從哪裡來？</p>
+</div>
+<nav aria-label="本講段落"><div class="wrap bar"><a href="#rc">01　單步與累積</a><a href="#taylor">02　泰勒展開</a><a href="#control">03　調整步長</a><a href="#devices">04　差分與元件</a><a href="#lms">05　LE 與 LTE</a><a href="#practice">06　練習</a></div></nav>
+<main class="wrap">
+<noscript>請開啟 JavaScript 操作圖表。下方推導與練習可直接閱讀。</noscript>
+<section id="rc" aria-label="RC 充電與誤差比較">
+<div class="lab first">
+<div class="plots">
+<figure class="scope">
+<div class="keys"><span>解析解</span><span id="methodKey">梯形法 TR</span><span>最後一步用真值起算</span></div>
+<svg id="charge" viewBox="0 0 520 264" role="img" aria-label="電容充電的解析曲線、連續計算的取樣點與最後一步從真值重算的結果"></svg>
+<figcaption>橘點是模擬器求出的電壓，連線只用來辨認各步。淡紫色虛線從倒數第二個時刻的真值出發。</figcaption>
+</figure>
+<div class="controls">
+<div class="labno">實驗 01　/　固定終點 1 ms</div>
+<div class="choices" id="methods" role="group" aria-label="積分法"><button aria-pressed="false" data-m="FE">FE 前向</button><button aria-pressed="false" data-m="BE">BE 後向</button><button aria-pressed="true" data-m="TR">TR 梯形</button></div>
+<label class="line" for="steps">分成幾步？<output id="stepLabel"></output></label>
+<input type="range" id="steps" min="0" max="5" step="1" value="0">
+<div class="values"><div>模擬終值<b id="endv"></b></div><div>最後一步 LTE<b id="local" class="green"></b></div><div>終點全域誤差<b id="global" class="orange"></b></div></div>
+<button id="halve">步長減半</button> <button id="restart">回到一步</button>
+</div></div>
+<div id="compare" class="response" aria-live="polite"></div>
+</div>
+<div class="text">
+<div class="no">01　/　是哪一步算錯了？ <span>投影片 3–8</span></div>
+<h2>同一個終點，可以量出兩種誤差</h2>
+<p>先把電容電壓寫成 v，時間常數 τ = RC = 1 ms。由電阻電流等於電容電流，得到 C v′ = (1 V − v) / R。以下把時間用 ms、電壓用 V 表示，令 u = t / τ，就能寫成簡單的充電方程。</p>
+<div class="eq">dv/du = 1 − v，　v(0) = 0<br>v(u) = 1 − e<sup>−u</sup></div>
+<p>從 u = 0 走到 1。梯形法取頭尾斜率的平均，因此終值 V 滿足 V = ½[1 + (1 − V)]。移項得到 3V = 2，所以 V = 2/3。這一段的斜率從 1 愈降愈慢，把兩端斜率直接平均，面積就估大了。</p>
+<p>本講把誤差定為<strong>真值減去數值解</strong>，因此高估電壓時誤差為負。只有一步時，兩種誤差都等於 −34.55 mV。現在按一次「步長減半」，先看第二步從哪裡出發。</p>
+<table><thead><tr><th>第二步起點</th><th>0.5 ms 的電壓</th><th>1 ms 的電壓</th></tr></thead>
+<tbody><tr><td>解析解</td><td>393.469 mV</td><td>632.121 mV</td></tr><tr><td>先校正再走</td><td>393.469 mV</td><td>636.082 mV</td></tr><tr><td>接著上一步走</td><td>400.000 mV</td><td>640.000 mV</td></tr></tbody></table>
+<p><strong>局部截斷誤差（LTE）</strong>假設過去所需的資料全都正確，只讓這一次積分引入偏差。最後一步得到 632.121 − 636.082 ≈ −3.961 mV。多步法也要把用到的每個歷史點都校正。</p>
+<p><strong>全域截斷誤差（GTE）</strong>從正確初值一路算到終點，得到 632.121 − 640 ≈ −7.879 mV。第一步的偏差到了第二步還剩多少？這裡每走半個時間常數，偏差會乘上 0.6，所以有</p>
+<div class="eq">e₂ = 0.6 e₁ + LTE₂<br>≈ 0.6 × (−6.53066) − 3.96105 ≈ <b>−7.879 mV</b></div>
+<p>歷史誤差會隨電路和算法衰減、放大或改變正負。控制每一步的 LTE 有助於控制整段波形的偏差，卻無法直接保證終點也滿足同一容許值。實際量測與模擬之間還可能有模型誤差，電腦運算也會引入捨入誤差。上面的比較只隔離出時間離散化的影響。</p>
+<details><summary>圖上的三種算法怎麼算出每一個橘點？</summary><p>令 r = h / τ，剩餘電壓 w = 1 − v，則下一步 w 會變成 q w。把 dv/du = 1 − v 代入各積分公式，移項便得到三種不同的倍率。</p>
+<div class="eq">FE　q = 1 − r<br>BE　q = 1 / (1 + r)<br>TR　q = (1 − r/2) / (1 + r/2)</div>
+<p>由 w₀ = 1 開始，N 步之後的電壓就是 1 − q<sup>N</sup>。重算最後一步則先把 w 換成 e<sup>−(N−1)r</sup>，再乘一次 q。第 8 講檢查 |q| 是否太大，這裡則比較 q 與 e<sup>−r</sup> 差了多少。</p></details>
+</div></section>
+<section id="taylor"><div class="text">
+<div class="no">02　/　從面積看截斷誤差 <span>投影片 9–25</span></div>
+<h2>步長減半，為什麼有時差四倍，有時差八倍？</h2>
+<p>把時間換回 t，任取一段長度 h。電壓的增量是斜率 x′ 在這一段的積分。前向歐拉法（FE）用起點斜率畫一個長方形，後向歐拉法（BE）用終點斜率，梯形法（TR）讓兩端各占一半。</p>
+<figure>
+<svg viewBox="0 0 540 176" width="100%" role="img" aria-label="充電斜率為向下遞減的凸函數。起點長方形高估面積，終點長方形低估，梯形略高估。">
+<defs><g id="slope"><path d="M20 14V132H164" stroke="#79928f" stroke-width="1.5" fill="none"/><path d="M20 27C55 96 106 103 157 112" stroke="#006d61" stroke-width="3.5" fill="none"/><g fill="#006d61"><circle cx="20" cy="27" r="4"/><circle cx="157" cy="112" r="4"/></g></g></defs>
+<g fill="#e7f2ed" stroke="#b85829" stroke-width="1.5"><path d="M20 132V27H157V132Z"/><path d="M200 132V112H337V132Z"/><path d="M380 132V27L517 112V132Z"/></g>
+<g fill="#f6cfac"><path d="M20 27C55 96 106 103 157 112V27Z"/><path d="M200 27C235 96 286 103 337 112H200Z"/><path d="M380 27C415 96 466 103 517 112Z"/></g>
+<use href="#slope"/><use href="#slope" x="180"/><use href="#slope" x="360"/>
+<g fill="#153a40" font-size="17" font-weight="650" text-anchor="middle"><text x="90" y="159">FE　高估</text><text x="270" y="159">BE　低估</text><text x="450" y="159">TR　略高估</text></g></svg>
+<figcaption>橫軸是時間，縱軸是斜率 x′。綠線是解析斜率，橘色區域是面積差。先用真實的端點斜率比較公式，稍後再處理隱式法如何求終點。</figcaption></figure>
+<h3>FE　取完第一項就停下來</h3>
+<p>把起點記為 a，終點 b = a + h。由 a 向前展開，正確增量是</p>
+<div class="eq">x(b) − x(a) = h x′(a) + <b>½ h² x″(a)</b> + ⅙ h³ x‴(a) + O(h⁴)</div>
+<p>FE 只留下 h x′(a)。第一個被截掉的項是 ½ h² x″(a)，這就給出單步誤差的主項。充電曲線向下彎，x″ &lt; 0，所以 FE 的 LTE 為負。</p>
+<h3>BE　站在終點往回看</h3>
+<p>從 b 往回走 −h 得到 x(a) = x(b) − h x′(b) + ½ h² x″(b) + …。整理成終點減起點的形式，得到</p>
+<div class="eq">x(b) − x(a) = h x′(b) <b>− ½ h² x″(b)</b> + O(h³)</div>
+<p>這次二階項換了符號。對同一條充電曲線，BE 算出較低的電壓。這裡代入的 x′(b) 是真值，而 BE 真正使用的是 f(b, X)，其中 X 是要求的近似終值。兩者之差要稍後補回來。</p>
+<h3>TR　兩個二階項剛好抵消</h3>
+<p>把終點斜率也在 a 展開，x′(b) = x′(a) + h x″(a) + ½ h² x‴(a) + O(h³)。代入梯形面積，對齊正確增量的同次項。</p>
+<table><thead><tr><th>增量</th><th>h x′</th><th>h² x″</th><th>h³ x‴</th></tr></thead><tbody><tr><td>真值</td><td>1</td><td>1/2</td><td>1/6</td></tr><tr><td>梯形面積</td><td>1</td><td>1/2</td><td>1/4</td></tr><tr><td>相減</td><td>0</td><td>0</td><td class="orange">−1/12</td></tr></tbody></table>
+<p>兩端平均剛好算對一次斜率函數的面積。第一個殘留下來的係數是 1/6 − 1/4 = −1/12，乘上 h³ x‴(a)。因此 TR 對二次的 x(t) 也能一步算準。</p>
+<div class="eq">FE　LTE = +½ h² x″(a) + O(h³)<br>BE　LTE = −½ h² x″(b) + O(h³)<br>TR　LTE = −<span class="frac"><span>h³</span><span>12</span></span> x‴(a) + O(h⁴)</div>
+<p>在解夠平滑、步長夠小且主項不為零時，同一起點的 h 減半，FE、BE 的單步誤差約剩 1/4，TR 約剩 1/8。若固定終點，步數就會加倍，對穩定且收斂的 p 階法，全域截斷誤差通常為 O(h<sup>p</sup>)，所以分別約剩 1/2、1/2、1/4。</p>
+<details><summary>試算看看，為什麼第一個實驗的 LTE 沒有剛好縮小八倍？</summary><p>第一個實驗固定終點，最後一步的起點會跟著變。若要單獨檢查 h 的次方，就固定從 0 V 開始，比較第一步。對 TR，用 h 的單位為 ms，第一步的誤差大小是 |1 − e<sup>−h</sup> − h/(1 + h/2)| V。從 0.1 ms 改成 0.05 ms，誤差由約 75.51 μV 降到 9.91 μV，縮小約 7.62 倍。再把 h 縮小，比例就會更接近 8。</p></details>
+<details><summary>隱式法的終點斜率也算錯了，為何還能用上面的主項？</summary>
+<p>令 e = x(b) − X，δ = f(b,x(b)) − f(b,X)。用真解展開式減掉實際更新式，會多出一項斜率差。</p>
+<div class="eq">BE　e = hδ − ½h² x″(b) + O(h³)<br>TR　e = ½hδ − h³ x‴(a)/12 + O(h⁴)</div>
+<p>若斜率對狀態的敏感度有界，即 |δ| ≤ K|e|（Lipschitz 條件），且 hK 夠小，額外項比 e 多乘一個 h。因此它不改變主項的次方。<a href="#bound">第 5 節</a>會用不等式把這一步證完。</p>
+<p>投影片 24 另問一個問題。若把正確的兩端電壓代回 TR，倒推終點導數 d = 2[x(b) − x(a)]/h − x′(a)，則 x′(b) − d ≈ h² x‴(a)/6。這個誤差量的是斜率，單位是 V/s，跟電壓的 LTE 差一個 h 的次方。</p></details>
+</div></section>
+<section id="control"><div class="text">
+<div class="no">03　/　誤差預算 <span>投影片 7、26、30</span></div>
+<h2>如果只准差 1 mV，下一步能走多遠？</h2>
+<p>先替 TR 設一個單步容許值 E。把三階項的大小限制在 E 以內，反解 h。這一次先用解析解提供導數，好讓你檢查估計品質。</p>
+<div class="eq">|LTE| ≈ <span class="frac"><span>h³ |v‴(t)|</span><span>12</span></span> ≤ E　⇒　<b>h ≤ ∛(12 E / |v‴(t)|)</b></div>
+<p>這個 RC 電路在 t = 0⁺ 時，v‴ = 1 V/ms³。若 E = 0.001 V，估計上限為 ∛0.012 ≈ 0.229 ms。充電越接近完成，三階導數越小，允許的步長就越長。把容許值縮小八倍，第一步上限剛好減半。</p></div>
+<div class="lab">
+<div class="plots">
+<figure class="scope">
+<div class="keys"><span>解析解</span><span>接受的時間點</span></div>
+<svg id="adaptive" viewBox="0 0 520 285" role="img" aria-label="自動選取時間步長的 RC 充電波形和各時間步的長度"></svg>
+<figcaption>上圖看電壓，下圖看每一步有多長。末步在 5 ms 截止，可能比前一步短。</figcaption>
+</figure>
+<div class="controls"><div class="labno">實驗 02　/　TR 自動步長</div>
+<label class="line" for="tol">容許值 E<output id="tLabel"></output></label>
+<input id="tol" type="range" min="-4" max="3" step="1" value="0">
+<div class="choices" id="preset"><button data-t="0">1 mV</button><button data-t="-3">0.125 mV</button></div>
+<div class="values"><div>首次試走的估計誤差<b>10.417 mV</b></div><div>第一個接受步長<b id="firstH"></b></div><div>接受 / 退回次數<b id="counts"></b></div><div>最大實際 |LTE|<b id="maxL"></b></div><div>最大 |全域誤差|<b class="orange" id="maxG"></b></div></div>
+</div></div>
+<div class="response" id="trial"></div>
+</div>
+<div class="text"><h3>模擬器怎麼決定退回重算？</h3>
+<p>假設目前已經解到 t。試走 h，先解出候選電壓，再估計這一步的誤差大小 D。如果 D &gt; E，就保留原本的 t 與歷史資料，縮小 h 重新試。通過檢查後，才把候選值存入歷史，並決定下一步。</p>
+<div class="eq">h<sub>建議</sub> = 0.9 h (E / D)<sup>1/(p+1)</sup><small>p 是積分法的階數。TR 用立方根，BE 用平方根。</small></div>
+<p>例如 TR 把 h 試成 0.5 ms，D ≈ 0.5³ / 12 V = 10.417 mV。若 E = 1 mV，這一步就退回，改試 0.9 × 0.5 × ∛(1 / 10.417) ≈ 0.206 ms。0.9 是此範例預留的安全係數。</p>
+<p class="note">圖中每次都用當前的 |v‴| 估算 D，再拿解析解重算單步誤差作對照。步長最多增為兩倍，上限為 1 ms。這是教學用的控制器。真實電路通常沒有解析解，還要處理非線性求解失敗、輸入切換點和導數估計接近零等情況。</p>
+<div class="aside"><b>看波形時，別只看峰值。</b> 投影片 30 也標出了振盪尾端。步長可能足以抓住第一個峰值，卻讓後面幾個週期的相位或衰減量逐漸偏離。重跑一次，把容許值收緊，再比較峰值時間、過零點與尾端振幅。</div></div>
+</section>
+<section id="devices"><div class="text">
+<div class="no">04　/　從模擬資料估導數 <span>投影片 27–29</span></div>
+<h2>沒有解析解，怎麼知道波形彎了多少？</h2>
+<p>拿兩個點相減再除以時間差，就是區間的平均斜率。再看相鄰斜率變了多少，便能估二階導數。先假設時間點等距，每段都是 h，定義 D xᵢ = (xᵢ₊₁ − xᵢ) / h。反覆做同一個動作，得到</p>
+<div class="eq">D²x₀ = (x₂ − 2x₁ + x₀) / h²<br>D³x₀ = (x₃ − 3x₂ + 3x₁ − x₀) / h³</div>
+<p>若在 RC 充電時取 0、0.1、0.2、0.3 ms 四點，電壓分別約為 0、95.163、181.269、259.182 mV。保留未捨入的數值代入，可得 D³v₀ ≈ 0.862 V/ms³，與區間中點的 e<sup>−0.15</sup> ≈ 0.861 接近。實際估下一步時只能用已知點或試算點，波形突變時這個估計可能落後。</p>
+<details><summary>時間點不等距，直接換掉分母就好嗎？</summary>
+<p>每段先各自用 hᵢ = tᵢ₊₁ − tᵢ 算出斜率 sᵢ。兩條割線的中點隔了 (h₀ + h₁)/2，因此用二次插值多項式估二階導數，可得 2(s₁ − s₀)/(h₀ + h₁)。</p>
+<div class="eq">[tᵢ]x = xᵢ<br>[t₀,…,tₖ]x = <span class="frac"><span>[t₁,…,tₖ]x − [t₀,…,tₖ₋₁]x</span><span>tₖ − t₀</span></span></div>
+<p>這種遞迴稱為差商。用 k 次插值多項式估 k 階導數時，還要將最高階差商乘上 k!。例如三階導數用 6[t₀,t₁,t₂,t₃]x。等距時就回到上面的差分式。切換步長後要保留每個點的實際時間。</p></details>
+<h3>BE 有一條更短的路</h3>
+<p>對固定電容 C，i = C v′，所以 v″ = i′ / C。剛算出的電流和上一步電流之差 Δi 可以估 i′ ≈ Δi / h。電感則用 v = L i′ 做相同的代換。</p>
+<div class="eq">電容　|LTE<sub>v</sub>| ≈ <span class="frac"><span>h²</span><span>2C</span></span> |i′| ≈ <b>h |Δi| / (2C)</b><br>電感　|LTE<sub>i</sub>| ≈ <span class="frac"><span>h²</span><span>2L</span></span> |v′| ≈ <b>h |Δv| / (2L)</b></div>
+<p>電容要檢查的是電壓誤差，電感要檢查的是電流誤差。對兩個元件分別除以各自的容許值，才知道誰限制了這一步。</p></div>
+<div class="lab"><div class="inside">
+<div class="labno">實驗 03　/　兩個元件一起檢查</div>
+<h3>試走 10 μs，哪個元件會要求重算？</h3>
+<p class="sub">兩組獨立的元件資料共用同一個時間步。拖曳滑桿，調整這 10 μs 之間量到的變化量。</p>
+<div class="pair">
+<div><label for="di" class="line">C = 1 μF　容許 1 mV<output id="diLab"></output></label><input id="di" type="range" min="0" max="800" value="400" step="10"><div class="eq" id="cResult"></div></div>
+<div><label for="dv" class="line">L = 2 mH　容許 50 μA<output id="dvLab"></output></label><input id="dv" type="range" min="0" max="80" value="10" step="1"><div class="eq" id="lResult"></div></div>
+</div><div class="choices" id="devicesPreset"><button data-i="400" data-v="10">電容超標</button><button data-i="100" data-v="60">電感超標</button><button data-i="200" data-v="20">剛好達標</button></div></div>
+<div class="response" id="deviceDecision" aria-live="polite"></div></div>
+<div class="text">
+<p>例如 |Δi| = 400 μA，則 10 μs × 400 μA / (2 × 1 μF) = 2 mV，超過 1 mV 上限。若暫時固定剛量到的 |Δi|，依投影片 28 整理得到 h ≤ 2C ε<sub>v</sub> / |Δi| = 5 μs。電感同理得到 h ≤ 2L ε<sub>i</sub> / |Δv|。</p>
+<div class="aside"><b>為何用平方根會算出 7.07 μs？</b> 前一個 5 μs 把電流差固定。若改為假設電流變化率不變，步長縮短時 |Δi| 也跟著縮小，誤差會隨 h² 下降，於是得到 10 × √(1/2) ≈ 7.07 μs。兩個數字基於不同的假設。實際重算後仍要用新的電流差檢查。</div>
+</div></section>
+<section id="lms"><div class="text">
+<div class="no">05　/　線性多步法 LMS <span>投影片 31–47</span></div>
+<h2>把真解代入公式，怎麼還有誤差？</h2>
+<p>第 7 講用多項式測試積分公式的階數。現在來量第一個沒通過的項。按照投影片後半段的記號，把這次要求的終點改叫 tₙ，令 yᵢ 為數值解、y(tᵢ) 為真解，並令 y′ = f(t,y)。把導數項也移到左邊，整理成</p>
+<div class="eq">Σᵢ [ αᵢ yₙ₋ᵢ + h βᵢ f(tₙ₋ᵢ, yₙ₋ᵢ) ] = 0，　α₀ = 1
+<small>i 從 0 到 k。某一項用不到的係數設為 0。這個正負號約定下，BE 的 β₀ 是 −1。</small></div>
+<p>求解器會讓這個離散等式成立。把每個 yₙ₋ᵢ 全部換成連續真解，左邊一般會剩下一個數。投影片 33 把這個<strong>公式殘差</strong>稱為 LE（Local Error）。比較之下，<strong>LTE</strong> 只要求過去資料精確，這一步仍要解出 yₙ，再算 y(tₙ) − yₙ。本講的 LE 和 LTE 都沒有除以 h。</p>
+<h3>用一個數字拆開兩者</h3>
+<p>回到開頭，TR 一步走完 1 ms。在無因次時間下 h = 1，真值為 0.632121 V，終點的真斜率為 0.367879。把它們代進去，得到</p>
+<div class="eq">LE = 0.632121 − ½(1 + 0.367879) ≈ <b>−0.051819 V</b><br>LTE = 0.632121 − 0.666667 ≈ <b>−0.034546 V</b></div>
+<p>相差的正是終點斜率那一項。在過去資料精確、離散方程也解準的條件下，把兩個式子相減，所有歷史項消掉，留下</p>
+<div class="eq">LE = LTE + h β₀ [ f(tₙ, y(tₙ)) − f(tₙ, yₙ) ]</div>
+<p>FE 的 β₀ = 0，所以兩者完全相等。此處 f = 1 − y，括號內恰好是 −LTE。TR 的 β₀ = −1/2，所以 LE = (1 + h/2) LTE。代入 h = 1，殘差確實是單步解誤差的 1.5 倍。</p>
+<h3 id="bound">知道殘差，能保證解的誤差有多小嗎？</h3>
+<p>若對固定時間有 ‖f(t,u) − f(t,v)‖ ≤ K‖u − v‖，斜率差就有上限。把前式移項，取範數並利用三角不等式，得到</p>
+<div class="eq">‖LTE‖ ≤ ‖LE‖ + h |β₀| K ‖LTE‖<br>當 h |β₀| K &lt; 1，　<b>‖LTE‖ ≤ <span class="frac"><span>‖LE‖</span><span>1 − h |β₀| K</span></span></b></div>
+<p>這回答了投影片 36 的問題。在這個充分條件下，LE = 0 必可推出 LTE = 0。若分母非正，這條上界就無法判斷，仍可能有唯一且穩定的解。例如上述 RC 的 TR 即使 h = 2，仍然可以直接用 LE / (1 + h/2) 求 LTE。</p>
+<h3>從係數直接找出第一個沒消掉的項</h3>
+<p>令 ξᵢ = (tₙ₋ᵢ − tₙ) / h。等步長時 ξᵢ = −i。以 tₙ 為中心展開，y 的第 j 次項有 ξᵢ<sup>j</sup> / j!，而 h y′ 的同次項有 ξᵢ<sup>j−1</sup> / (j−1)!。把它們合併，得到</p>
+<div class="eq">c₀ = Σᵢ αᵢ<br>cⱼ = <span class="frac"><span>1</span><span>j!</span></span> Σᵢ [ αᵢ ξᵢ<sup>j</sup> + j βᵢ ξᵢ<sup>j−1</sup> ]，　j ≥ 1</div>
+<p>若 c₀ 到 cₚ 都等於 0，表示次數不超過 p 的多項式全都能算對。把真解分成這段多項式和餘項，因為公式是線性的，只有餘項會留下來。若 cₚ₊₁ 首先非零，就找到 p 階方法的誤差係數 εₚ₊₁。</p>
+<div class="eq">LE = cₚ₊₁ h<sup>p+1</sup> y<sup>(p+1)</sup>(tₙ) + O(h<sup>p+2</sup>)</div>
+</div>
+<div class="lab"><div class="inside">
+<div class="labno">實驗 04　/　用係數試算階數</div>
+<h3>切換積分法，找第一個非零係數</h3>
+<div class="choices" id="coefBtns" role="group" aria-label="測試階數的積分法"><button data-m="FE" aria-pressed="false">FE</button><button data-m="BE" aria-pressed="false">BE</button><button data-m="TR" aria-pressed="true">TR</button><button data-m="BDF2" aria-pressed="false">BDF2</button></div>
+<div class="pair"><div><p class="tabular" id="params"></p><div class="series" id="series"></div></div><div class="eq" id="calc"></div></div>
+</div><div class="response" id="coefExplain"></div></div>
+<div class="text"><p>FE 和 BE 的係數分別為 +1/2、−1/2，TR 則為 −1/12。剛才的泰勒展開以起點或終點為中心，這裡統一在終點展開。對夠光滑的解，兩端導數差 O(h)，換端點只會改變更高階的項。</p>
+<p class="note">BDF2 是延伸練習，沿用第 7 講的等步長公式，先除以最新狀態的係數使 α₀ = 1。若不做正規化，殘差係數也會跟著縮放。</p></div></section>
+<section id="practice"><div class="text"><div class="no">06　/　自己算一次 <span>點選題目看解法</span></div>
+<h2>換一組數字，決定這一步要不要留</h2>
+<details><summary>1　TR 試走 0.4 ms，估計誤差 8 mV，容許值 1 mV。該怎麼做？</summary><p>先退回原時刻。由 h³ 的關係，新的上限估計為 0.4 × ∛(1/8) = 0.2 ms。採用 0.9 的安全係數，就用 0.18 ms 重算，再檢查新誤差。</p></details>
+<details><summary>2　BE 算 2 mH 電感，20 μs 內電壓改變 30 mV。容許 100 μA，能接受嗎？</summary><p>估計電流誤差為 20 × 10⁻⁶ × 0.030 / (2 × 0.002) A = 150 μA，已經超標。暫時固定電壓差時，步長上限是 13.33 μs。若固定電壓變化率，建議值約 16.33 μs，兩者都要重新檢查。</p></details>
+<details><summary>3　TR 走到相同終點，步長減半後全域誤差剩約 1/4。理論上應該剩 1/8 嗎？</summary><p>1/8 適用於同一起點、導數近似不變時的一步誤差。固定終點會多走一倍步數，TR 的全域誤差是二階，剩約 1/4 正好符合預期。</p></details>
+<details><summary>4　BE 的 LE 為 0.6 mV，hK = 0.25。LTE 一定小於 1 mV 嗎？</summary><p>|β₀| = 1，所以上界為 0.6 / (1 − 0.25) = 0.8 mV。在歷史正確、離散方程解準且 K 有效的假設下可以保證。改成 hK = 1.1 就無法靠這條上界判斷。</p></details>
+<details><summary>5　所有元件這一步的變化量都為零，可以直接跳到模擬結尾嗎？</summary><p>當前的差分估計看不出限制，但下一個輸入邊緣可能即將到來。還要檢查來源切換時間、最大步長和步長增長限制，並在新時間點再估誤差。</p></details>
+<p class="credit sub">講義依據　Guoyong Shi，上海交通大學，<i>Principles of Circuit Simulation</i>，Lecture 9, <i>Error Control for Transient Simulation</i>（2010 春季，投影片 1–48）。頁碼依原始 lect09_truncation_error.pdf。RC 數值、可調實驗和練習為本頁另行設計。</p></div></section>
+<footer><a href="unit08_lec08_review.html">← 第 8 講　數值積分的穩定性</a><a href="index.html">電路模擬目錄</a><a href="#top">回到頂端 ↑</a></footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s);
+if(location.protocol==='file:')document.querySelector('.home').href='../eezyl.github.io/index.html';
+window.addEventListener('pageshow',()=>{try{localStorage.setItem('circuit-sim-index-last-unit','9')}catch{}});
+const links=[...document.querySelectorAll('nav a')];
+function mark(){
+ let k=0;
+ links.forEach((a,i)=>{if($(a.hash.slice(1)).getBoundingClientRect().top<140)k=i});
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-3)k=links.length-1;
+ links.forEach((a,i)=>{if(i===k){if(!a.hasAttribute('aria-current')){
+ a.setAttribute('aria-current','location');
+ if(a.offsetLeft<a.parentElement.scrollLeft || a.offsetLeft+a.offsetWidth>a.parentElement.scrollLeft+a.parentElement.clientWidth)a.parentElement.scrollLeft=a.offsetLeft-30;
+ }}else a.removeAttribute('aria-current')});
+}
+window.addEventListener('scroll',mark,{passive:true});
+const tx=(k,v)=>$(k).textContent=v, exact=t=>-Math.expm1(-t), range=n=>Array.from({length:n},(_,i)=>i);
+const mint='#70edd0',peach='#ffab71',lilac='#ced6ff';
+const line=(a,b,c,d,col='#38606a',w=1,more='')=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+w+'" '+more+'/>';
+const label=(x,y,s,anchor='middle',col='#c9dfe2',sz=16)=>'<text font-family="Consolas,monospace" x="'+x+'" y="'+y+'" fill="'+col+'" text-anchor="'+anchor+'" font-size="'+sz+'">'+s+'</text>';
+const dot=(x,y,r=4,c=peach)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#10353e" stroke-width="1.3"/>';
+const trace=(arr,col,w=2.8)=>'<polyline points="'+arr.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+const X=t=>55+440*t;
+function axes(bottom,limit){
+ let Y=v=>bottom-(bottom-29)*v,s=label(13,18,'V');
+ for(let j=0;j<=4;j++)s+=line(55,Y(j/4),495,Y(j/4))+label(45,Y(j/4)+5,String(j/4),'end');
+ for(let j=0;j<=5;j++)s+=line(X(j/5),29,X(j/5),bottom)+label(X(j/5),bottom+21,String(limit*j/5));
+ return s+trace(range(201).map(i=>[X(i/200),Y(exact(i*limit/200))]),mint);
+}
+const mv=a=>(a<0?'−':a>0?'+':'')+(Math.abs(a)*1000).toFixed(Math.abs(a)<.0001?4:3)+' mV';
+function bindGroup(id,fn){
+ const all=[...$(id).querySelectorAll('button')];
+ all.forEach(b=>b.onclick=()=>{all.forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset.m)});
+}
+let method='TR';
+const names={FE:'前向歐拉 FE',BE:'後向歐拉 BE',TR:'梯形法 TR'};
+function charge(){
+ let n=2**(+$('steps').value),r=1/n,q={FE:1-r,BE:1/(1+r),TR:(1-r/2)/(1+r/2)}[method];
+ let end=1-q**n,last=1-q*Math.exp(r-1),g=exact(1)-end,l=exact(1)-last;
+ const Y=v=>222-193*v,pts=range(n+1).map(i=>[X(i*r),Y(1-q**i)]);
+ let s=axes(222,1)+label(502,261,'t (ms)','end')+trace(pts,peach,2);
+ s+=line(X(1-r),Y(exact(1-r)),495,Y(last),lilac,2.8,'stroke-dasharray="7 5"');
+ s+=line(495,Y(end),495,Y(exact(1)),peach,2.5)+dot(495,Y(exact(1)),5,mint);
+ s+=pts.map(p=>dot(...p,n>16?3.1:4.6)).join('');
+ if(n>1)s+=dot(X(1-r),Y(exact(1-r)),3.4,lilac)+dot(495,Y(last),3.2,lilac);
+ $('charge').innerHTML=s;
+ tx('methodKey',names[method]);tx('stepLabel',n+' 步 · '+r+' ms');tx('endv',(1000*end).toFixed(3)+' mV');tx('global',mv(g));tx('local',mv(l));
+ $('halve').disabled=n===32;
+ tx('compare',n===1?'只走一步，起點完全相同。'+method+(g<0?' 高估 ':' 低估 ')+(Math.abs(g)*1000).toFixed(2)+' mV。按「步長減半」比較兩種誤差。':'最後一步從真值出發得到 '+(last*1000).toFixed(4)+' mV。沿用前一步的數值，終點誤差的大小約為最後一步 |LTE| 的 '+Math.abs(g/l).toFixed(2)+' 倍。');
+}
+bindGroup('methods',m=>{method=m;charge()});$('steps').oninput=charge;
+$('halve').onclick=()=>{$('steps').stepUp();charge()};$('restart').onclick=()=>{$('steps').value=0;charge()};
+function adapt(){
+ const E=2**Number($('tol').value)/1000,points=[[0,0,0]];
+ let t=0,v=0,h=.5,rej=0,maxl=0,maxg=0;
+ while(t<5-1e-12 && points.length<500){
+  h=Math.min(h,5-t);
+  const d=h**3*Math.exp(-t)/12, q=(1-h/2)/(1+h/2), trial=1-(1-v)*q;
+  const proposed=Math.min(1,2*h,.9*h*Math.cbrt(E/d));
+  if(d>E){rej++;h=proposed;continue}
+  maxl=Math.max(maxl,Math.abs(exact(t+h)-(1-Math.exp(-t)*q)));
+  t+=h;v=trial;maxg=Math.max(maxg,Math.abs(exact(t)-v));points.push([t,v,h]);h=proposed;
+ }
+ let s=axes(149,5)+label(12,212,'h (ms)','start',mint,15)+line(55,255,495,255)+label(45,260,'0','end')+label(45,230,'0.5','end')+line(55,225,495,225)+label(495,281,'t (ms)','end');
+ for(let [t,v,h] of points){
+  let x=X(t/5);
+  s+=dot(x,149-120*v,3.4);
+  if(h)s+=line(x,255,x,255-60*h,peach,Math.min(9,70*h));
+ }
+ $('adaptive').innerHTML=s;tx('tLabel',E*1000+' mV');tx('firstH',points[1][2].toFixed(4)+' ms');
+ tx('counts',(points.length-1)+' / '+rej);tx('maxL',(maxl*1000).toFixed(4)+' mV');tx('maxG',(maxg*1000).toFixed(4)+' mV');
+ tx('trial','先試 0.5 ms，估計誤差超標，退回後改走 '+points[1][2].toFixed(4)+' ms。若一直用這個步長，走到 5 ms 需要 '+Math.ceil(5/points[1][2])+' 步。隨波形放慢而加大步長後，共接受 '+(points.length-1)+' 步。');
+}
+$('tol').oninput=adapt;
+$('preset').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('tol').value=b.dataset.t;adapt()});
+function devices(){
+ const i=+$('di').value,v=+$('dv').value,c=i/200,l=v/20,ratio=Math.max(c,l);
+ tx('diLab','|Δi| = '+i+' μA');tx('dvLab','|Δv| = '+v+' mV');
+ const result=(x,err,unit)=>'<b class="'+(x>1?'orange':'green')+'">'+err+' '+unit+'</b>　'+(x>1?'超標':'通過')+'<small>占容許值 '+Math.round(100*x)+'%　'+(x?'步長上限 '+(10/x).toFixed(2)+' μs':'此項未限制步長')+'</small>';
+ $('cResult').innerHTML=result(c,(i*.005).toFixed(2),'mV');
+ $('lResult').innerHTML=result(l,(v*2.5).toFixed(1),'μA');
+ tx('deviceDecision',ratio===0?'兩個差分都為零，仍要遵守最大步長和下一個切換點限制。':(ratio>1?'退回重算。':'這一步通過。')+(c===l?'兩者的限制相同':(c>l?'電容':'電感')+'的限制較嚴')+'。固定本次量到的變化量，取兩者較小的步長上限為 '+(10/ratio).toFixed(2)+' μs。');
+}
+$('di').oninput=$('dv').oninput=devices;
+$('devicesPreset').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('di').value=b.dataset.i;$('dv').value=b.dataset.v;devices()});
+const formula={
+ FE:[[1,-1],[0,-1],'[−1 + 2] / 2!','起點斜率貢獻 +2，位置項貢獻 −1。'],
+ BE:[[1,-1],[-1,0],'[−1 + 0] / 2!','導數只出現在終點，二階係數只剩位置項。'],
+ TR:[[1,-1],[-.5,-.5],'[1 − 3/2] / 3!','二階係數剛好消掉。三階的位置項為 1，起點斜率項為 −3/2。'],
+ BDF2:[[1,-4/3,1/3],[-2/3,0,0],'[4/3 − 8/3] / 3!','兩個歷史點的相對時間分別為 −1 和 −2，三次方分別為 −1 和 −8。']
+};
+function frac(x){
+ for(let d=1;d<=144;d++)if(Math.abs(Math.round(x*d)-x*d)<1e-9)return String(Math.round(x*d)).replace('-','−')+(d===1?'':'/'+d);
+ return x.toFixed(4)
+}
+function coef(m){
+ const [a,b,expr,why]=formula[m];
+ let f=1,cs=range(4).map(j=>{
+  f*=j||1;
+  return a.reduce((sum,ai,i)=>sum+ai*(-i)**j+(j?j*b[i]*(-i)**(j-1):0),0)/f;
+ });
+ let k=cs.findIndex(x=>Math.abs(x)>1e-9);
+ $('params').innerHTML='α = ('+a.map(frac).join(', ')+')<br>β = ('+b.map(frac).join(', ')+')';
+ $('series').innerHTML=cs.map((x,i)=>'<span class="'+(i===k?'hit':'')+'">c'+('₀₁₂₃'[i])+' = '+frac(x)+'</span>').join('');
+ $('calc').innerHTML='c'+('₀₁₂₃'[k])+' = '+expr+' = <b>'+frac(cs[k])+'</b><br>LE ≈ '+frac(cs[k])+' · h<sup>'+k+'</sup> y<sup>('+k+')</sup>(tₙ)';
+ tx('coefExplain',why+' 第一個非零項在 j = '+k+'，所以 '+m+' 是 '+(k-1)+' 階法。');
+}
+bindGroup('coefBtns',coef);charge();adapt();devices();coef('TR');mark();
+let opened=[];
+window.addEventListener('beforeprint',()=>{opened=[...document.querySelectorAll('details:not([open])')];opened.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>opened.forEach(d=>d.open=false));
+</script></body></html>

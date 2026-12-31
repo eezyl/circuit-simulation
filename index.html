@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>電路模擬｜EEZYL 互動講義</title>
-<meta name="description" content="從兩個節點的電流平衡，到電容放電的下一個時間點。電路模擬第 6 至 8 講互動教學。">
+<meta name="description" content="從兩個節點的電流平衡，到電容放電的下一個時間點。電路模擬第 6 至 9 講互動教學。">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf9f5;color:#17363b;font:17px/1.75 system-ui,"Microsoft JhengHei",sans-serif}
@@ -20,11 +20,11 @@ small,.label{font:600 13px/1.5 Consolas,monospace;letter-spacing:.075em;color:#0
 h1,h2,p{margin:0}
 h1{font-size:clamp(36px,5vw,48px);letter-spacing:-.04em;line-height:1.35;margin:7px 0 11px}
 p,footer{color:#4d6368}
-.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px}
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}
 .unit-card{display:flex;flex-direction:column;overflow:hidden;background:white;border-radius:16px;border:1px solid #ccdad5;transition:border-color .2s,box-shadow .2s}
 .unit-card:hover{border-color:#40857c;box-shadow:0 5px 20px #16394410}
 .art{width:100%;height:auto;display:block;background:#0c353d}
-.unit-card:last-child .art{background:#193956}
+.unit-card[data-unit="8"] .art{background:#193956}
 .desc{padding:24px 26px;display:flex;flex-direction:column;flex:1}
 h2{font-size:25px;margin:4px 0 8px}
 .desc p{font-size:16px;margin-bottom:22px}
@@ -40,7 +40,7 @@ footer a:hover,nav a:last-child:hover{text-decoration:underline}
 <header><nav><a class="brand home" href="https://eezyl.github.io/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006f64"/><path d="M7 11h11l6-6M7 18h23M7 25h11l6 6" stroke="white" stroke-width="3" fill="none"/></svg>EEZYL</a><a class="home" href="https://eezyl.github.io/">← 回知識庫</a></nav></header>
 <main>
 <div class="intro"><small>PRINCIPLES OF CIRCUIT SIMULATION</small><h1>電路模擬</h1>
-<p>先求出同一時刻的節點電壓，再讓電路往前走一個時間步。最後檢查波形能否如實呈現電路的衰減。</p></div>
+<p>先求出同一時刻的節點電壓，再讓電路往前走一個時間步。接著檢查波形的穩定性，依誤差調整時間步長。</p></div>
 <div class="courses">
 <a class="unit-card" href="unit06_lec06_review.html" data-unit="6" data-search="第 6 講 Lec 06 迭代線性求解器 節點電壓 電流 KCL 殘差 矩陣分裂 Jacobi Gauss-Seidel GS SOR SPD 譜半徑 最陡下降 SD Krylov 共軛梯度 CG BiCG MINRES GMRES Arnoldi" aria-label="開啟 Unit 6：迭代線性求解器">
 <svg class="art" viewBox="0 0 470 168" fill="none" aria-hidden="true">
@@ -73,6 +73,7 @@ footer a:hover,nav a:last-child:hover{text-decoration:underline}
 <g font-family="Consolas,monospace" font-size="15" fill="#dffdf8"><text x="15" y="36">1 V</text><text x="439" y="109">t</text><text x="275" y="42">h = 20τ</text></g></svg>
 <div class="desc"><div class="label">第 08 講　/　NUMERICAL STABILITY</div><h2>數值積分的穩定性</h2>
 <p>1 V 電源怎麼算出 54 V？從 RC 充電找出寄生根，操作穩定區圖，看看梯形法為何振鈴。</p><span class="link">進入第 8 講　→</span></div></a>
+<a class="unit-card" href="unit09_lec09_review.html" data-unit="9" data-search="第 9 講 Lec 09 lecture 09 lect09 truncation error transient simulation 暫態模擬 截斷誤差 誤差控制 時間步長 adaptive time step RC 充電 local global LTE LE GTE Taylor 泰勒展開 FE BE TR 梯形法 有限差分 差商 電容 電感 SPICE 線性多步法 LMS Lipschitz BDF2 誤差係數 階數" aria-label="開啟 Unit 9：暫態模擬的截斷誤差與步長控制"><svg class="art" viewBox="0 0 470 172" fill="none" aria-hidden="true"><defs><pattern id="g9" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M23 0H0V23" stroke="#497476" opacity=".55"/></pattern></defs><rect width="470" height="172" fill="url(#g9)"/><path d="M45 22V140H438" stroke="#8ab8b9"/><polyline points="45.0,140.0 47.5,136.4 50.1,132.8 52.6,129.4 55.1,126.1 57.7,123.0 60.2,119.9 62.7,116.9 65.3,114.0 67.8,111.2 70.3,108.5 72.9,105.9 75.4,103.4 77.9,101.0 80.5,98.6 83.0,96.3 85.5,94.1 88.1,92.0 90.6,89.9 93.1,87.9 95.7,86.0 98.2,84.1 100.7,82.3 103.3,80.6 105.8,78.9 108.3,77.2 110.9,75.7 113.4,74.1 115.9,72.6 118.5,71.2 121.0,69.8 123.5,68.5 126.1,67.2 128.6,65.9 131.1,64.7 133.7,63.6 136.2,62.4 138.7,61.3 141.3,60.3 143.8,59.3 146.3,58.3 148.9,57.3 151.4,56.4 153.9,55.5 156.5,54.6 159.0,53.8 161.5,53.0 164.1,52.2 166.6,51.4 169.1,50.7 171.7,50.0 174.2,49.3 176.7,48.6 179.3,48.0 181.8,47.3 184.3,46.7 186.9,46.2 189.4,45.6 191.9,45.1 194.5,44.5 197.0,44.0 199.5,43.5 202.1,43.1 204.6,42.6 207.1,42.1 209.7,41.7 212.2,41.3 214.7,40.9 217.3,40.5 219.8,40.1 222.3,39.8 224.9,39.4 227.4,39.1 229.9,38.7 232.5,38.4 235.0,38.1 237.5,37.8 240.1,37.5 242.6,37.2 245.1,37.0 247.7,36.7 250.2,36.5 252.7,36.2 255.3,36.0 257.8,35.7 260.3,35.5 262.9,35.3 265.4,35.1 267.9,34.9 270.5,34.7 273.0,34.5 275.5,34.3 278.1,34.2 280.6,34.0 283.1,33.8 285.7,33.7 288.2,33.5 290.7,33.4 293.3,33.2 295.8,33.1 298.3,33.0 300.9,32.8 303.4,32.7 305.9,32.6 308.5,32.5 311.0,32.4 313.5,32.2 316.1,32.1 318.6,32.0 321.1,31.9 323.7,31.8 326.2,31.7 328.7,31.7 331.3,31.6 333.8,31.5 336.3,31.4 338.9,31.3 341.4,31.2 343.9,31.2 346.5,31.1 349.0,31.0 351.5,31.0 354.1,30.9 356.6,30.8 359.1,30.8 361.7,30.7 364.2,30.7 366.7,30.6 369.3,30.6 371.8,30.5 374.3,30.5 376.9,30.4 379.4,30.4 381.9,30.3 384.5,30.3 387.0,30.2 389.5,30.2 392.1,30.2 394.6,30.1 397.1,30.1 399.7,30.0 402.2,30.0 404.7,30.0 407.3,29.9 409.8,29.9 412.3,29.9 414.9,29.9 417.4,29.8 419.9,29.8 422.5,29.8 425.0,29.7" stroke="#71efd0" stroke-width="3"/><path d="M45.0 140.0V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="45.0" cy="140.0" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M61.0 119.0V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="61.0" cy="119.0" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M77.7 101.2V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="77.7" cy="101.2" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M95.9 85.8V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="95.9" cy="85.8" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M114.9 73.2V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="114.9" cy="73.2" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M136.2 62.4V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="136.2" cy="62.4" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M159.0 53.8V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="159.0" cy="53.8" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M184.8 46.6V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="184.8" cy="46.6" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M213.7 41.1V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="213.7" cy="41.1" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M245.6 36.9V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="245.6" cy="36.9" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M282.9 33.9V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="282.9" cy="33.9" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M327.7 31.7V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="327.7" cy="31.7" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M382.4 30.3V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="382.4" cy="30.3" r="4.5" stroke="#113a3f" fill="#ffb678"/><path d="M425.0 29.7V140" stroke="#ffb678" stroke-dasharray="4 4" opacity=".75"/><circle cx="425.0" cy="29.7" r="4.5" stroke="#113a3f" fill="#ffb678"/><g fill="#e2faf7" font-size="15" font-family="Consolas,monospace"><text x="18" y="32">V</text><text x="438" y="157">t</text><text x="272" y="106">|LTE| ≤ E</text></g></svg><div class="desc"><div class="label">第 09 講　/　TRUNCATION ERROR</div><h2>暫態模擬的截斷誤差與步長控制</h2><p>充電才 1 ms，為什麼多算了 35 mV？拆開單步與全域誤差，試著讓模擬器依容許值調整步長。</p><span class="link">進入第 9 講　→</span></div></a>
 </div>
 <footer><span>上海交通大學 · Principles of Circuit Simulation</span><a id="resume" hidden></a></footer>
 </main>
